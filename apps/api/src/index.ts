@@ -31,8 +31,14 @@ app.use('/api/admin/login', authLimiter);
 // (parol taxminlashga yaramaydi) va ilova HAR ochilganda chaqiriladi — bitta maktab Wi-Fi'idan
 // 20 ta o'quvchi ilovani ochsa, qolganlarga login/ro'yxatdan o'tish 15 daqiqa yopilib qolardi.
 app.use('/api/auth', (req, res, next) => (req.path === '/refresh' ? next() : authLimiter(req, res, next)));
-// 2) Savol/rasm — ommaviy ko'chirishga qarshi (bitta test ~20 savol/rasm)
-app.use('/api/questions', rateLimit({ windowMs: 5 * 60 * 1000, max: 240, message: 'Savol/rasm so‘rovlari cheklandi. Biroz kuting.' }));
+// 2) Savol/rasm — ommaviy ko'chirishga qarshi (bitta test ~20 savol/rasm).
+// Rasmlar alohida, kengroq chegarada (2026-11-28): ular endi diskdan beriladi va brauzer 30 kun saqlaydi;
+// "Yechilgan"/"Xatolarim" ro'yxatini aylantirgan yoki bitta Wi-Fi'dagi sinf 240 ga urilib, rasmlar 429 bilan yo'qolardi.
+const savolLimit = rateLimit({ windowMs: 5 * 60 * 1000, max: 240, message: 'Savol/rasm so‘rovlari cheklandi. Biroz kuting.' });
+const rasmLimit = rateLimit({ windowMs: 5 * 60 * 1000, max: 2000, message: 'Rasm so‘rovlari cheklandi. Biroz kuting.' });
+const RASM_YOLI = /^\/\d+\/image$/;
+app.use('/api/questions', (req, res, next) =>
+  (req.method === 'GET' && RASM_YOLI.test(req.path) ? rasmLimit(req, res, next) : savolLimit(req, res, next)));
 // 3) Umumiy chegara — har qanday IP uchun
 const umumiyLimit = rateLimit({ windowMs: 5 * 60 * 1000, max: 1000 });
 app.use('/api', (req, res, next) => {
@@ -43,6 +49,8 @@ app.use('/api', (req, res, next) => {
   // Oktagon jang holati va raqib qidirish soniyasiga bir marta so'raladi —
   // bitta sinf bitta IP dan o'ynasa ham umumiy chegaraga urilmasin (so'rov yengil)
   if (req.method === 'GET' && /^\/oktagon\/(qidir|taklif|jang\/\d+(\/qasos)?)$/.test(req.path)) return next();
+  // Savol rasmlari o'z chegarasida (yuqorida) — umumiy chegarani yemasin
+  if (req.method === 'GET' && /^\/questions\/\d+\/image$/.test(req.path)) return next();
   umumiyLimit(req, res, next);
 });
 

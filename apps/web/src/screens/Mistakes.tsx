@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import { Menu, ChevronLeft, Play, HeartCrack, Check, X, Info } from 'lucide-react';
-import { api, mediaUrl } from '../api';
+import { api, savolRasmUrl } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import type { Question } from '../types';
 import '../dashboard.css';
@@ -91,7 +91,7 @@ export default function Mistakes() {
 
                   {q.shablon ? <div className="xt-meta">{q.shablon}-shablon{q.order ? `, ${q.order}-savol` : ''}</div> : null}
 
-                  {q.imageUrl && <img className="xt-rasm" src={mediaUrl(q.imageUrl)} alt="" loading="lazy" />}
+                  {q.imageUrl && <img className="xt-rasm" src={savolRasmUrl(q.imageUrl, { w: 480 })} alt="" loading="lazy" />}
 
                   <div className="xt-opts">
                     {q.options.map((o) => {

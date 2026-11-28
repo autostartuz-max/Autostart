@@ -4,7 +4,7 @@ import {
   ChevronLeft, Menu, Plus, X, Upload, Image as ImageIcon, ListChecks,
   Info, Mic, Grid3x3, BookOpen, Film,
 } from 'lucide-react';
-import { adminApi, hasAdmin, ensureAdminAuto, mediaUrl } from '../api';
+import { adminApi, hasAdmin, ensureAdminAuto, mediaUrl, savolRasmUrl } from '../api';
 import Tesseract from 'tesseract.js';
 import { latToCyr } from '../translit';
 import { rusBor } from '../i18n';
@@ -526,7 +526,7 @@ export default function AdminQuestionForm() {
                     </div>
                     {imageFile || imageUrl ? (
                       <div className="adm-imgrow">
-                        <img src={imageFile ? (imgPreview || undefined) : (imageUrl || undefined)} alt="" className="adm-imgprev qf-zoomable" onClick={() => setZoomSrc(imageFile ? imgPreview : imageUrl)} title="Kattalashtirish uchun bosing" />
+                        <img src={imageFile ? (imgPreview || undefined) : savolRasmUrl(imageUrl, { asl: true })} alt="" className="adm-imgprev qf-zoomable" onClick={() => setZoomSrc(imageFile ? imgPreview : (savolRasmUrl(imageUrl, { asl: true }) || null))} title="Kattalashtirish uchun bosing" />
                         <div className="adm-imgbtns">
                           <label className="adm-btn sec file">
                             {imageFile ? `✓ ${imageFile.name}` : 'Rasmni almashtirish'}

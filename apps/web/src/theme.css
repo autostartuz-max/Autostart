@@ -527,6 +527,15 @@ html.cap.kirish-ekran body { background: #0b1220; }
    tepa-pasti yoki yonida qora yo'l bilan chiqib, "qora fon qo'yilgan"dek ko'rinardi. Juda baland rasmlar 70vh bilan cheklanadi. */
 .tp2-imgwrap { position: relative; border: 2px solid #56637a; border-radius: 8px; overflow: hidden; background: transparent; }
 .tp2-img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; display: block; }
+/* Rasm yuklanmadi (internet/server yo'q) — xabar va "Qayta urinish" (2026-11-28) */
+.tp2-imgwrap.xato .tp2-img, .tp2-imgwrap.xato .tp2-imgf { display: none; }
+.tp2-rasm-xato { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 180px;
+  padding: 18px; border-radius: 8px; background: rgba(148, 163, 184, .08); color: #cbd5e1; font-size: 14px; font-weight: 700; text-align: center; }
+.tp2-rasm-xato > svg { width: 30px; height: 30px; opacity: .7; }
+.tp2-rasm-xato button { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 14px; border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, .35); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.tp2-rasm-xato button svg { width: 15px; height: 15px; }
+.cap .tp2-rasm-xato { color: #3b4b5c; background: #ffffff; border: 1px solid #c4e5cd; border-radius: 16px; }
 .tp2-imgf { position: absolute; top: 8px; right: 8px; background: rgba(20,30,48,.9); border: 1px solid #4a5a74;
   color: #eaf1fb; font-weight: 800; font-size: 13px; padding: 5px 13px; border-radius: 6px; cursor: pointer; z-index: 2; }
 .tp2-imgf:hover { background: #26344c; }

@@ -18,6 +18,7 @@ import { BELGI_TANLOV, TOIFA_SONI, belgiJson, belgiTartibi } from '../belgilar';
 import { AKSIYA_TANLOV, AKSIYA_TARTIBI, aksiyaJson } from '../aksiyalar';
 import { nashrSavollari } from './user';
 import { GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GROQ_API_KEY, GROQ_VISION_MODEL, OPENAI_API_KEY, OPENAI_VISION_MODEL } from '../env';
+import { rasmKeshiniTozala } from '../savolRasm';
 
 export const adminRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -878,6 +879,7 @@ adminRouter.delete(
     const id = Number(req.params.id);
     const eski = await prisma.question.findUnique({ where: { id }, select: { videoFile: true } });
     await prisma.question.delete({ where: { id } });
+    rasmKeshiniTozala(id); // rasmning kichraytirilgan nusxalari diskda egasiz qolmasin
     // Video tushuncha fayli diskda egasiz qolmasin
     savolVideoniOchir(eski?.videoFile);
     res.json({ ok: true });
@@ -985,7 +987,8 @@ adminRouter.post(
       update: { data: req.file.buffer, mime: req.file.mimetype || 'image/jpeg' },
       create: { questionId: id, data: req.file.buffer, mime: req.file.mimetype || 'image/jpeg' },
     });
-    // ?v= versiya — rasm almashtirilganda cache eskisini ko'rsatmasin
+    // ?v= versiya — rasm almashtirilganda cache eskisini ko'rsatmasin; serverdagi kichraytirilgan nusxalar ham o'chadi
+    rasmKeshiniTozala(id);
     const url = `/api/questions/${id}/image?v=${Date.now()}`;
     await prisma.question.update({ where: { id }, data: { imageUrl: url } });
     res.json({ ok: true, imageUrl: url });
@@ -998,6 +1001,7 @@ adminRouter.delete(
     const id = Number(req.params.id);
     await prisma.questionImage.deleteMany({ where: { questionId: id } });
     await prisma.question.update({ where: { id }, data: { imageUrl: null } });
+    rasmKeshiniTozala(id);
     res.json({ ok: true });
   })
 );

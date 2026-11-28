@@ -4,9 +4,9 @@ import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import {
   ChevronLeft, Bookmark, Share2, Clock, Settings, BarChart3, Info, Volume2,
   Play, Pause, X, SkipForward, Zap, Shuffle, Type, Globe, Flag, GraduationCap, Eye, Clapperboard, MessageCircle, Send, Trash2, Ban,
-  Mic, Video as VideoKamera, Star,
+  Mic, Video as VideoKamera, Star, ImageOff, RotateCw,
 } from 'lucide-react';
-import { api, mediaUrl, savolAudioUrl, savolVideoUrl, tarifniYangila, type CommentRow } from '../api';
+import { api, mediaUrl, savolAudioUrl, savolRasmUrl, savolVideoUrl, tarifniYangila, type CommentRow } from '../api';
 import { ruxsat, tarifTaklif } from '../tarif/holat';
 import { Tanga } from './ilova/Profil';
 import './testCoin.css';
@@ -151,6 +151,11 @@ export default function TestPlayer() {
   const [sel, setSel] = useState<number | null>(null); // tanlangan (hali tasdiqlanmagan) variant
   const kbRef = useRef<{ opts: { id: number }[]; select: (id: number) => void }>({ opts: [], select: () => {} });
   const [showImg, setShowImg] = useState(false); // rasm lightbox (F tugmasi)
+  // Rasm yuklanmadi (internet/server yo'q) — xabar va "Qayta urinish" (2026-11-28: server o'chganda ilovada
+  // savollar keshdan chiqdi, rasm o'rni bo'sh qoldi — foydalanuvchi sababini bilmadi)
+  const [rasmXato, setRasmXato] = useState<number | null>(null);
+  // Qayta urinish faqat shu savol rasmiga (&r=N) — boshqa savollar rasmi brauzer keshidan kelaversin
+  const [rasmUrinish, setRasmUrinish] = useState<{ id: number; n: number }>({ id: 0, n: 0 });
   const [seconds, setSeconds] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   // Ilovadagi "Barcha testlar": bankdagi savollar soni — teskari sanoq uchun
@@ -1122,9 +1127,26 @@ export default function TestPlayer() {
 
         <div className="tp2-imgcol">
           {q.imageUrl ? (
-            <div className="tp2-imgwrap">
+            <div className={'tp2-imgwrap' + (rasmXato === q.id ? ' xato' : '')}>
               <button className="tp2-imgf" onClick={() => setShowImg(true)} title="Kattalashtirish (F)">F</button>
-              <img src={mediaUrl(q.imageUrl)} className="tp2-img" onClick={() => setShowImg(true)} />
+              <img
+                key={q.id + ':' + (rasmUrinish.id === q.id ? rasmUrinish.n : 0)}
+                src={savolRasmUrl(q.imageUrl, { r: rasmUrinish.id === q.id ? rasmUrinish.n : 0 })}
+                className="tp2-img"
+                alt=""
+                onClick={() => setShowImg(true)}
+                onError={() => setRasmXato(q.id)}
+                onLoad={() => { if (rasmXato === q.id) setRasmXato(null); }}
+              />
+              {rasmXato === q.id && (
+                <div className="tp2-rasm-xato" role="alert">
+                  <ImageOff aria-hidden="true" />
+                  <span>Rasm yuklanmadi — internet aloqasini tekshiring</span>
+                  <button type="button" onClick={() => { setRasmXato(null); setRasmUrinish((u) => ({ id: q.id, n: u.id === q.id ? u.n + 1 : 1 })); }}>
+                    <RotateCw aria-hidden="true" /> Qayta urinish
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="tp2-noimg">
@@ -1316,7 +1338,7 @@ export default function TestPlayer() {
       {/* Rasm lightbox (F tugmasi) */}
       {showImg && q.imageUrl && (
         <div className="tp2-lightbox" onClick={() => setShowImg(false)}>
-          <img src={mediaUrl(q.imageUrl)} onClick={(e) => e.stopPropagation()} />
+          <img src={savolRasmUrl(q.imageUrl, { w: 1920 })} onClick={(e) => e.stopPropagation()} />
           <button className="tp2-lightbox-x" onClick={() => setShowImg(false)}><X size={22} /></button>
         </div>
       )}

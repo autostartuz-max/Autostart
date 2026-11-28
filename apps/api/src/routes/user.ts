@@ -16,6 +16,7 @@ import { xatoUlushlari, xatoStatistikasi, qiyinSavolIdlari } from '../qiyinlik';
 import { keshla } from '../kesh';
 import { BELGI_TANLOV, belgiJson, belgiTartibi } from '../belgilar';
 import { AKSIYA_TANLOV, AKSIYA_TARTIBI, aksiyaJson } from '../aksiyalar';
+import { rasmVariant } from '../savolRasm';
 
 // Telefon raqamni +998XXXXXXXXX ko'rinishiga keltiradi
 function normPhone(raw: any): string | null {
@@ -290,14 +291,31 @@ userRouter.get(
   })
 );
 
-/* ---------- Savol rasmi (admin yuklagan — test oynasida, public) ---------- */
+/* ---------- Savol rasmi (admin yuklagan — test oynasida, public) ----------
+ * ?w=480|960|1280|1920 — ekranga moslangan nusxa (standart 1280), disk keshidan, 30 kunlik brauzer keshi bilan
+ * (manzil ?v= bilan versiyalangan). ?asl=1 — asl fayl (admin tahriri). Batafsil: savolRasm.ts */
 userRouter.get(
   '/questions/:id/image',
   ah(async (req, res) => {
-    const img = await prisma.questionImage.findUnique({ where: { questionId: Number(req.params.id) } });
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Rasm yoʻq' });
+    if (req.query.asl !== '1') {
+      const en = Math.min(1920, Math.max(320, Number(req.query.w) || 1280));
+      const webp = /image\/webp/i.test(String(req.headers.accept || ''));
+      const v = await rasmVariant(id, en, webp);
+      if (v) {
+        return res.sendFile(v.fayl, {
+          maxAge: 30 * 86400_000,
+          immutable: true,
+          headers: { 'Content-Type': v.mime, Vary: 'Accept' },
+        });
+      }
+    }
+    // Asl fayl (admin) yoki nusxa yasab bo'lmadi (sharp yo'q) — bazadan, avvalgidek
+    const img = await prisma.questionImage.findUnique({ where: { questionId: id } });
     if (!img) return res.status(404).json({ error: 'Rasm yoʻq' });
     res.setHeader('Content-Type', img.mime || 'image/jpeg');
-    res.setHeader('Cache-Control', 'no-cache, must-revalidate');  // rasm o'zgarsa darhol ko'rinsin (ETag baribir tejaydi)
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     res.send(Buffer.from(img.data));
   })
 );

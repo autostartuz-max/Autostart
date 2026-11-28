@@ -487,6 +487,18 @@ export function mediaUrl(u?: string | null): string | undefined {
   return API.replace(/\/api\/?$/, '') + (u.startsWith('/') ? u : '/' + u);
 }
 
+/**
+ * Savol rasmi manzili (2026-11-28): server ekranga moslangan nusxani beradi (standart 1280 px, WebP).
+ * w — ro'yxatdagi kichik rasm (480) yoki to'liq ekran (1920); asl — asl fayl (admin tahriri);
+ * r — "Qayta urinish" raqami (yuklanmay qolgan rasmni brauzer qaytadan so'rasin).
+ */
+export function savolRasmUrl(u: string | null | undefined, o: { w?: number; asl?: boolean; r?: number } = {}): string | undefined {
+  const m = mediaUrl(u);
+  if (!m || !/\/questions\/\d+\/image/.test(m)) return m;
+  const q = [o.asl ? 'asl=1' : o.w ? 'w=' + o.w : '', o.r ? 'r=' + o.r : ''].filter(Boolean).join('&');
+  return q ? m + (m.includes('?') ? '&' : '?') + q : m;
+}
+
 // Amaliy mashg'ulot videosi Premium tarifda (har toifaning birinchisi namuna) — kalit bilan
 export const lessonVideoUrl = (id: number) =>
   kalitli(`${API}/lessons/${id}/video` + (ilovaIchida ? '?mobil=1' : ''));

@@ -787,6 +787,15 @@ adminRouter.get(
   })
 );
 
+/**
+ * Javob matni: boshidagi "F1 ", "F2.", "Ф3)" kabi belgi olib tashlanadi — test oynasi F1–F5 ni o'zi qo'yadi.
+ * 2026-11-28: skrinshotdan (AI) o'qilgan savollarda shu belgi matnga tushib, "F1 F1 Taqiqlangan" ko'rinardi,
+ * aralash tartibda esa "F3 …" javobi F1 o'rnida chiqardi.
+ */
+export function variantMatni(s: unknown): string {
+  return String(s || '').trim().replace(/^[FfФф]\s*[1-9](?!\d)\s*[.)]?\s*/, '').trim();
+}
+
 function questionData(body: any) {
   return {
     textLat: String(body.textLat || '').trim(),
@@ -820,9 +829,9 @@ adminRouter.post(
         ...data,
         options: {
           create: options.map((o, i) => ({
-            textLat: String(o.textLat || '').trim(),
-            textCyr: String(o.textCyr || '').trim(),
-            textRus: String(o.textRus || '').trim(),
+            textLat: variantMatni(o.textLat),
+            textCyr: variantMatni(o.textCyr),
+            textRus: variantMatni(o.textRus),
             isCorrect: !!o.isCorrect,
             wrongReason: o.wrongReason ? String(o.wrongReason) : null,
             order: i,
@@ -848,9 +857,9 @@ adminRouter.put(
         ...data,
         options: {
           create: options.map((o, i) => ({
-            textLat: String(o.textLat || '').trim(),
-            textCyr: String(o.textCyr || '').trim(),
-            textRus: String(o.textRus || '').trim(),
+            textLat: variantMatni(o.textLat),
+            textCyr: variantMatni(o.textCyr),
+            textRus: variantMatni(o.textRus),
             isCorrect: !!o.isCorrect,
             wrongReason: o.wrongReason ? String(o.wrongReason) : null,
             order: i,
@@ -1319,7 +1328,7 @@ adminRouter.post(
           categoryId,
           topicId,
           options: {
-            create: variants.map((v, idx) => ({ textLat: v, isCorrect: idx + 1 === correct, order: idx })),
+            create: variants.map((v, idx) => ({ textLat: variantMatni(v), isCorrect: idx + 1 === correct, order: idx })),
           },
         },
       });

@@ -20,6 +20,18 @@ interface Opt {
   rusSrc?: string;
 }
 
+/**
+ * Savol rasmga tayanadiganga o'xshaydimi — rasmsiz saqlashdan oldin so'rash uchun.
+ * Belgilari: "ko'rsatilgan", "rasmda", "bu holatda", "ushbu belgi", "qaysi avtomobil"…; harfli javoblar
+ * ("A va C", "Faqat B"); qisqa "… ruxsat etiladimi?" (vaziyat matnda yozilmagan).
+ */
+function rasmKerakdek(savol: string, variantlar: string[]): boolean {
+  const s = savol.trim();
+  if (/ko.?rsatilgan|kursatilgan|rasm(da|dagi|lar)|chizma|tasvir|\b(bu|ushbu|shu) (holat|vaziyat|joy)|(ushbu|bu|qaysi) belgi|belgilardan|qaysi avtomobil|qaysi transport vositasi|nechanchi bo.?lib|yo.?naltirgich/i.test(s)) return true;
+  if (s.length < 40 && /(etiladimi|beriladimi|mumkinmi)\?$/i.test(s)) return true;
+  return variantlar.some((v) => /^(F\s*\d\s*)?(faqat\s+)?«?[ABCDVGАБВГД]»?(\s+va\s+«?[ABCDVGАБВГД]»?)*\s*$/i.test(v.trim()));
+}
+
 // Savol matnidan mavzuni taxmin qilish (kalit so'zlar mosligi bo'yicha)
 function guessTopic(q: string, topics: any[]) {
   if (!q || !topics?.length) return null;
@@ -355,6 +367,10 @@ export default function AdminQuestionForm() {
     if (!topicId) return setErr('Mavzu tanlanmagan');
     if (options.some((o) => !o.textLat.trim())) return setErr('Barcha variantlarni to‘ldiring');
     if (!options.some((o) => o.isCorrect)) return setErr('To‘g‘ri javob belgilanmagan');
+    // 2026-11-28: 64-shablondagi 4 ta savol rasmsiz saqlangan (skrinshotdan matn o'qitilgan, rasm biriktirilmagan) —
+    // savol rasmga tayanadiganga o'xshasa va rasm yo'q bo'lsa, so'raymiz
+    if (!imageFile && !imageUrl && rasmKerakdek(textLat, options.map((o) => o.textLat))
+      && !window.confirm('Bu savol rasmga tayanadiganga o‘xshaydi, lekin RASM BIRIKTIRILMAGAN.\n\nRasmsiz saqlansinmi? (Bekor qilish → rasmni qo‘shing)')) return;
 
     setBusy(true);
     try {

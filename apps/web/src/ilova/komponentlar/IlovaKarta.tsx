@@ -35,8 +35,14 @@ export default function IlovaKarta({ sarlavha, onClick, ikonka, belgi, fon, tur 
     >
       {/* Statik kadr doim tagida turadi: animatsiyali rasm yuklanguncha ham bo'sh joy ko'rinmaydi.
           Animatsiyali rasm faqat kartochka ekranda bo'lsa va harakat cheklanmagan bo'lsa qo'yiladi. */}
-      {fon && <img className="ilv-karta-fon" src={fon.kadr} alt="" draggable={false} />}
-      {fon && korinadi && !kamHarakat && <img className="ilv-karta-fon" src={fon.animatsiya} alt="" draggable={false} />}
+      {/* Ikkalasi bitta o'ramda: tepadagi silliq o'tish (mask) o'ramga beriladi — aks holda shaffof joyda
+          statik kadr va animatsiya ustma-ust ko'rinib, qo'llar ikki marta chiqadi */}
+      {fon && (
+        <span className="ilv-karta-fon-joy" aria-hidden="true">
+          <img className="ilv-karta-fon" src={fon.kadr} alt="" draggable={false} />
+          {korinadi && !kamHarakat && <img className="ilv-karta-fon" src={fon.animatsiya} alt="" draggable={false} />}
+        </span>
+      )}
       <span className="ilv-karta-sarlavha">{sarlavha}</span>
       {ikonka}
       {belgiMatn != null && belgi && (

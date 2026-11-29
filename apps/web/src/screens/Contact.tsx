@@ -209,7 +209,7 @@ export default function Contact() {
               <div className="ct-f-brand">
                 <div className="ct-f-logo">
                   <img src="/mark.png" alt="" />
-                  <span><b>AUTO</b><i>START</i><small>Avtomaktab</small></span>
+                  <span><b data-notr>AUTO</b><i data-notr>START</i><small>Avtomaktab</small></span>
                 </div>
                 <p>{FUTER_TAVSIF}</p>
               </div>

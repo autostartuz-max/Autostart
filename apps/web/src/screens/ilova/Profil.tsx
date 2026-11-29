@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { CalendarDays, ChevronRight, Crown, MapPin, Pencil, Settings, Share2, Trophy, Zap } from 'lucide-react';
+import { ChevronRight, Crown, MapPin, Share2, Trophy, Zap } from 'lucide-react';
+import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import { api, oxirgiJavob, type BallMen } from '../../api';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../../components/ImtihonSanasi';
 import ToifaTanlash from '../../toifa/ToifaTanlash';
@@ -152,7 +153,7 @@ export default function ProfilIlova() {
       <TepaQator
         ong={
           <button type="button" className="ilv-qidiruv ilv-pr-tepa-tugma" onClick={() => nav('/profil')} aria-label="Sozlamalar">
-            <Settings aria-hidden="true" />
+            <SozlamaGlif />
           </button>
         }
       />
@@ -178,10 +179,9 @@ export default function ProfilIlova() {
             <button type="button" className="ilv-pr-chip" onClick={() => setOyna('toifa')} aria-label={toifa ? `Toifa ${toifa}. O‘zgartirish` : 'Toifani tanlash'}>
               {toifa ? <><ToifaIkonka kod={toifa} className="ilv-pr-chip-tk" /><b>{toifa}</b> toifa</> : 'Toifani tanlang'}
             </button>
-            <button type="button" className="ilv-pr-chip" onClick={() => setOyna('sana')}>
-              <CalendarDays aria-hidden="true" />
-              {sana && qoldiKun >= 0 ? `${sanaNuqtali(sana)} · ${qoldiKun === 0 ? 'bugun' : qoldiKun + ' kun'}` : 'Sanani o‘zgartirish'}
-              <Pencil aria-hidden="true" className="ilv-pr-chip-qalam" />
+            <button type="button" className="ilv-pr-chip" onClick={() => setOyna('sana')} aria-label={sana && qoldiKun >= 0 ? `Imtihonim sanasi: ${sanaNuqtali(sana)}. O‘zgartirish` : 'Imtihonim sanasini belgilash'}>
+              <KalendarGlif />
+              {sana && qoldiKun >= 0 ? `${sanaNuqtali(sana)} · ${qoldiKun === 0 ? 'bugun' : qoldiKun + ' kun qoldi'}` : 'Imtihonim sanasi'}
             </button>
             <button type="button" className="ilv-pr-chip" onClick={() => setOyna('hudud')}>
               <MapPin aria-hidden="true" />
@@ -249,7 +249,7 @@ export default function ProfilIlova() {
           <Stat yozuv="Faollik" ikonka={<Zap className="ilv-pr-stat-ik ilv-pr-stat-chaqmoq" aria-hidden="true" />} son={`${streak} kun`} />
           <Stat
             yozuv="Oxirgi 7 kun"
-            ikonka={<CalendarDays className="ilv-pr-stat-ik ilv-pr-stat-kalendar" aria-hidden="true" />}
+            ikonka={<KalendarGlif className="ilv-pr-stat-ik ilv-pr-stat-kalendar" />}
             son={`+${raqam(ball.oxirgi7)} coin`}
           />
         </div>

@@ -17,11 +17,20 @@ const KEY_LETTER_RE = new RegExp(`(^|[^${LETTER}])([A-ZА-ЯЁЎҚҒҲ])(?=$|[^$
 const MARK = ''; // matnda uchramaydigan ajratgich
 const RESTORE_RE = new RegExp(`${MARK}(\\d+)${MARK}`, 'g');
 
+// Brend nomi kirillchada ham lotinchada qoladi (2026-11-30, @Hisobchi: "Tarjima qilganda Autostart nomi
+// krillga o'girilib qolmasin"): Autostart, AUTOSTART, AutoStart, autostart.uz. Qo'shimchasi bilan birga
+// ("Autostartga") — butun so'z lotinchada, aks holda "Autostartга" kabi aralash yozuv chiqadi.
+const BREND_RE = /\bauto[ -]?start(?:\.uz)?[A-Za-z'ʻʼ‘’`]*/gi;
+
 export function latToCyr(s: string): string {
   if (!s) return s;
-  // 1) Kalit harflarni vaqtincha chetga olamiz — transliteratsiya ularga tegmasin
+  // 1) Brend nomi va kalit harflarni vaqtincha chetga olamiz — transliteratsiya ularga tegmasin
   const keep: string[] = [];
-  let r = s.replace(KEY_LETTER_RE, (_m, pre: string, ch: string) => {
+  let r = s.replace(BREND_RE, (m: string) => {
+    keep.push(m);
+    return MARK + (keep.length - 1) + MARK;
+  });
+  r = r.replace(KEY_LETTER_RE, (_m, pre: string, ch: string) => {
     keep.push(ch);
     return pre + MARK + (keep.length - 1) + MARK;
   });

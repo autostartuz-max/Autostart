@@ -4,21 +4,22 @@ import './toifa.css';
 /**
  * Haydovchilik guvohnomasi toifalari (foydalanuvchi profilida tanlaydi). Rasmiy texnik chegaralar
  * yozilmaydi — faqat transport turi. 2026-11-24: AM, A1, A2 va D1 olib tashlandi (foydalanuvchi:
- * "shu belgilangan toifalar kerak emas") — qoldi: B, A, C1, C, CE, D.
+ * "shu belgilangan toifalar kerak emas"); 2026-11-30: C1 ham (@Hisobchi: "C1 kerakmas toifa") —
+ * qoldi 5 ta: B, A, C, CE, D.
  */
 export interface HaydovchiToifa { kod: string; nom: string }
 
 export const HAYDOVCHI_TOIFALARI: HaydovchiToifa[] = [
   { kod: 'B', nom: 'Yengil avtomobil' },
   { kod: 'A', nom: 'Motosikl' },
-  { kod: 'C1', nom: 'Kichik yuk avtomobili' },
   { kod: 'C', nom: 'Yuk avtomobili' },
   { kod: 'CE', nom: 'Tirkamali yuk avtomobili' },
   { kod: 'D', nom: 'Avtobus' },
 ];
 
-/** Olib tashlangan toifani avval tanlaganlar — eng yaqiniga: mopedlar va motosikllar A ga, mikroavtobus D ga */
-const ESKI_TOIFA: Record<string, string> = { AM: 'A', A1: 'A', A2: 'A', D1: 'D' };
+/** Olib tashlangan toifani avval tanlaganlar — eng yaqiniga: mopedlar va motosikllar A ga, mikroavtobus D ga,
+ *  kichik yuk avtomobili C ga */
+const ESKI_TOIFA: Record<string, string> = { AM: 'A', A1: 'A', A2: 'A', D1: 'D', C1: 'C' };
 
 /** Profildagi toifa (eski kodlar yangisiga o'giriladi); noma'lum bo'lsa — null */
 export const toifaTop = (kod?: string | null) => {

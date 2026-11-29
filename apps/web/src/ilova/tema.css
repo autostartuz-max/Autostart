@@ -137,7 +137,6 @@
 :root[data-theme="light"] .ilv .ilv-pr-til .lt .lt-seg { background: var(--ilv-fon); }
 /* Rangli belgi ("27", "1") va Oktagon rasmi ustidagi sarlavha — oq yozuv */
 :root[data-theme="light"] .ilv .ilv-belgi,
-:root[data-theme="light"] .ilv .ilv-karta-fonli .ilv-karta-sarlavha { color: #ffffff; }
 /* 3D ikonkalar soyasi oq kartochkada yengilroq */
 :root[data-theme="light"] .ilv .ilv-joy > .ilv-ikonka,
 :root[data-theme="light"] .ilv .ilv-joy > svg { filter: drop-shadow(0 5px 5px rgba(31, 30, 29, .22)); }

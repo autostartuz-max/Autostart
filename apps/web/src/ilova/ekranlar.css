@@ -181,19 +181,34 @@
 }
 .ilv .ilv-asosiy-joy:has(.ilv-asosiy:active) .ilv-asosiy-ism-qator { transform: scale(.98); }
 .ilv .ilv-asosiy-ism-qator .ilv-asosiy-ism { flex: 0 1 auto; min-width: 0; }
+/* "Imtihonim sanasi" — "TEST YECHISH" ostida (16 + ism 18.2 + 2.6 + sarlavha 38.4 + 10 = 85px), chapda;
+   o'ngdagi play (56px) bilan to'qnashmaydi. Ism qatori endi butun enni oladi. */
+.ilv .ilv-asosiy-sana-joy {
+  position: absolute;
+  top: 85px;
+  left: 18px;
+  right: 88px;
+  display: flex;
+  min-width: 0;
+  pointer-events: none;
+  transform-origin: 50% calc(var(--ilv-asosiy-boy) / 2 - 85px);
+  transition: transform .12s ease;
+}
+.ilv .ilv-asosiy-joy:has(.ilv-asosiy:active) .ilv-asosiy-sana-joy { transform: scale(.98); }
 .ilv .ilv-asosiy-sana {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  margin: -4px 0;
-  padding: 0 9px;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 11px 0 9px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, .1);
-  color: #d4d2cf;
+  color: #e4e2df;
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -201,8 +216,10 @@
   cursor: pointer;
   pointer-events: auto;
 }
+.ilv .ilv-asosiy-sana span { overflow: hidden; text-overflow: ellipsis; }
 /* Bosiladigan joy kamida 44px bo'lsin */
-.ilv .ilv-asosiy-sana::before { content: ''; position: absolute; inset: -9px -4px; }
-.ilv .ilv-asosiy-sana svg { width: 13px; height: 13px; flex: none; }
+.ilv .ilv-asosiy-sana::before { content: ''; position: absolute; inset: -8px -4px; }
+/* Kalendar belgisi (Glif.tsx) — Autostart sarig'ida */
+.ilv .ilv-asosiy-sana svg { width: 16px; height: 16px; flex: none; color: var(--ilv-sariq); }
 .ilv .ilv-asosiy-sana:active { transform: scale(.95); }
 .ilv .ilv-asosiy-sana:focus-visible { outline: 2px solid var(--ilv-sariq); outline-offset: 2px; }

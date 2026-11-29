@@ -139,30 +139,28 @@
   overflow-wrap: break-word;
 }
 
-/* Oktagon: rasm butun kartochkani qoplaydi, sarlavha to'q shaffof "tabletka" ichida */
+/* Oktagon (Bellashuv): rasm kartaning pastki qismida, tepasi kartaning o'z foniga silliq o'tadi — sarlavha
+   boshqa kartalardagidek oddiy yoziladi. 2026-11-30, @Hisobchi: "shriftning orqasida qora fon bo'lib qolgan,
+   qolganlariga o'xshatib qo'yish kerak" — avval rasm butun kartani qoplab, sarlavha to'q "tabletka" ichida edi. */
+.ilv .ilv-karta-fon-joy {
+  position: absolute;
+  top: 22%;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+}
 .ilv .ilv-karta-fon {
   position: absolute;
   inset: 0;
-  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  pointer-events: none;
-}
-.ilv .ilv-karta-fonli .ilv-karta-sarlavha {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: block;
-  max-width: calc(100% - 20px);
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 7.5px;
-  background: var(--ilv-toq-shaffof);
-  line-height: 22px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  object-position: center 40%;
 }
 
 /* Son belgisi: chap pastda, 22px balandlikdagi tabletka */

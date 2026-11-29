@@ -11,7 +11,7 @@ import { useKorinish } from '../ilova/komponentlar/useKorinish';
 import { Papka, Qatlamlar, Royxat, SavolPufak, SinganYurak, Svetofor, YolBelgisi } from '../ilova/ikonkalar';
 import PastkiOyna from '../components/PastkiOyna';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../components/ImtihonSanasi';
-import { Pencil } from 'lucide-react';
+import { KalendarGlif } from '../ilova/komponentlar/Glif';
 import { CoinYoliKarta } from '../ilova/CoinYoli';
 import oktagon from '../ilova/rasmlar/oktagon.webp';
 import oktagonKadr from '../ilova/rasmlar/oktagon-kadr.webp';
@@ -45,9 +45,10 @@ function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana }: {
   // Chiziqlar va play faqat karta ekranda ko'rinib turganda harakatlanadi (tema.css)
   const [ref, korinadi] = useKorinish<HTMLButtonElement>();
   const ulush = jami ? Math.min(1, yechilgan / jami) : 0;
-  // O'tib ketgan sana ko'rsatilmaydi — yangisini belgilash taklif qilinadi
+  // O'tib ketgan sana ko'rsatilmaydi — yangisini belgilash taklif qilinadi.
+  // 2026-11-30 (@Hisobchi): "Sanani o'zgartirish" o'rniga "Imtihonim sanasi"
   const qoldi = sana ? qolganKun(sana) : -1;
-  const sanaYozuv = sana && qoldi >= 0 ? `${sanaNuqtali(sana)} · ${qoldi === 0 ? 'bugun' : qoldi + ' kun'}` : 'Sanani o‘zgartirish';
+  const sanaYozuv = sana && qoldi >= 0 ? `${sanaNuqtali(sana)} · ${qoldi === 0 ? 'bugun' : qoldi + ' kun qoldi'}` : 'Imtihonim sanasi';
   return (
     <div className="ilv-asosiy-joy">
       <button
@@ -79,17 +80,20 @@ function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana }: {
         </span>
       </span>
       </button>
-      {/* Ism va uning oxirida "Sanani o'zgartirish ✎" — imtihon sanasi (kartaning o'zi testni ochadi,
-          shuning uchun tugma uning ustida alohida turadi: tugma ichida tugma bo'lmaydi) */}
+      {/* Ism qatori va "Imtihonim sanasi" tugmasi kartaning ustida alohida turadi (kartaning o'zi testni
+          ochadi — tugma ichida tugma bo'lmaydi). 2026-11-30: sana tugmasi ism qatoridan "TEST YECHISH"
+          ostiga ko'chdi — ism va daraja to'liq ko'rinadi (@Hisobchi: "ko'rinish ozgina qisilib qolgan") */}
       <div className="ilv-asosiy-ism-qator">
         <span className="ilv-asosiy-ism">{ism || ' '}</span>
-        {ism && (
-          <button type="button" className="ilv-asosiy-sana" onClick={onSana} aria-label={sana && qoldi >= 0 ? `Imtihon sanasi ${sanaYozuv}. O‘zgartirish` : 'Imtihon sanasini belgilash'}>
-            <span>{sanaYozuv}</span>
-            <Pencil aria-hidden="true" />
-          </button>
-        )}
       </div>
+      {ism && (
+        <div className="ilv-asosiy-sana-joy">
+          <button type="button" className="ilv-asosiy-sana" onClick={onSana} aria-label={sana && qoldi >= 0 ? `Imtihonim sanasi: ${sanaYozuv}. O‘zgartirish` : 'Imtihonim sanasini belgilash'}>
+            <KalendarGlif />
+            <span>{sanaYozuv}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

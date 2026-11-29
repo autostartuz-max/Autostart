@@ -1062,7 +1062,8 @@ export default function TestPlayer() {
         </button>
         <div className="tp2-brand">
           <img src="/mark.png" alt="" className="tp2-mark" />
-          <span className="tp2-word"><b>AUTO</b><i>START</i></span>
+          {/* data-notr — kirillchada ham brend lotinchada qoladi ("АУТОСТАРТ" bo'lib qolmasin) */}
+          <span className="tp2-word" data-notr><b>AUTO</b><i>START</i></span>
         </div>
         <div className="tp2-mid">
           <span className="tp2-shab">{shablonLabel}</span>

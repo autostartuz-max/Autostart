@@ -5,6 +5,8 @@
 .tk-ikonka .tk-gildirak { fill: currentColor; stroke: var(--tk-fon, #1d2a3d); stroke-width: 2.2; }
 
 .tk-tor { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+/* Toq sonli ro'yxatda oxirgisi (5 ta toifa — D) butun qatorni egallaydi, chapda yolg'iz qolmaydi */
+.tk-tor > .tk-katak:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: 64px auto; justify-content: center; }
 .tk-katak { --tk-fon: #1d2a3d; position: relative; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto;
   column-gap: 10px; align-items: center; min-height: 72px; padding: 10px 12px; box-sizing: border-box; text-align: left;
   border-radius: 18px; background: #1d2a3d; border: 1px solid #334155; border-bottom: 4px solid #324155;

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { spawn } from 'child_process';
-import { lessonFilePath, mobilFilePath, posterFilePath } from './uploads';
+import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath } from './uploads';
 
 /**
  * SIQILGAN NUSXA (720p) VA MUQOVA
@@ -66,6 +66,41 @@ export function muqovaYasa(fileName: string): Promise<boolean> {
   return p;
 }
 
+/**
+ * 30 SONIYALIK NAMUNA (2026-11-30, @Hisobchi: "Amaliy mashg'ulot oddiy tarifda berk bo'lishi kerak, deylik
+ * 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak bo'ladi"). Premium bo'lmaganlarga to'liq video
+ * emas, shu qisqa nusxa beriladi — to'liq fayl manzili ochilib qolmaydi. Siqilgan nusxa bo'lsa undan
+ * kesiladi (-c copy, bir soniyada), bo'lmasa asl fayldan 720p ga siqib (bir necha o'n soniya).
+ */
+export const NAMUNA_SONIYA = 30;
+const namunaJarayon = new Map<string, Promise<boolean>>();
+export function namunaYasa(fileName: string): Promise<boolean> {
+  const chiqish = namunaFilePath(fileName);
+  try { if (fs.statSync(chiqish).size > 0) return Promise.resolve(true); } catch { /* hali yo'q */ }
+  const bor = namunaJarayon.get(fileName);
+  if (bor) return bor;
+  const mobil = mobilNusxaBormi(fileName);
+  const kirish = mobil ? mobilFilePath(fileName) : lessonFilePath(fileName);
+  const vaqtinchalik = chiqish + '.tmp';
+  const p = new Promise<boolean>((resolve) => {
+    if (!fs.existsSync(kirish)) return resolve(false);
+    const kodlash = mobil
+      ? ['-c', 'copy']
+      : ['-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k'];
+    const f = spawn('ffmpeg', ['-y', '-i', kirish, '-t', String(NAMUNA_SONIYA), ...kodlash, '-movflags', '+faststart', '-f', 'mp4', vaqtinchalik]);
+    f.on('error', () => resolve(false));
+    f.on('close', (kod) => {
+      try {
+        if (kod === 0 && fs.statSync(vaqtinchalik).size > 0) { fs.renameSync(vaqtinchalik, chiqish); return resolve(true); }
+      } catch { /* pastda */ }
+      try { fs.unlinkSync(vaqtinchalik); } catch { /* yo'q */ }
+      resolve(false);
+    });
+  }).finally(() => namunaJarayon.delete(fileName));
+  namunaJarayon.set(fileName, p);
+  return p;
+}
+
 /** Siqilgan nusxa tayyormi */
 export function mobilNusxaBormi(fileName: string): boolean {
   try { return fs.statSync(mobilFilePath(fileName)).size > 0; } catch { return false; }
@@ -92,9 +127,11 @@ async function navbatniYurgiz() {
   ishlayapti = true;
   try {
     await siq(fileName);
-    // Muqova siqilgan nusxadan qayta yasalsin (yuklash paytida asl fayldan yasalgan bo'lishi mumkin)
+    // Muqova va namuna siqilgan nusxadan qayta yasalsin (yuklash paytida asl fayldan yasalgan bo'lishi mumkin)
     try { fs.unlinkSync(posterFilePath(fileName)); } catch { /* yo'q */ }
     await muqovaYasa(fileName);
+    try { fs.unlinkSync(namunaFilePath(fileName)); } catch { /* yo'q */ }
+    await namunaYasa(fileName);
   } catch (e: any) {
     console.error('[video] siqishda xato:', fileName, e?.message || e);
   } finally {

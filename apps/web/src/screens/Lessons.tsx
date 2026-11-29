@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
-import { Menu, ChevronLeft, Play, Video, Clock, Lock } from 'lucide-react';
+import { Menu, ChevronLeft, Play, Video, Clock, Lock, RotateCcw } from 'lucide-react';
+
+/** Premium bo'lmaganlarga beriladigan namuna uzunligi (server: video.ts NAMUNA_SONIYA) */
+const NAMUNA_SONIYA = 30;
 import { api, lessonVideoUrl, lessonPosterUrl, canManageQuestions, hasAdmin, tarifniYangila, type Lesson } from '../api';
 import { tarifTaklif, useTarif, IMKONIYAT_DARAJA } from '../tarif/holat';
 import '../tarif/tarif.css';
@@ -31,16 +34,15 @@ export default function Lessons() {
   const [err, setErr] = useState('');
   // Ilovada admin paneli yo'q — "Video joylash" tugmasi ham ko'rinmaydi
   const admin = !mobilIlova() && (canManageQuestions() || hasAdmin());
-  // Avtodrom amaliy mashg'ulotlari — Premium tarifda; har toifaning birinchi darsi namuna (server ham shunday tekshiradi)
+  // Avtodrom amaliy mashg'ulotlari — Premium tarifda. 2026-11-30 (@Hisobchi: "oddiy tarifda berk bo'lishi
+  // kerak, 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak"): Premium bo'lmaganlarga server har
+  // darsning 30 soniyalik namunasini beradi; tugagach — tarif taklifi. Avval toifaning birinchi darsi to'liq bepul edi.
   const tarif = useTarif();
   const premium = tarif.daraja >= IMKONIYAT_DARAJA.avtodrom;
   useEffect(() => { tarifniYangila(); }, []);
-  const namuna = useMemo(() => {
-    const idlar = new Set<number>();
-    const toifalar = new Set<string>();
-    for (const l of list) if (!toifalar.has(l.category)) { toifalar.add(l.category); idlar.add(l.id); }
-    return idlar;
-  }, [list]);
+  // Namunasi tugagan dars (ustida tarif taklifi) va "Qayta ko'rish" uchun video kaliti
+  const [tugadi, setTugadi] = useState<number | null>(null);
+  const [qayta, setQayta] = useState(0);
 
   useEffect(() => {
     // Hamma darsni bir marta olamiz va toifani brauzerda filtrlaymiz —
@@ -69,33 +71,49 @@ export default function Lessons() {
   const chiplar = TOIFALAR.filter((t) => counts[t] || t === toifa);
 
   const karta = (l: Lesson) => {
-    const yopiq = !premium && !namuna.has(l.id);
     return (
     <article className="am-card" key={l.id}>
-      {ochilgan === l.id && !yopiq ? (
-        <video
-          className="am-video"
-          src={lessonVideoUrl(l.id)}
-          controls
-          // Brauzer menyusidagi "Yuklab olish" bandi ko'rinmaydi
-          controlsList="nodownload"
-          // O'ng tugmadagi "Videoni saqlash" ham yopiq
-          onContextMenu={(e) => e.preventDefault()}
-          autoPlay
-          playsInline
-          preload="metadata"
-          // Daraja tizimi: dars oxirigacha ko'rildi — +10 ball (har dars uchun bir marta)
-          onEnded={() => api.ballVideo(l.id).catch(() => {})}
-        />
+      {ochilgan === l.id ? (
+        <div className="am-video-joy">
+          <video
+            key={qayta}
+            className="am-video"
+            src={lessonVideoUrl(l.id)}
+            controls
+            // Brauzer menyusidagi "Yuklab olish" bandi ko'rinmaydi
+            controlsList="nodownload"
+            // O'ng tugmadagi "Videoni saqlash" ham yopiq
+            onContextMenu={(e) => e.preventDefault()}
+            autoPlay
+            playsInline
+            preload="metadata"
+            // Namuna: 30 soniyadan keyin to'xtaydi (server baribir faqat shuncha beradi)
+            onTimeUpdate={(e) => {
+              if (!premium && e.currentTarget.currentTime >= NAMUNA_SONIYA) { e.currentTarget.pause(); setTugadi(l.id); }
+            }}
+            // Daraja tizimi: dars oxirigacha ko'rildi — +10 ball (har dars uchun bir marta; namunaga berilmaydi)
+            onEnded={() => (premium ? api.ballVideo(l.id).catch(() => {}) : setTugadi(l.id))}
+          />
+          {!premium && tugadi === l.id && (
+            <div className="am-namuna-tugadi" role="dialog" aria-label="Namuna tugadi">
+              <Lock aria-hidden="true" />
+              <b>{NAMUNA_SONIYA} soniyalik namuna tugadi</b>
+              <span>Davomini ko‘rish uchun Premium tarifini oling</span>
+              <button type="button" className="am-nt-tarif" onClick={() => tarifTaklif('avtodrom')}>Tariflarni ko‘rish</button>
+              <button type="button" className="am-nt-qayta" onClick={() => { setTugadi(null); setQayta((n) => n + 1); }}>
+                <RotateCcw aria-hidden="true" /> Qayta ko‘rish
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
-        <button className="am-poster" onClick={() => (yopiq ? tarifTaklif('avtodrom') : setOchilgan(l.id))} aria-label={l.title + (yopiq ? ' — Premium tarifida' : ' — ko‘rish')}>
+        <button className="am-poster" onClick={() => { setTugadi(null); setOchilgan(l.id); }} aria-label={l.title + (premium ? ' — ko‘rish' : ` — ${NAMUNA_SONIYA} soniyalik namuna`)}>
           {/* Muqova — kichik rasm; video faqat bosilganda yuklanadi (4K asl faylning kadri sekin ochilardi) */}
           <img className="am-poster-v" src={lessonPosterUrl(l.id)} alt="" loading="lazy" decoding="async"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
-          <span className="am-play">{yopiq ? <Lock size={24} /> : <Play size={26} fill="currentColor" />}</span>
+          <span className="am-play"><Play size={26} fill="currentColor" /></span>
           <span className="am-badge">{l.category}</span>
-          {yopiq && <span className="tf-qulf am-qulf"><Lock aria-hidden="true" /> Premium</span>}
-          {!premium && namuna.has(l.id) && <span className="tf-qulf am-qulf am-namuna">Bepul namuna</span>}
+          {!premium && <span className="tf-qulf am-qulf am-namuna">{NAMUNA_SONIYA} soniya namuna</span>}
         </button>
       )}
       <div className="am-body">

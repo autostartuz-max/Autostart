@@ -45,12 +45,18 @@ export function posterFilePath(fileName: string): string {
   return lessonFilePath(fileName) + '.poster.jpg';
 }
 
+/** Premium bo'lmaganlar uchun 30 soniyalik namuna (video.ts → namunaYasa): <fayl>.namuna.mp4 */
+export function namunaFilePath(fileName: string): string {
+  return lessonFilePath(fileName) + '.namuna.mp4';
+}
+
 /** Faylni o'chiradi; yo'q bo'lsa ham xato bermaydi */
 export function lessonFileniOchir(fileName: string) {
   try { fs.unlinkSync(lessonFilePath(fileName)); } catch { /* fayl allaqachon yo'q */ }
-  // Siqilgan nusxa ham ketadi — aks holda diskda egasiz fayl qoladi
+  // Siqilgan nusxa, muqova va namuna ham ketadi — aks holda diskda egasiz fayl qoladi
   try { fs.unlinkSync(mobilFilePath(fileName)); } catch { /* bo'lmasligi ham mumkin */ }
   try { fs.unlinkSync(posterFilePath(fileName)); } catch { /* bo'lmasligi ham mumkin */ }
+  try { fs.unlinkSync(namunaFilePath(fileName)); } catch { /* bo'lmasligi ham mumkin */ }
 }
 
 /** Savollarning video tushunchalari shu papkada (bazada faqat fayl nomi) */

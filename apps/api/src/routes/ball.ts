@@ -3,6 +3,7 @@ import { prisma } from '../prisma';
 import { requireUser } from '../auth';
 import { BALL, KUNLIK_IMTIHON, ballQosh, bugungiSoni, daraja, kun, promoKodi, sharhKorildi, streak, togriYechilgan, DARAJALAR } from '../ball';
 import { nashrSavollari } from './user';
+import { IMKONIYAT_DARAJA, tarifDarajasi } from '../tarif';
 
 /** Daraja tizimi: ball, daraja, promokod (/api/ball) */
 export const ballRouter = Router();
@@ -120,6 +121,8 @@ ballRouter.post(
     const id = Number(req.body?.lessonId);
     const dars = Number.isInteger(id) ? await prisma.lesson.findUnique({ where: { id }, select: { id: true } }) : null;
     if (!dars) return res.status(404).json({ error: 'Dars topilmadi' });
+    // 2026-11-30: Premium bo'lmaganlar 30 soniyalik namunani ko'radi — uni oxirigacha ko'rish coin bermaydi
+    if ((await tarifDarajasi(men)).daraja < IMKONIYAT_DARAJA.avtodrom) return res.json({ ok: false, sabab: 'namuna', ball: 0 });
     const ok = await ballQosh(men, 'video', BALL.video, `video:${id}`);
     res.json({ ok, ball: ok ? BALL.video : 0 });
   })

@@ -499,7 +499,7 @@ export function savolRasmUrl(u: string | null | undefined, o: { w?: number; asl?
   return q ? m + (m.includes('?') ? '&' : '?') + q : m;
 }
 
-// Amaliy mashg'ulot videosi Premium tarifda (har toifaning birinchisi namuna) — kalit bilan
+// Amaliy mashg'ulot videosi Premium tarifda — kalit bilan; Premium'siz server 30 soniyalik namunani beradi (2026-11-30)
 export const lessonVideoUrl = (id: number) =>
   kalitli(`${API}/lessons/${id}/video` + (ilovaIchida ? '?mobil=1' : ''));
 /** Savolning audio sharhi (Standart tarifdan; 1-bilet namuna) — kalit bilan */

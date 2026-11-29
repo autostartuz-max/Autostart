@@ -10,8 +10,8 @@ import { BOT_TOKEN, DEV_AUTH } from '../env';
 import { verifyTelegramInitData, signUserToken, requireUser, optionalUserId } from '../auth';
 import { shifrla } from '../passwordVault';
 import { telegramgaYubor, esc } from '../notify';
-import { lessonFilePath, mobilFilePath, posterFilePath, TOIFALAR, savolVideoYoli } from '../uploads';
-import { mobilNusxaBormi, muqovaYasa } from '../video';
+import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, TOIFALAR, savolVideoYoli } from '../uploads';
+import { mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA } from '../video';
 import { xatoUlushlari, xatoStatistikasi, qiyinSavolIdlari } from '../qiyinlik';
 import { keshla } from '../kesh';
 import { BELGI_TANLOV, belgiJson, belgiTartibi } from '../belgilar';
@@ -1358,10 +1358,16 @@ userRouter.get(
   ah(async (req, res) => {
     const l = await prisma.lesson.findUnique({ where: { id: Number(req.params.id) } });
     if (!l || l.status !== 'published') return res.status(404).json({ error: 'Video yo‘q' });
-    // Avtodrom amaliy mashg'ulotlari — Premium tarifda; har toifaning birinchi darsi namuna
+    // Avtodrom amaliy mashg'ulotlari — Premium tarifda. 2026-11-30 (@Hisobchi): Premium bo'lmaganlarga har
+    // darsning 30 soniyalik namunasi beriladi, keyin ilova tarif taklif qiladi (avval: toifaning birinchi
+    // darsi to'liq bepul, qolgani 403). Namunani yasab bo'lmasa (ffmpeg yo'q) — avvalgidek 403.
     if (kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.avtodrom) {
-      const birinchi = await prisma.lesson.findFirst({ where: { status: 'published', category: l.category }, orderBy: [{ order: 'asc' }, { id: 'desc' }], select: { id: true } });
-      if (birinchi?.id !== l.id) return res.status(403).json({ error: 'Amaliy mashg‘ulotlar Premium tarifida', tarif: 'premium' });
+      if (!(await namunaYasa(l.fileName))) return res.status(403).json({ error: 'Amaliy mashg‘ulotlar Premium tarifida', tarif: 'premium' });
+      return res.sendFile(
+        namunaFilePath(l.fileName),
+        { acceptRanges: true, headers: { 'Content-Type': 'video/mp4', 'Cache-Control': 'private, max-age=86400', 'X-Namuna': String(NAMUNA_SONIYA) } },
+        (err) => { if (err && !res.headersSent) res.status(404).json({ error: 'Videoni o‘qib bo‘lmadi' }); }
+      );
     }
 
     // Sayt ham, ilova ham siqilgan 720p nusxani oladi (asl 4K — 20–30 Mbit/s, sekin ochilardi).

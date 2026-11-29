@@ -35,6 +35,10 @@ const config: CapacitorConfig = {
       style: 'DARK', // oq matnli status bar (qorong'i fon uchun)
       backgroundColor: '#0f1117',
     },
+    // Push-xabarnoma (2026-11-30): ilova ochiq turganda ham xabar ko'rinsin (aks holda faqat fonda chiqadi)
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
   },
 };
 

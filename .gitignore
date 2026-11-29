@@ -7,3 +7,8 @@ apps/api/prisma/dev.db
 apps/api/prisma/dev.db-journal
 apps/api/uploads/
 .DS_Store
+
+# Firebase (push): ilova sozlamasi va server kaliti — faqat shu kompyuterda / serverda
+apps/web/android/app/google-services.json
+*firebase-adminsdk*.json
+firebase-sa.json

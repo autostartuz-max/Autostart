@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Push-xabarnoma belgisining rangi (Autostart sarig'i) -->
+    <color name="xabarnoma_rang">#FFCC00</color>
+</resources>

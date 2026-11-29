@@ -27,6 +27,11 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Push-xabarnoma (Firebase, 2026-11-30): kichik oq belgi, rang va standart kanal (server "umumiy" ga yuboradi) -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_autostart" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/xabarnoma_rang" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="umumiy" />
     </application>
 
     <!-- Permissions -->

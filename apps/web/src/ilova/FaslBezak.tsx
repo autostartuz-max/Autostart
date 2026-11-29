@@ -8,16 +8,8 @@ import './fasl.css';
  * qishda "Test yechish" kartasida qor qalpog'i. Fasl Toshkent sanasi bo'yicha; yozda bezak yo'q.
  * "Harakatni kamaytirish" yoqilgan bo'lsa yog'ish ko'rsatilmaydi. Sinov uchun: localStorage yhq_fasl.
  */
-export type Fasl = 'qish' | 'bahor' | 'yoz' | 'kuz';
-
-export function joriyFasl(d = new Date()): Fasl {
-  try {
-    const o = localStorage.getItem('yhq_fasl');
-    if (o === 'qish' || o === 'bahor' || o === 'yoz' || o === 'kuz') return o;
-  } catch { /* yo'q */ }
-  const oy = new Date(d.getTime() + 5 * 3600_000).getUTCMonth() + 1; // Toshkent vaqti
-  return oy === 12 || oy <= 2 ? 'qish' : oy <= 5 ? 'bahor' : oy <= 8 ? 'yoz' : 'kuz';
-}
+import { joriyFasl, type Fasl } from './fasl';
+export { joriyFasl, type Fasl };
 
 /** Takrorlanadigan "tasodif" (har chizishda bir xil joy) */
 const tas = (i: number, k: number) => {

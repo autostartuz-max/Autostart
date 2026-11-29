@@ -4,4 +4,8 @@
     <string name="title_activity_main">Autostart</string>
     <string name="package_name">uz.autostart.app</string>
     <string name="custom_url_scheme">uz.autostart.app</string>
+    <!-- Fasliy belgi nomlari (2026-11-30): ilova belgisi faslga qarab almashadi (FaslIkonaPlugin, activity-alias) -->
+    <string name="app_name_qish">Autostart❄️</string>
+    <string name="app_name_kuz">Autostart🍂</string>
+    <string name="app_name_bahor">Autostart🌸</string>
 </resources>

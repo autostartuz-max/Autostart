@@ -7,6 +7,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { navbatniYubor } from './api';
+import { faslIkonasiniYangila } from './ilova/faslIkona';
 
 /**
  * Faqat ishlab chiqishda (npm run dev): brauzerda ilova ko'rinishini sinash.
@@ -103,8 +104,11 @@ export async function initNative() {
     else window.dispatchEvent(new Event('ilova:bosh'));
   });
 
-  // Ilova orqa fondan qaytganda ham kutayotgan javoblarni jo'natamiz
-  App.addListener('resume', () => { navbatniYubor(); });
+  // Ilova orqa fondan qaytganda ham kutayotgan javoblarni jo'natamiz; fasl almashgan bo'lsa — belgi ham
+  App.addListener('resume', () => { navbatniYubor(); faslIkonasiniYangila(); });
+
+  // Fasliy ilova belgisi (qish/kuz/bahor) — ilova fonga o'tganda almashadi (faslIkona.ts)
+  faslIkonasiniYangila();
 
   SplashScreen.hide().catch(() => {});
 }

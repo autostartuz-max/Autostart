@@ -1,8 +1,16 @@
 package uz.autostart.app;
 
+import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+  /** Ilovaning o'z plaginlari (npm paket emas) — super.onCreate dan OLDIN ro'yxatdan o'tadi */
+  @Override
+  public void onCreate(Bundle savedInstanceState) {
+    registerPlugin(FaslIkonaPlugin.class); // fasliy ilova belgisi
+    super.onCreate(savedInstanceState);
+  }
+
   /**
    * Ilova o'z o'lchamini O'ZI belgilaydi.
    *

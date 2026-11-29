@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { api } from '../api';
 import type { Catalog } from '../types';
 
@@ -15,7 +16,7 @@ export default function Tickets() {
 
   return (
     <div>
-      <button className="back" onClick={orqaga}>← {orqagaYozuvi()}</button>
+      <OrqagaTugma className="back" onClick={orqaga} />
       <div className="h2">Biletlar</div>
       <div className="list">
         {items.map((t, i) => (

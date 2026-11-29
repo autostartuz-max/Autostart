@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrqaga } from '../orqaga';
-import { ChevronLeft } from 'lucide-react';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { api, type ShablonProgress } from '../api';
 import { testTili } from './Home';
 import '../shablon.css';
@@ -73,7 +73,7 @@ export default function ShablonIlova() {
     <div className="ie">
       <div className="ie-head">
         <div className="ie-top">
-          <button className="ie-back" onClick={orqaga} aria-label="Orqaga"><ChevronLeft size={22} /></button>
+          <OrqagaTugma onClick={orqaga} />
           <div className="ie-title">Shablon testlar</div>
         </div>
         <div className="ie-tabs-wrap">

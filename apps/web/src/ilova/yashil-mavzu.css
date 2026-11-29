@@ -36,6 +36,10 @@ html.cap .ilv.ilv-bl {
   background: #d4f2db; color: #1f2d3d;
 }
 html.cap .ilv.ilv-bl .ilv-bl-sarlavha { color: #1f2d3d; }
+/* "‹ Orqaga" (OrqagaTugma) yonida sarlavha sig'sin: 22px, uzun toifa nomi ikki qatorga o'tadi */
+html.cap .ilv.ilv-bl .ilv-bl-tepa { gap: 12px; }
+html.cap .ilv.ilv-bl .ilv-bl-sarlavha { min-width: 0; font-size: 22px; }
+html.cap .ilv.ilv-bl .ilv-bl-sarlavha.kichik { font-size: 18px; }
 html.cap .ilv.ilv-bl .ilv-bl-raqam { color: #1f7a34; }
 html.cap .ilv.ilv-bl .ilv-bl-toifa,
 html.cap .ilv.ilv-bl .ilv-bl-karta { border-color: #c4e5cd; box-shadow: 0 3px 0 #a9d6b5; }

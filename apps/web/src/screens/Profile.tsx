@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import {
   ChevronLeft, Menu, ShieldCheck, ClipboardList, GraduationCap,
   CircleCheck, CircleX, PieChart, CircleHelp, FileText, MessageSquare,
@@ -100,7 +101,7 @@ export default function Profile() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <button className="adm-back" onClick={orqaga}><ChevronLeft size={18} /> {orqagaYozuvi()}</button>
+          <OrqagaTugma className="adm-back" onClick={orqaga} />
         </header>
 
         <div className="db-content">

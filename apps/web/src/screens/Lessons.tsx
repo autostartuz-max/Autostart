@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { Menu, ChevronLeft, Play, Video, Clock, Lock } from 'lucide-react';
 import { api, lessonVideoUrl, lessonPosterUrl, canManageQuestions, hasAdmin, tarifniYangila, type Lesson } from '../api';
 import { tarifTaklif, useTarif, IMKONIYAT_DARAJA } from '../tarif/holat';
@@ -115,7 +116,7 @@ export default function Lessons() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <button className="adm-back" onClick={orqaga}><ChevronLeft size={18} /> {orqagaYozuvi()}</button>
+          <OrqagaTugma className="adm-back" onClick={orqaga} />
         </header>
 
         <div className="db-content">

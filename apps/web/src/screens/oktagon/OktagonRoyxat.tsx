@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
 import { oktagon } from '../../api';
+import OrqagaTugma from '../../components/OrqagaTugma';
+import { useOrqaga } from '../../orqaga';
 import { MEDAL, NATIJA_MATN, ballMatn } from './umumiy';
 import '../../ilova-ekran.css';
 import '../../oktagon.css';
@@ -18,6 +19,9 @@ const sana = (s: string) => {
 /** Oktagon: "Eng zo'rlari" (reyting) yoki "Mening janglarim" */
 export default function OktagonRoyxat({ tur }: { tur: 'reyting' | 'janglarim' }) {
   const nav = useNavigate();
+  // Tarix bo'yicha orqaga (2026-11-30): avval nav('/oktagon') yangi yozuv qo'shib, Bellashuv'dagi "orqaga"
+  // yana shu ro'yxatni ochardi — "Mening janglarim"dan chiqib bo'lmasdi
+  const orqaga = useOrqaga('/oktagon');
   const [reyting, setReyting] = useState<Reyting | null>(null);
   const [janglar, setJanglar] = useState<Janglar | null>(null);
   const [xato, setXato] = useState('');
@@ -35,7 +39,7 @@ export default function OktagonRoyxat({ tur }: { tur: 'reyting' | 'janglarim' })
     <div className="ie ok-ekran">
       <div className="ie-head">
         <div className="ie-top">
-          <button className="ie-back" onClick={() => nav('/oktagon')} aria-label="Orqaga"><ChevronLeft size={22} /></button>
+          <OrqagaTugma onClick={orqaga} />
           <div className="ie-title">{tur === 'reyting' ? 'Eng zo‘rlari' : 'Mening janglarim'}</div>
         </div>
       </div>

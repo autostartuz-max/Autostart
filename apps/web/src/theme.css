@@ -196,6 +196,22 @@ html.cap.kirish-ekran body { background: #0b1220; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
   font-size: 14px; margin-bottom: 12px; background: none; border: none; padding: 6px 0; }
 
+/* ===== "‹ Orqaga" — yagona orqaga tugmasi (components/OrqagaTugma.tsx) =====
+   2026-11-30, @Hisobchi: "orqaga qaytish ikonkalarini hamma menyuda bir xil qilsak" — namuna Amaliy
+   mashg'ulotlardagi oq tugma. Ilovada (html.cap) hamma ekranda bir xil; saytda sahifaning o'z klassi. */
+.orqaga-tugma svg { flex: none; width: 18px; height: 18px; }
+html.cap .orqaga-tugma {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: none;
+  height: 40px; margin: 0; padding: 0 15px 0 9px; box-sizing: border-box;
+  border: 1px solid #c4e5cd; border-bottom: 3px solid #a9d6b5; border-radius: 12px;
+  background: #ffffff; color: #1f2d3d;
+  font: inherit; font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+html.cap .orqaga-tugma svg { width: 20px; height: 20px; stroke-width: 2.4; }
+html.cap .orqaga-tugma:active { transform: translateY(1px); }
+html.cap .orqaga-tugma:focus-visible { outline: 2px solid #2f9e44; outline-offset: 2px; }
+
 /* ---- List ---- */
 .list { display: flex; flex-direction: column; gap: 10px; }
 .li { background: var(--card); border: 1px solid var(--border); border-radius: 14px;

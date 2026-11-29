@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, HandFist, Play, Frown, Meh, Trophy, House, Smile } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { HandFist, Play, Frown, Meh, Trophy, House, Smile } from 'lucide-react';
 import { oktagon, mediaUrl, OKTAGON_EMOJILAR, type OktagonJang as Jang, type OktagonSavol } from '../../api';
 import PastkiOyna from '../../components/PastkiOyna';
+import OrqagaTugma from '../../components/OrqagaTugma';
+import { useOrqaga } from '../../orqaga';
+import { QIDIRUV_BELGISI } from './Oktagon';
 import { MEDAL, NATIJA_MATN, harf, ballMatn, tilda } from './umumiy';
 import '../../ilova-ekran.css';
 import '../../oktagon.css';
@@ -25,6 +28,19 @@ type Tanlov = { v: number; togri?: boolean; togriVariant?: number | null };
 
 function OktagonJang({ id }: { id: number }) {
   const nav = useNavigate();
+  const loc = useLocation();
+  // Orqaga — qayerdan kelgan bo'lsa o'sha joyga (Bellashuv yoki "Mening janglarim"), tarix bo'yicha.
+  // 2026-11-30 xato: avval nav('/oktagon') tarixga yangi yozuv qo'shardi — Bellashuv'da "orqaga" bosilsa
+  // yana jang/janglarim ochilib, chiqib bo'lmasdi (@Hisobchi: "orqaga qaytib chiqib ketib bo'lmayapti")
+  const orqaga = useOrqaga('/oktagon');
+  const oktagondan = (loc.state as { oktagondan?: boolean } | null)?.oktagondan === true;
+  const yangiJangga = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (oktagondan && idx > 0) {
+      try { sessionStorage.setItem(QIDIRUV_BELGISI, '1'); } catch { /* yo'q */ }
+      nav(-1);
+    } else nav('/oktagon', { replace: true, state: { qidir: true } });
+  };
   const [jang, setJang] = useState<Jang | null>(null);
   const [savollar, setSavollar] = useState<OktagonSavol[]>([]);
   const [bosqich, setBosqich] = useState<'yuklanmoqda' | 'vs' | 'jang' | 'natija'>('yuklanmoqda');
@@ -142,7 +158,7 @@ function OktagonJang({ id }: { id: number }) {
       oktagon.qasosHolat(id).then(
         (r) => {
           if (!faol) return;
-          if (r.holat === 'tayyor' && r.jangId) return nav(`/oktagon/jang/${r.jangId}`, { replace: true });
+          if (r.holat === 'tayyor' && r.jangId) return nav(`/oktagon/jang/${r.jangId}`, { replace: true, state: loc.state });
           setQasosHolat(r.holat === 'tayyor' ? 'yoq' : r.holat);
           t = window.setTimeout(sora, 1500);
         },
@@ -189,7 +205,7 @@ function OktagonJang({ id }: { id: number }) {
     try {
       await oktagon.chiqish(id);
     } catch { /* aloqa yo'q — jang vaqti tugagach baribir yakunlanadi */ }
-    nav('/oktagon', { replace: true });
+    orqaga();
   };
 
   const qasos = async () => {
@@ -202,7 +218,7 @@ function OktagonJang({ id }: { id: number }) {
     }
     try {
       const r = await oktagon.qasos(id);
-      if (r.jangId) return nav(`/oktagon/jang/${r.jangId}`, { replace: true });
+      if (r.jangId) return nav(`/oktagon/jang/${r.jangId}`, { replace: true, state: loc.state });
       setQasosHolat('men'); // odam bilan — raqib rozi bo'lishini kutamiz
     } catch (e: any) {
       setQasosHolat('yoq');
@@ -222,7 +238,7 @@ function OktagonJang({ id }: { id: number }) {
     return (
       <div className="ie ok-ekran">
         <div className="ok-top">
-          <button className="ok-ic" onClick={() => nav('/oktagon')} aria-label="Orqaga"><ChevronLeft size={22} /></button>
+          <OrqagaTugma onClick={orqaga} />
         </div>
         <div className="ok-kut">{xato || 'Yuklanmoqda…'}</div>
       </div>
@@ -279,7 +295,7 @@ function OktagonJang({ id }: { id: number }) {
     return (
       <div className="ie ok-ekran ok-res">
         <div className={'ok-res-top ' + holat}>
-          <button className="ok-ic" onClick={() => nav('/oktagon')} aria-label="Orqaga"><ChevronLeft size={22} /></button>
+          <div className="ok-res-tepa"><OrqagaTugma onClick={orqaga} /></div>
           <div className="ok-face"><Yuz size={38} /></div>
           <div className="ok-res-title">{NATIJA_MATN[holat]}</div>
           <div className="ok-res-row">
@@ -320,7 +336,7 @@ function OktagonJang({ id }: { id: number }) {
             <button
               className={'ok-btn ' + (yangiJang > 0 ? 'kut' : 'yashil')}
               disabled={yangiJang > 0}
-              onClick={() => nav('/oktagon', { replace: true, state: { qidir: true } })}
+              onClick={yangiJangga}
             >
               <HandFist size={20} /> Yangi jang{yangiJang > 0 ? ` (${yangiJang})` : ''}
             </button>

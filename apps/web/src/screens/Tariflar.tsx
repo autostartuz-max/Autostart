@@ -4,6 +4,7 @@ import { api, type TarifJavob } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import { mobilIlova, ilovaEkrani } from '../native';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import {
   IMKONIYAT_DARAJA, TARIFLAR_ZAXIRA, TOLOV_KONTAKT_ZAXIRA, narxMatn, sanaMatn, tarifToldir, useTarif, variantNarx, variantNomi,
   type Tarif, type TarifKod,
@@ -349,7 +350,7 @@ export default function Tariflar() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <button className="adm-back" onClick={orqaga}><ChevronLeft size={18} /> {orqagaYozuvi()}</button>
+          <OrqagaTugma className="adm-back" onClick={orqaga} />
         </header>
         <div className="db-content">{ichi}</div>
       </div>

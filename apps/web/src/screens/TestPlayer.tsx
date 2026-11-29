@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import {
   ChevronLeft, Bookmark, Share2, Clock, Settings, BarChart3, Info, Volume2,
   Play, Pause, X, SkipForward, Zap, Shuffle, Type, Globe, Flag, GraduationCap, Eye, Clapperboard, MessageCircle, Send, Trash2, Ban,
@@ -675,7 +676,7 @@ export default function TestPlayer() {
     };
     return (
       <div>
-        <button className="back" onClick={orqaga}>← {orqagaYozuvi()}</button>
+        <OrqagaTugma className="back" onClick={orqaga} />
         <div className="empty">
           <div className="em">{e.em}</div>
           <div className="empty-title">{e.title}</div>

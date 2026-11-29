@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOrqaga } from '../../orqaga';
-import { ChevronLeft, Settings, HandFist, Radio, Trophy, Users, ClipboardList, Zap, Target, X, UserRound, Share2, KeyRound } from 'lucide-react';
+import { BookOpen, HandFist, Radio, Trophy, Users, ClipboardList, Zap, Target, X, UserRound, Share2, KeyRound } from 'lucide-react';
+import OrqagaTugma from '../../components/OrqagaTugma';
 import kurashRasm from '../../ilova/rasmlar/oktagon.webp';
 import kurashKadr from '../../ilova/rasmlar/oktagon-kadr.webp';
 
@@ -101,7 +102,7 @@ function Qidiruv({ onTopildi, onClose }: { onTopildi: (jangId: number) => void; 
   };
 
   return (
-    <PastkiOyna title="RAQIB QIDIRILMOQDA…" subtitle="Iltimos, kuting…" onClose={bekor}>
+    <PastkiOyna title="Raqib qidirilmoqda…" subtitle="Iltimos, kuting…" onClose={bekor}>
       <div className="ok-radar">
         <div className="ok-sweep" />
         <div className="ok-radar-men"><UserRound size={26} /></div>
@@ -253,35 +254,51 @@ function DostOyna({ onJang, onClose }: { onJang: (jangId: number) => void; onClo
   );
 }
 
+/** Jang natijasidagi "Yangi jang": Bellashuv ekrani tarixda bevosita oldinda bo'lsa, unga orqaga qaytiladi
+ *  (tarixda ikkita Bellashuv yozilib, "orqaga" ishlamay qolmasin) va qidiruv shu belgi bilan ochiladi */
+export const QIDIRUV_BELGISI = 'ok_qidir';
+
 export default function Oktagon() {
   const nav = useNavigate();
   const orqaga = useOrqaga();
   const loc = useLocation();
   const [men, setMen] = useState<{ ball: number; daraja: OktagonDaraja; janglar: number; onlayn: number } | null>(null);
   // Natija sahifasidagi "Yangi jang" — qoidalarsiz to'g'ri qidirishga
-  const [oyna, setOyna] = useState<null | 'qoidalar' | 'qoidalar-info' | 'qidiruv' | 'dost'>(
-    (loc.state as any)?.qidir ? 'qidiruv' : null
-  );
+  const [oyna, setOyna] = useState<null | 'qoidalar' | 'qoidalar-info' | 'qidiruv' | 'dost'>(() => {
+    let belgi = false;
+    try { belgi = sessionStorage.getItem(QIDIRUV_BELGISI) === '1'; } catch { /* yo'q */ }
+    return (loc.state as any)?.qidir || belgi ? 'qidiruv' : null;
+  });
 
   useEffect(() => {
     oktagon.men().then(setMen).catch(() => {});
-  }, []);
+    try { sessionStorage.removeItem(QIDIRUV_BELGISI); } catch { /* yo'q */ }
+    // Holat bir marta ishlatiladi — keyin orqaga/oldinga qaytilganda qidiruv o'z-o'zidan ochilmasin
+    if ((loc.state as any)?.qidir) nav(loc.pathname, { replace: true, state: null });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ball = men?.ball ?? 0;
   const daraja = men?.daraja ?? 'Bronza';
   const boshla = () => setOyna('qoidalar');
+  // Jangga o'tish: "oktagondan" — jang sahifasi orqaga/yangi jangda shu ekranga tarix bo'yicha qaytadi
+  const jangga = (id: number) => nav(`/oktagon/jang/${id}`, { state: { oktagondan: true } });
 
   return (
     <div className="ie ok-ekran ok-asosiy">
+      {/* 2026-11-30: yagona "‹ Orqaga" tugmasi; qoidalar — yozuvli tugma (avval tishli g'ildirak edi) */}
       <div className="ok-top">
-        <button className="ok-ic" onClick={orqaga} aria-label="Orqaga"><ChevronLeft size={22} /></button>
-        <button className="ok-ic" onClick={() => setOyna('qoidalar-info')} aria-label="Qoidalar"><Settings size={20} /></button>
+        <OrqagaTugma onClick={orqaga} />
+        <button type="button" className="ok-qoida" onClick={() => setOyna('qoidalar-info')}><BookOpen aria-hidden="true" /> Qoidalar</button>
       </div>
 
       {/* Bosh sahifadagi Bellashuv kartasidagi kabi — kuch sinashayotgan qo'llar ("harakatni kamaytirish"da — harakatsiz) */}
-      <div className="ok-emblem"><img src={KAM_HARAKAT ? kurashKadr : kurashRasm} alt="" /></div>
-      <div className="ok-name">BELLASHUV</div>
-      <div className="ok-sub">JANG REJIMI</div>
+      <section className="ok-hero">
+        <div className="ok-emblem"><img src={KAM_HARAKAT ? kurashKadr : kurashRasm} alt="" /></div>
+        <div className="ok-hero-t">
+          <h1 className="ok-name">Bellashuv</h1>
+          <p className="ok-sub">Bilimingizni boshqa o‘quvchilar bilan sinang</p>
+        </div>
+      </section>
 
       <div className="ok-stats">
         <div className="ok-stat">
@@ -333,9 +350,9 @@ export default function Oktagon() {
         <Qoidalar kutish={0} tugma="Yopish" onDavom={() => setOyna(null)} onClose={() => setOyna(null)} />
       )}
       {oyna === 'qidiruv' && (
-        <Qidiruv onTopildi={(id) => nav(`/oktagon/jang/${id}`)} onClose={() => setOyna(null)} />
+        <Qidiruv onTopildi={jangga} onClose={() => setOyna(null)} />
       )}
-      {oyna === 'dost' && <DostOyna onJang={(id) => nav(`/oktagon/jang/${id}`)} onClose={() => setOyna(null)} />}
+      {oyna === 'dost' && <DostOyna onJang={jangga} onClose={() => setOyna(null)} />}
     </div>
   );
 }

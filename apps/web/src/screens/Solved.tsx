@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { Menu, ChevronLeft, FileText, Check, X, Info } from 'lucide-react';
 import { api, savolRasmUrl } from '../api';
 import AppSidebar from '../components/AppSidebar';
@@ -59,7 +60,7 @@ export default function Solved() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <button className="adm-back" onClick={orqaga}><ChevronLeft size={18} /> {orqagaYozuvi()}</button>
+          <OrqagaTugma className="adm-back" onClick={orqaga} />
         </header>
 
         <div className="db-content">

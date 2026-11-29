@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Lock, Search, X } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import { ilovaEkrani } from '../../native';
 import PastkiOyna from '../../components/PastkiOyna';
+import OrqagaTugma from '../../components/OrqagaTugma';
 import {
   TOIFALAR, belgiRasmUrl, guruhRaqami, guruhi, raqamKorinadi, useBelgilar, type BelgiQator,
 } from '../../belgilar/katalog';
@@ -180,9 +181,7 @@ export default function BelgilarIlova() {
   return (
     <div className="ilv ilv-bl">
       <header className="ilv-bl-tepa">
-        <button type="button" className="ilv-bl-orqaga" onClick={toifa ? toifalargaQayt : orqaga} aria-label="Orqaga">
-          <ChevronLeft aria-hidden="true" />
-        </button>
+        <OrqagaTugma onClick={toifa ? toifalargaQayt : orqaga} />
         <h1 className={'ilv-bl-sarlavha' + (toifa ? ' kichik' : '')}>{toifa ? toifa.nom : 'Yo‘l belgilari'}</h1>
       </header>
 

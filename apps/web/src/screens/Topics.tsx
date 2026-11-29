@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTarif } from '../tarif/holat';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { Menu, Search, Bell, ShieldCheck, ChevronLeft } from 'lucide-react';
 import { api } from '../api';
 import AppSidebar from '../components/AppSidebar';
@@ -50,7 +51,7 @@ export default function Topics() {
 
         <div className="db-content">
           <div className="mv-head">
-            <button className="mv-back" onClick={orqaga}><ChevronLeft size={18} /> Orqaga</button>
+            <OrqagaTugma className="mv-back" onClick={orqaga} yozuv="Orqaga" />
             <h1 className="mv-title">Mavzu bo‘yicha mashqni boshlash</h1>
             <label className="mv-shuffle" onClick={() => setShuffle((s) => !s)}>
               <span className={'mv-tog' + (shuffle ? ' on' : '')} />

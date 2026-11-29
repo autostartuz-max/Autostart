@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
 import { ChevronLeft, Menu, ShieldCheck, FileText, ScrollText } from 'lucide-react';
 import AppSidebar from '../components/AppSidebar';
 import { hasToken } from '../api';
@@ -266,9 +267,7 @@ export default function Legal() {
       <div className="db-main">
         <header className="db-top">
           {kirgan && <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>}
-          <button className="adm-back" onClick={() => (kirgan ? orqaga() : nav('/kirish'))}>
-            <ChevronLeft size={18} /> {kirgan ? orqagaYozuvi() : 'Kirish'}
-          </button>
+          <OrqagaTugma className="adm-back" onClick={() => (kirgan ? orqaga() : nav('/kirish'))} yozuv={kirgan ? undefined : 'Kirish'} />
         </header>
 
         <div className="db-content">

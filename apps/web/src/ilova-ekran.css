@@ -9,8 +9,11 @@
 
 /* Yuqori qism (sarlavha + bo'limlar) — ro'yxat skroll qilinsa ham joyida turadi */
 .ie-head { position: sticky; top: 0; z-index: 10; background: #141f25; }
-.ie-top { position: relative; display: flex; align-items: center; justify-content: center;
-  padding: calc(15px + env(safe-area-inset-top)) 64px 12px; border-bottom: 1px solid #1d293b; }
+/* 2026-11-30: chapda yagona "‹ Orqaga" tugmasi (OrqagaTugma), yonida sarlavha — avval kvadrat tugma
+   (.ie-back, quyida) chapda mutlaq turib, sarlavha o'rtada edi */
+.ie-top { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px; border-bottom: 1px solid #1d293b; }
+.ie-top .ie-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 40px; }
 .ie-back { position: absolute; left: 20px; bottom: 12px; width: 36px; height: 38px; padding: 0;
   border-radius: 10px; background: #1d2a3d; border: 1px solid #334155; border-bottom: 3px solid #324155;
   color: #919fb5; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }

@@ -104,7 +104,8 @@ export default function App() {
   const loc = useLocation();
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random)(\/|$)/.test(loc.pathname)) return;
+    // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon)(\/|$)/.test(loc.pathname)) return;
     testEkrani(true);
     return () => testEkrani(false);
   }, [loc.pathname, authed]);

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOrqaga } from '../orqaga';
+import OrqagaTugma from '../components/OrqagaTugma';
+import { mobilIlova } from '../native';
 import {
   ChevronLeft, Bell, Search, Moon, Globe, User, Menu, Shuffle, X, Clock, ListChecks,
 } from 'lucide-react';
@@ -78,7 +80,7 @@ export default function RandomTests() {
       <div className="wl-main">
         <header className="wl-top">
           <button className="wl-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <button className="wl-icard" onClick={orqaga} aria-label="Orqaga"><ChevronLeft size={20} /></button>
+          {mobilIlova() ? <OrqagaTugma onClick={orqaga} /> : <button className="wl-icard" onClick={orqaga} aria-label="Orqaga"><ChevronLeft size={20} /></button>}
           <div className="wl-top-right">
             <div className="wl-lang"><Globe size={16} /> O‘zbek (lotin)</div>
             <button className="wl-icard"><Search size={18} /></button>

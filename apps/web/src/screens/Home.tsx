@@ -12,6 +12,7 @@ import { Papka, Qatlamlar, Royxat, SavolPufak, SinganYurak, Svetofor, YolBelgisi
 import PastkiOyna from '../components/PastkiOyna';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../components/ImtihonSanasi';
 import { KalendarGlif } from '../ilova/komponentlar/Glif';
+import { FaslYogish, QorQalpoq, joriyFasl } from '../ilova/FaslBezak';
 import { CoinYoliKarta } from '../ilova/CoinYoli';
 import oktagon from '../ilova/rasmlar/oktagon.webp';
 import oktagonKadr from '../ilova/rasmlar/oktagon-kadr.webp';
@@ -32,7 +33,7 @@ export const testTili = () => {
 // Ilovaga /me faollik seriyasini ham qaytaradi — Me turida u hali yo'q
 type MeIlova = Me & { stats: Me['stats'] & { streak?: number } };
 
-function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana }: {
+function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana, qish }: {
   ism: string;
   yechilgan: number;
   jami: number;
@@ -41,6 +42,8 @@ function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana }: {
   /** Imtihon sanasi "YYYY-MM-DD" (profildan) yoki null */
   sana: string | null;
   onSana: () => void;
+  /** Qish fasli — kartada qor qalpog'i (FaslBezak) */
+  qish?: boolean;
 }) {
   // Chiziqlar va play faqat karta ekranda ko'rinib turganda harakatlanadi (tema.css)
   const [ref, korinadi] = useKorinish<HTMLButtonElement>();
@@ -51,6 +54,7 @@ function AsosiyKarta({ ism, yechilgan, jami, foiz, onClick, sana, onSana }: {
   const sanaYozuv = sana && qoldi >= 0 ? `${sanaNuqtali(sana)} · ${qoldi === 0 ? 'bugun' : qoldi + ' kun qoldi'}` : 'Imtihonim sanasi';
   return (
     <div className="ilv-asosiy-joy">
+      {qish && <QorQalpoq />}
       <button
         ref={ref}
         type="button"
@@ -137,11 +141,15 @@ export default function Home() {
   const streak = s?.streak ?? ball?.streak ?? 0;
   const ism = me ? [me.user.firstName, ball?.daraja.nom].filter(Boolean).join(' · ') : '';
   const sana = sanaKaliti(me?.user.examDate);
+  // Fasliy bezak (2026-11-30, @Hisobchi): qishda qor, kuzda barg, bahorda gul
+  const fasl = joriyFasl();
 
   return (
     <Ekran faol="asosiy">
+      <FaslYogish fasl={fasl} />
       <TepaQator ong={<KunChip kun={streak} onClick={() => nav('/men')} />} />
       <AsosiyKarta
+        qish={fasl === 'qish'}
         ism={ism}
         yechilgan={yechilgan}
         jami={jami}

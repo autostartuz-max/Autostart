@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
+import { SozlamaGlif } from '../ilova/komponentlar/Glif';
 import {
   ChevronLeft, Bookmark, Share2, Clock, Settings, BarChart3, Info, Volume2,
   Play, Pause, X, SkipForward, Zap, Shuffle, Type, Globe, Flag, GraduationCap, Eye, Clapperboard, MessageCircle, Send, Trash2, Ban,
@@ -1036,7 +1037,10 @@ export default function TestPlayer() {
             </button>
             <button className="tpm-ic" onClick={share} title="Ulashish"><Share2 size={19} /></button>
             <span className="tpm-timer"><Clock size={18} /> {mm}:{ss}</span>
-            <button className="tpm-ic" onClick={() => setShowSettings(true)} title="Sozlamalar"><Settings size={19} /></button>
+            {/* Ilovada — to'liq bo'yalgan sozlama belgisi (2026-11-30, @Hisobchi: "Nastroyki uchun belgi") */}
+            <button className="tpm-ic" onClick={() => setShowSettings(true)} title="Sozlamalar">
+              {mobil ? <SozlamaGlif className="tpm-glif" /> : <Settings size={19} />}
+            </button>
             <button className="tpm-ic" onClick={() => { clearNext(); setTugashSabab(''); setFinished(true); }} title="Natijalar">
               <Flag size={19} />
             </button>

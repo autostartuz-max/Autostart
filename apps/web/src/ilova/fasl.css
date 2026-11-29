@@ -1,0 +1,60 @@
+/* ===== Fasliy bezak (ilova/FaslBezak.tsx, 2026-11-30) =====
+   Bosh sahifa tepasida yog'adigan qor / barg / gul — bosishlarni o'tkazadi (pointer-events: none),
+   pastga tomon so'nadi. Har zarra: --x joy, --d davomiylik, --k kechikish, --s o'lcham, --o yon chayqalish,
+   --r aylanish, --q shaffoflik. */
+.fasl-yogish {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 72vh;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 55%, transparent 100%);
+}
+.fasl-zarra {
+  position: absolute;
+  top: -40px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: var(--q);
+  animation: fasl-tush var(--d) linear var(--k) infinite;
+  will-change: transform;
+}
+.fasl-chayqal {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: fasl-chayqal calc(var(--d) / 3) ease-in-out var(--k) infinite alternate;
+}
+.fasl-chayqal svg { display: block; width: 100%; height: 100%; }
+@keyframes fasl-tush {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(calc(72vh + 60px)) rotate(var(--r)); }
+}
+@keyframes fasl-chayqal {
+  from { transform: translateX(calc(var(--o) * -1)); }
+  to { transform: translateX(var(--o)); }
+}
+/* Qor — oq, yorug' mavzuda och ko'k (oq kartalarda ko'rinsin) */
+.fasl-qish { color: #ffffff; }
+.fasl-qish .fasl-chayqal svg { filter: drop-shadow(0 0 2px rgba(255, 255, 255, .55)); }
+:root[data-theme="light"] .fasl-qish { color: #9cc7ee; }
+:root[data-theme="light"] .fasl-qish .fasl-chayqal svg { filter: none; }
+.fasl-kuz .fasl-chayqal svg, .fasl-bahor .fasl-chayqal svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+
+/* Qor qalpog'i — "Test yechish" kartasining tepa chetida */
+.ilv .ilv-asosiy-joy .fasl-qalpoq {
+  position: absolute;
+  top: -7px;
+  left: 6px;
+  right: 6px;
+  z-index: 4;
+  width: calc(100% - 12px);
+  height: 21px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25));
+}

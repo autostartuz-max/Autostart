@@ -211,6 +211,8 @@ html.cap .orqaga-tugma {
 html.cap .orqaga-tugma svg { width: 20px; height: 20px; stroke-width: 2.4; }
 html.cap .orqaga-tugma:active { transform: translateY(1px); }
 html.cap .orqaga-tugma:focus-visible { outline: 2px solid #2f9e44; outline-offset: 2px; }
+/* Test oynasi (ilova): to'liq bo'yalgan sozlama belgisi (ilova/komponentlar/Glif.tsx) */
+.tpm-ic .tpm-glif { width: 20px; height: 20px; display: block; }
 
 /* ---- List ---- */
 .list { display: flex; flex-direction: column; gap: 10px; }

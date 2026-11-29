@@ -289,10 +289,36 @@ export interface BallMen {
   streak: number;
   oxirgi7: number;
   orin: number | null;
+  /** Coin reytingidagi o'rin: O'zbekiston, viloyat, tuman (hudud tanlanmagan bo'lsa — null; eski server — yo'q) */
+  orinlar?: { uzb: number | null; viloyat: number | null; tuman: number | null };
+  hudud?: { viloyat: string | null; tuman: string | null };
   promoKod: string | null;
   taklif: { jami: number; tasdiqlangan: number };
   qiymatlar: Record<'javob' | 'faollik' | 'seriya' | 'shablon' | 'imtihon' | 'sharh' | 'nazariy' | 'video' | 'oktagonJang' | 'oktagonGalaba' | 'taklif', number>;
   tarix: { kun: string; sabab: string; miqdor: number; soni: number }[];
+}
+
+/* ---------- Reyting (coin) doira bo'yicha, taklif raqamlari, to'lovlarim (2026-11-30) ---------- */
+export type ReytingDoira = 'uzb' | 'viloyat' | 'tuman';
+export interface ReytingJavob {
+  doira: ReytingDoira;
+  hudud: { viloyat: string | null; tuman: string | null };
+  /** Hudud tanlanmagan — viloyat/tuman reytingi yo'q */
+  hududYoq?: boolean;
+  jami: number;
+  men: { orin: number | null; ball: number };
+  top: { orin: number; ism: string; ball: number; men: boolean }[];
+}
+export interface TaklifRaqam { id: number; phone: string; holat: 'kutilmoqda' | 'otdi' | 'boshqa' }
+export interface TolovlarJavob {
+  tolovlar: { id: number; tarif: string; nom: string; boshlandi: string; tugaydi: string; narx: number; faol: boolean; dostHisobidan: boolean; dostlar: boolean }[];
+  kutilmoqda: { id: number; nom: string; narx: number; sana: string; dostTelefonlar: string[] }[];
+  /** Ustoz — bepul doimiy Premium */
+  ustoz: boolean;
+}
+export interface UstozQator {
+  id: number; phone: string; ism: string; createdAt: string;
+  user: { id: number; firstName: string; phone: string | null } | null;
 }
 
 /* ---------- Oktagon (jang rejimi, faqat ilovada) ---------- */
@@ -368,6 +394,15 @@ export const api = {
     darajaniKuzat(r?.daraja?.nom); // yangi darajaga chiqqan bo'lsa — ilova tabrik ko'rsatadi
     return r;
   },
+  /** Coin reytingi doira bo'yicha: eng yaxshi 50 ta va mening o'rnim */
+  ballReyting: (doira: ReytingDoira): Promise<ReytingJavob> => req('/ball/reyting?doira=' + doira, {}, false),
+  /** Do'stni telefon raqami bilan taklif qilish */
+  taklifRaqamlar: (): Promise<{ max: number; raqamlar: TaklifRaqam[] }> => req('/ball/taklif-raqamlar', {}, false),
+  taklifRaqamQosh: (phone: string): Promise<TaklifRaqam> =>
+    req('/ball/taklif-raqam', { method: 'POST', body: JSON.stringify({ phone }) }),
+  taklifRaqamOchir: (id: number) => req('/ball/taklif-raqam/' + id, { method: 'DELETE' }),
+  /** To'lovlarim: obunalar va kutilayotgan so'rovlar */
+  tolovlar: (): Promise<TolovlarJavob> => req('/tarif/tolovlar', {}, false),
   ballImtihon: (savollar: number[]) => req('/ball/imtihon', { method: 'POST', body: JSON.stringify({ savollar }) }),
   ballVideo: (lessonId: number) => req('/ball/video', { method: 'POST', body: JSON.stringify({ lessonId }) }),
   /** Savolning video sharhi oxirigacha ko'rildi — shablondagi hammasi ko'rilsa +20 coin */
@@ -389,9 +424,10 @@ export const api = {
     tarifniYoz(r);
     return r;
   },
-  /** "Sotib olish": so'rov qoldiriladi — call-markaz bog'lanadi, to'lovdan keyin admin yoqadi */
-  tarifSorov: (tarif: TarifKod, oy: 1 | 3 = 1, dostlar = false): Promise<{ ok: boolean; kontakt: { telefon: string; tel: string } }> =>
-    req('/tarif/sorov', { method: 'POST', body: JSON.stringify({ tarif, oy, dostlar }) }),
+  /** "Sotib olish": so'rov qoldiriladi — call-markaz bog'lanadi, to'lovdan keyin admin yoqadi.
+   *  dostTelefonlar — Do'stlar tarifida do'stlar raqamlari (2 tagacha, 2026-11-30) */
+  tarifSorov: (tarif: TarifKod, oy: 1 | 3 = 1, dostlar = false, dostTelefonlar: string[] = []): Promise<{ ok: boolean; kontakt: { telefon: string; tel: string }; dostTelefonlar?: string[] }> =>
+    req('/tarif/sorov', { method: 'POST', body: JSON.stringify({ tarif, oy, dostlar, ...(dostlar ? { dostTelefonlar } : {}) }) }),
   /** Bayram tabriklari, xavfsizlik eslatmalari, reklama va "o'tkazib yubordingiz" matni (admin tahrirlaydi) */
   matnlar: (): Promise<IlovaMatnlar> => req('/tarif/matnlar'),
   updateMe: (data: any) => req('/me', { method: 'PATCH', body: JSON.stringify(data) }),
@@ -534,7 +570,11 @@ export interface TarifShaxs { id: number; firstName: string; phone: string | nul
 export interface TarifSorovQator {
   id: number; userId: number; tarif: TarifKod; oy?: number | null; dostlar?: boolean;
   holat: 'yangi' | 'bajarildi' | 'bekor'; createdAt: string; user: TarifShaxs | null;
+  /** Do'stlar tarifi: to'lovchi ilovada yozgan raqamlar va ularning egasi (ro'yxatdan o'tgan bo'lsa) */
+  dostlar2?: { phone: string; user: { id: number; firstName: string; phone: string | null } | null }[];
 }
+/** Do'st hali ro'yxatdan o'tmagan — shu raqam bilan kirganda yoqiladigan obuna */
+export interface KutilayotganQator { id: number; phone: string; tarif: TarifKod; oy: number; izoh: string; tolovchiId: number; createdAt: string }
 export interface ObunaQator { id: number; userId: number; tarif: TarifKod; boshlandi: string; tugaydi: string; narx: number; izoh: string; createdAt: string; user: TarifShaxs | null }
 /** Dars muqovasi — ro'yxatlarda videoning o'rniga kichik rasm (4K video yuklanmaydi) */
 export const lessonPosterUrl = (id: number) => `${API}/lessons/${id}/poster`;
@@ -681,14 +721,21 @@ export const adminApi = {
   simSozlamaSaqla: (data: any): Promise<any> => areq('/admin/sim/sozlama', { method: 'PUT', body: JSON.stringify(data) }),
   simNatijalar: (sahifa = 1): Promise<{ jami: number; natijalar: any[] }> => areq('/admin/sim/natijalar?sahifa=' + sahifa),
   /* ---- Tariflar: to'lov qo'lda — foydalanuvchi so'rov qoldiradi, admin to'lovni olib yoqadi ---- */
-  tarif: (): Promise<{ tariflar: Tarif[]; sorovlar: TarifSorovQator[]; obunalar: ObunaQator[]; faol: Record<string, number> }> =>
+  tarif: (): Promise<{ tariflar: Tarif[]; sorovlar: TarifSorovQator[]; obunalar: ObunaQator[]; faol: Record<string, number>; kutilayotgan?: KutilayotganQator[] }> =>
     areq('/admin/tarif'),
   tarifYoq: (d: {
     userId: number; tarif: TarifKod; oy?: number; narx?: number; izoh?: string; sorovId?: number;
-    /** Do'stlar tarifi (Premium): to'lovchidan tashqari 2 tagacha do'st */
-    dostlar?: boolean; dostlarId?: number[];
-  }): Promise<ObunaQator & { dostlarSoni?: number }> =>
+    /** Do'stlar tarifi (Premium): to'lovchidan tashqari 2 tagacha do'st — ID yoki telefon (ro'yxatdan o'tmagan raqam kutadi) */
+    dostlar?: boolean; dostlarId?: number[]; dostTelefonlar?: string[];
+  }): Promise<ObunaQator & { dostlarSoni?: number; kutilmoqda?: string[] }> =>
     areq('/admin/tarif/yoq', { method: 'POST', body: JSON.stringify(d) }),
+  /** Kutilayotgan do'st obunasini bekor qilish */
+  kutilayotganOchir: (id: number) => areq('/admin/tarif/kutilayotgan/' + id, { method: 'DELETE' }),
+  /** Ustozlar — bepul doimiy Premium raqamlari */
+  ustozlar: (): Promise<{ ustozlar: UstozQator[] }> => areq('/admin/tarif/ustozlar'),
+  ustozQosh: (phone: string, ism: string): Promise<UstozQator> =>
+    areq('/admin/tarif/ustozlar', { method: 'POST', body: JSON.stringify({ phone, ism }) }),
+  ustozOchir: (id: number) => areq('/admin/tarif/ustozlar/' + id, { method: 'DELETE' }),
   /** Tarif yoqish uchun foydalanuvchi qidiruvi (Admin ham ishlata oladi; /admin/users — faqat Owner) */
   tarifFoydalanuvchilar: (q: string): Promise<{ users: { id: number; firstName: string; phone: string | null; email: string | null }[] }> =>
     areq('/admin/tarif/foydalanuvchilar?q=' + encodeURIComponent(q)),

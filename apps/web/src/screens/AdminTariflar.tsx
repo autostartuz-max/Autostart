@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Menu, BadgeCheck, Plus, Trash2, Save, RotateCcw, Search, Users, X } from 'lucide-react';
+import { Menu, BadgeCheck, Plus, Trash2, Save, RotateCcw, Search, Users, X, GraduationCap } from 'lucide-react';
 import {
   adminApi, hasAdmin, canManageQuestions, ensureAdminAuto, clearAdmin,
-  type IlovaMatnlar, type ObunaQator, type TarifSorovQator,
+  type IlovaMatnlar, type ObunaQator, type TarifSorovQator, type KutilayotganQator, type UstozQator,
 } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
@@ -13,13 +13,15 @@ import { TarifLogo, TaqiqBelgisi } from '../tarif/Logolar';
 import '../dashboard.css';
 import './adminTarif.css';
 
-type Bolim = 'sorovlar' | 'yoqish' | 'obunalar' | 'matnlar';
+type Bolim = 'sorovlar' | 'yoqish' | 'obunalar' | 'ustozlar' | 'matnlar';
 const BOLIMLAR: { id: Bolim; nom: string }[] = [
   { id: 'sorovlar', nom: 'So‘rovlar' },
   { id: 'yoqish', nom: 'Tarif yoqish' },
   { id: 'obunalar', nom: 'Obunalar' },
+  { id: 'ustozlar', nom: 'Ustozlar (bepul Premium)' },
   { id: 'matnlar', nom: 'Ilova matnlari' },
 ];
+const raqamKorinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 const HOLAT_NOMI: Record<string, string> = { yangi: 'Yangi', bajarildi: 'Yoqildi', bekor: 'Bekor qilindi' };
 const vaqt = (s: string) => new Date(s).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const shaxs = (u: { firstName: string; phone: string | null; email: string | null } | null, id: number) =>
@@ -79,6 +81,11 @@ export default function AdminTariflar() {
   const [faol, setFaol] = useState<Record<string, number>>({});
   const [band, setBand] = useState(false);
   const [faqatYangi, setFaqatYangi] = useState(true);
+  // Do'st hali ro'yxatdan o'tmagan — kutilayotgan obunalar; ustozlar (bepul doimiy Premium)
+  const [kutilayotgan, setKutilayotgan] = useState<KutilayotganQator[]>([]);
+  const [ustozlar, setUstozlar] = useState<UstozQator[]>([]);
+  const [ustozRaqam, setUstozRaqam] = useState('');
+  const [ustozIsm, setUstozIsm] = useState('');
 
   // Tarif yoqish formasi
   const [tanlangan, setTanlangan] = useState<Tanlov | null>(null);
@@ -105,8 +112,31 @@ export default function AdminTariflar() {
 
   const yukla = () => {
     adminApi.tarif()
-      .then((r) => { setTariflar((r.tariflar?.length ? r.tariflar : TARIFLAR_ZAXIRA).map(tarifToldir)); setSorovlar(r.sorovlar || []); setObunalar(r.obunalar || []); setFaol(r.faol || {}); })
+      .then((r) => {
+        setTariflar((r.tariflar?.length ? r.tariflar : TARIFLAR_ZAXIRA).map(tarifToldir)); setSorovlar(r.sorovlar || []);
+        setObunalar(r.obunalar || []); setFaol(r.faol || {}); setKutilayotgan(r.kutilayotgan || []);
+      })
       .catch((e) => xato(e, 'Ma’lumotni yuklab bo‘lmadi'));
+    adminApi.ustozlar().then((r) => setUstozlar(r.ustozlar || [])).catch(() => { /* eski server */ });
+  };
+  const ustozQosh = async () => {
+    if (!ustozRaqam.trim()) return;
+    setBand(true); setErr('');
+    try {
+      await adminApi.ustozQosh(ustozRaqam, ustozIsm);
+      setUstozRaqam(''); setUstozIsm('');
+      xabar('Ustoz qo‘shildi — shu raqamli foydalanuvchiga Premium bepul va muddatsiz ochildi');
+      yukla();
+    } catch (e) { xato(e, 'Qo‘shib bo‘lmadi'); }
+    setBand(false);
+  };
+  const ustozOchir = async (u: UstozQator) => {
+    if (!window.confirm(`${u.ism || raqamKorinish(u.phone)} — bepul Premium olib tashlansinmi?`)) return;
+    try { await adminApi.ustozOchir(u.id); yukla(); } catch (e) { xato(e, 'O‘chirib bo‘lmadi'); }
+  };
+  const kutilayotganOchir = async (k: KutilayotganQator) => {
+    if (!window.confirm(`${raqamKorinish(k.phone)} uchun kutilayotgan ${TARIF_NOMI[k.tarif] || k.tarif} obunasi bekor qilinsinmi?`)) return;
+    try { await adminApi.kutilayotganOchir(k.id); yukla(); } catch (e) { xato(e, 'Bekor qilib bo‘lmadi'); }
   };
   const matnYukla = () => {
     adminApi.ilovaMatnlar()
@@ -136,7 +166,8 @@ export default function AdminTariflar() {
     setBand(true); setErr('');
     try {
       const ob = await adminApi.tarifYoq(d);
-      xabar(`${nom}: ${TARIF_NOMI[d.tarif]} tarifi yoqildi — ${sanaMatn(ob.tugaydi)} gacha` + (ob.dostlarSoni ? ` (+${ob.dostlarSoni} do‘st)` : ''));
+      xabar(`${nom}: ${TARIF_NOMI[d.tarif]} tarifi yoqildi — ${sanaMatn(ob.tugaydi)} gacha` + (ob.dostlarSoni ? ` (+${ob.dostlarSoni} do‘st)` : '')
+        + (ob.kutilmoqda?.length ? `; ${ob.kutilmoqda.length} ta do‘st ro‘yxatdan o‘tganda yoqiladi` : ''));
       yukla();
       return true;
     } catch (e) { xato(e, 'Tarifni yoqib bo‘lmadi'); return false; }
@@ -146,7 +177,16 @@ export default function AdminTariflar() {
   const sorovniYoq = (s: TarifSorovQator) => {
     const t = tariflar.find((x) => x.kod === s.tarif);
     const nom = s.user?.firstName || 'ID ' + s.userId;
-    // Do'stlar tarifi: avval do'stlarni qo'shish kerak — forma shu so'rov bilan to'ldirib ochiladi
+    // Do'stlar tarifi, raqamlar ilovada yozilgan (2026-11-30): server so'rovdagi raqamlarni o'zi ishlatadi —
+    // ro'yxatdan o'tganlarga darhol, o'tmaganlarga kirganda yoqiladi. Tasdiqlash yetarli.
+    if (s.dostlar && t?.dostlar && s.dostlar2?.length) {
+      const oyS = s.oy || 1;
+      const kimlar = s.dostlar2.map((d) => `${raqamKorinish(d.phone)} — ${d.user ? d.user.firstName + ' (ID ' + d.user.id + ')' : 'ro‘yxatdan o‘tmagan, kirganda yoqiladi'}`).join('\n');
+      if (!window.confirm(`${nom} uchun ${variantNomi(t, oyS, true)} yoqilsinmi?\nTo‘lov (${narxMatn(variantNarx(t, oyS, true))}) qabul qilinganiga ishonch hosil qiling.\n\nDo‘stlar:\n${kimlar}`)) return;
+      yoq({ userId: s.userId, tarif: s.tarif, oy: oyS, sorovId: s.id, dostlar: true }, nom);
+      return;
+    }
+    // Do'stlar tarifi, raqam yozilmagan: avval do'stlarni qo'shish kerak — forma shu so'rov bilan to'ldirib ochiladi
     if (s.dostlar && t?.dostlar) {
       setTanlangan({ id: s.userId, nom });
       setTarifKod(s.tarif);
@@ -269,6 +309,12 @@ export default function AdminTariflar() {
                                     {s.oy} oy · {narxMatn(variantNarx(st, s.oy, !!s.dostlar))}
                                   </small>
                                 )}
+                                {/* Do'stlar raqamlari (ilovada yozilgan): ro'yxatdan o'tganmi */}
+                                {s.dostlar2?.map((d) => (
+                                  <small key={d.phone} className="atf-variant">
+                                    {raqamKorinish(d.phone)} — {d.user ? <b>{d.user.firstName} (ID {d.user.id})</b> : 'ro‘yxatdan o‘tmagan'}
+                                  </small>
+                                ))}
                               </td>
                               <td>{vaqt(s.createdAt)}</td>
                               <td><span className={'atf-holat ' + s.holat}>{HOLAT_NOMI[s.holat] || s.holat}</span></td>
@@ -276,7 +322,7 @@ export default function AdminTariflar() {
                                 {s.holat === 'yangi' ? (
                                   <>
                                     <button className="adm-btn primary" disabled={band} onClick={() => sorovniYoq(s)}>
-                                      {s.dostlar ? 'Do‘stlarni qo‘shib yoqish' : 'Yoqish'}
+                                      {s.dostlar && !s.dostlar2?.length ? 'Do‘stlarni qo‘shib yoqish' : 'Yoqish'}
                                     </button>
                                     <button className="adm-mini danger" onClick={() => sorovHolat(s, 'bekor')}>Bekor</button>
                                   </>
@@ -369,6 +415,68 @@ export default function AdminTariflar() {
                   <button className="adm-btn primary" disabled={band || !tanlangan} onClick={qolda}>
                     <BadgeCheck size={16} /> Tarifni yoqish
                   </button>
+                </div>
+              )}
+
+              {bolim === 'ustozlar' && (
+                <div className="atf-karta atf-forma">
+                  <p className="atf-izoh">
+                    Shu raqamli foydalanuvchi (hozir yoki keyin shu raqam bilan ro‘yxatdan o‘tsa) <b>Premium</b> imkoniyatlaridan bepul va
+                    muddatsiz foydalanadi — darslarida ishlatish uchun. Ro‘yxatdan olib tashlansa, Premium yopiladi.
+                  </p>
+                  <div className="atf-qator">
+                    <label className="atf-maydon"><span>Telefon raqami</span>
+                      <input className="adm-inp" type="tel" value={ustozRaqam} onChange={(e) => setUstozRaqam(e.target.value)} placeholder="+998 90 123 45 67" />
+                    </label>
+                    <label className="atf-maydon"><span>Ism (ixtiyoriy)</span>
+                      <input className="adm-inp" value={ustozIsm} maxLength={80} onChange={(e) => setUstozIsm(e.target.value)} placeholder="Masalan: Alisher ustoz" />
+                    </label>
+                  </div>
+                  <button className="adm-btn primary" disabled={band || !ustozRaqam.trim()} onClick={ustozQosh}>
+                    <GraduationCap size={16} /> Ustozni qo‘shish
+                  </button>
+                  {ustozlar.length === 0 ? (
+                    <div className="adm-empty">Ro‘yxat bo‘sh</div>
+                  ) : (
+                    <div className="atf-jadval-joy">
+                      <table className="atf-jadval">
+                        <thead><tr><th>Raqam</th><th>Ism</th><th>Hisob</th><th>Qo‘shilgan</th><th /></tr></thead>
+                        <tbody>
+                          {ustozlar.map((u) => (
+                            <tr key={u.id}>
+                              <td>{raqamKorinish(u.phone)}</td>
+                              <td>{u.ism || '—'}</td>
+                              <td className="atf-kim">{u.user ? <><b>{u.user.firstName}</b><small>ID {u.user.id}</small></> : <small>hali ro‘yxatdan o‘tmagan</small>}</td>
+                              <td>{vaqt(u.createdAt)}</td>
+                              <td className="atf-amal"><button className="adm-mini danger" onClick={() => ustozOchir(u)}>Olib tashlash</button></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {bolim === 'obunalar' && kutilayotgan.length > 0 && (
+                <div className="atf-karta">
+                  <h3 className="atf-kichik-sarlavha">Kutilayotgan (do‘st hali ro‘yxatdan o‘tmagan — shu raqam bilan kirganda yoqiladi)</h3>
+                  <div className="atf-jadval-joy">
+                    <table className="atf-jadval">
+                      <thead><tr><th>Raqam</th><th>Tarif</th><th>Izoh</th><th>Sana</th><th /></tr></thead>
+                      <tbody>
+                        {kutilayotgan.map((k) => (
+                          <tr key={k.id}>
+                            <td>{raqamKorinish(k.phone)}</td>
+                            <td><span className="atf-tarif"><TarifLogo kod={k.tarif} size={22} />{TARIF_NOMI[k.tarif] || k.tarif}, {k.oy} oy</span></td>
+                            <td className="atf-kim"><small>{k.izoh}</small></td>
+                            <td>{vaqt(k.createdAt)}</td>
+                            <td className="atf-amal"><button className="adm-mini danger" onClick={() => kutilayotganOchir(k)}>Bekor</button></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 

@@ -3,7 +3,7 @@ import { prisma } from '../prisma';
 import { requireUser } from '../auth';
 import { BALL, KUNLIK_IMTIHON, ballQosh, bugungiSoni, daraja, kun, promoKodi, sharhKorildi, streak, togriYechilgan, DARAJALAR } from '../ball';
 import { nashrSavollari } from './user';
-import { IMKONIYAT_DARAJA, tarifDarajasi } from '../tarif';
+import { IMKONIYAT_DARAJA, tarifDarajasi, telefonNorm } from '../tarif';
 
 /** Daraja tizimi: ball, daraja, promokod (/api/ball) */
 export const ballRouter = Router();
@@ -20,11 +20,18 @@ ballRouter.get(
   '/men',
   ah(async (req, res) => {
     const men = (req as any).userId as number;
-    const u = await prisma.user.findUnique({ where: { id: men }, select: { id: true, firstName: true, ball: true, createdAt: true } });
+    const u = await prisma.user.findUnique({ where: { id: men }, select: { id: true, firstName: true, ball: true, createdAt: true, viloyat: true, tuman: true } });
     if (!u) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
 
     const haftaOldin = new Date(Date.now() - 7 * 86400_000);
     const ikkiHafta = new Date(Date.now() - 14 * 86400_000);
+    // Hudud bo'yicha o'rin (2026-11-30, @Hisobchi: "foydalanuvchi O'zbekiston bo'yicha va viloyat, tumanidagi
+    // o'rinlarini aks ettiradigan bo'lishi kerak") — hudud tanlanmagan bo'lsa null
+    const hududda = u.ball > 0 && u.viloyat;
+    const [vOldi, tOldi] = await Promise.all([
+      hududda ? prisma.user.count({ where: { ball: { gt: u.ball }, viloyat: u.viloyat } }) : null,
+      hududda && u.tuman ? prisma.user.count({ where: { ball: { gt: u.ball }, viloyat: u.viloyat, tuman: u.tuman } }) : null,
+    ]);
     const [yetti, orinOldi, promoKod, jami, tasdiqlangan, soNggi, kunlar] = await Promise.all([
       prisma.ballTarix.aggregate({ where: { userId: men, vaqt: { gte: haftaOldin } }, _sum: { miqdor: true } }),
       prisma.user.count({ where: { ball: { gt: u.ball } } }),
@@ -65,6 +72,12 @@ ballRouter.get(
       streak: kunlar,
       oxirgi7: yetti._sum.miqdor ?? 0,
       orin: u.ball > 0 ? orinOldi + 1 : null,
+      orinlar: {
+        uzb: u.ball > 0 ? orinOldi + 1 : null,
+        viloyat: vOldi != null ? vOldi + 1 : null,
+        tuman: tOldi != null ? tOldi + 1 : null,
+      },
+      hudud: { viloyat: u.viloyat, tuman: u.tuman },
       promoKod,
       taklif: { jami, tasdiqlangan },
       qiymatlar: BALL,
@@ -110,6 +123,102 @@ ballRouter.post(
     const id = Number(req.body?.questionId);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Savol noto‘g‘ri' });
     res.json(await sharhKorildi(men, id));
+  })
+);
+
+/**
+ * Coin reytingi doira bo'yicha: ?doira=uzb | viloyat | tuman (2026-11-30). Eng yaxshi 50 ta va mening o'rnim.
+ * O'rin — "mendan ko'p coin yig'ganlar soni + 1" (teng coinda bir xil o'rin), Profildagi "Reyting o'rni" bilan bir xil.
+ */
+ballRouter.get(
+  '/reyting',
+  ah(async (req, res) => {
+    const men = (req as any).userId as number;
+    const u = await prisma.user.findUnique({ where: { id: men }, select: { ball: true, viloyat: true, tuman: true } });
+    if (!u) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
+    const q = String(req.query.doira || '');
+    const doira = q === 'viloyat' || q === 'tuman' ? q : 'uzb';
+    const hudud = { viloyat: u.viloyat, tuman: u.tuman };
+    if ((doira === 'viloyat' && !u.viloyat) || (doira === 'tuman' && (!u.viloyat || !u.tuman))) {
+      return res.json({ doira, hudud, hududYoq: true, top: [], men: { orin: null, ball: u.ball }, jami: 0 });
+    }
+    const filtr = doira === 'uzb' ? {} : doira === 'viloyat' ? { viloyat: u.viloyat } : { viloyat: u.viloyat, tuman: u.tuman };
+    const [top, oldi, jami] = await Promise.all([
+      prisma.user.findMany({
+        where: { ball: { gt: 0 }, ...filtr },
+        orderBy: [{ ball: 'desc' }, { id: 'asc' }],
+        take: 50,
+        select: { id: true, firstName: true, ball: true },
+      }),
+      prisma.user.count({ where: { ball: { gt: u.ball }, ...filtr } }),
+      prisma.user.count({ where: { ball: { gt: 0 }, ...filtr } }),
+    ]);
+    let orin = 0;
+    res.json({
+      doira,
+      hudud,
+      jami,
+      men: { orin: u.ball > 0 ? oldi + 1 : null, ball: u.ball },
+      top: top.map((x, i) => {
+        if (i === 0 || x.ball !== top[i - 1].ball) orin = i + 1; // teng coinda — bir xil o'rin
+        return { orin, ism: x.firstName, ball: x.ball, men: x.id === men };
+      }),
+    });
+  })
+);
+
+/* ── Do'stni telefon raqami bilan taklif qilish (2026-11-30): shu raqam bilan ro'yxatdan o'tilsa — +coin ── */
+const TAKLIF_RAQAM_MAX = 20;
+
+ballRouter.get(
+  '/taklif-raqamlar',
+  ah(async (req, res) => {
+    const men = (req as any).userId as number;
+    const royxat = await prisma.taklifRaqam.findMany({ where: { egasiId: men }, orderBy: { createdAt: 'desc' } });
+    const users = royxat.length
+      ? await prisma.user.findMany({ where: { phone: { in: royxat.map((x) => x.phone) } }, select: { phone: true, taklifQiluvchiId: true } })
+      : [];
+    const egasi = new Map(users.map((x) => [x.phone!, x]));
+    res.json({
+      max: TAKLIF_RAQAM_MAX,
+      raqamlar: royxat.map((x) => {
+        const u = egasi.get(x.phone);
+        // otdi — men taklif qilganim bilan ro'yxatdan o'tdi; boshqa — o'zi yoki boshqa birov orqali; kutilmoqda
+        return { id: x.id, phone: x.phone, holat: !u ? 'kutilmoqda' : u.taklifQiluvchiId === men ? 'otdi' : 'boshqa' };
+      }),
+    });
+  })
+);
+
+ballRouter.post(
+  '/taklif-raqam',
+  ah(async (req, res) => {
+    const men = (req as any).userId as number;
+    const phone = telefonNorm(req.body?.phone);
+    if (!phone) return res.status(400).json({ error: 'Telefon raqami noto‘g‘ri. Namuna: +998 90 123 45 67' });
+    const [meniki, royxatda, soni] = await Promise.all([
+      prisma.user.findUnique({ where: { id: men }, select: { phone: true } }),
+      prisma.user.findUnique({ where: { phone }, select: { id: true } }),
+      prisma.taklifRaqam.count({ where: { egasiId: men } }),
+    ]);
+    if (meniki?.phone === phone) return res.status(400).json({ error: 'Bu sizning raqamingiz' });
+    if (royxatda) return res.status(409).json({ error: 'Bu raqam allaqachon ro‘yxatdan o‘tgan' });
+    if (soni >= TAKLIF_RAQAM_MAX) return res.status(400).json({ error: `Ko‘pi bilan ${TAKLIF_RAQAM_MAX} ta raqam` });
+    const r = await prisma.taklifRaqam.upsert({
+      where: { egasiId_phone: { egasiId: men, phone } },
+      update: {},
+      create: { egasiId: men, phone },
+    });
+    res.json({ id: r.id, phone: r.phone, holat: 'kutilmoqda' });
+  })
+);
+
+ballRouter.delete(
+  '/taklif-raqam/:id',
+  ah(async (req, res) => {
+    const men = (req as any).userId as number;
+    const r = await prisma.taklifRaqam.deleteMany({ where: { id: Number(req.params.id), egasiId: men } });
+    res.json({ ok: r.count > 0 });
   })
 );
 

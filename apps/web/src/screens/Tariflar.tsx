@@ -34,9 +34,18 @@ function useTelefon() {
   return { nusxa, bos };
 }
 
+/** Telefon raqami → +998XXXXXXXXX (server bilan bir xil); bo'sh — '', noto'g'ri — null */
+function raqamNorm(s: string): string | null {
+  let d = s.replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length === 9) d = '998' + d;
+  return d.startsWith('998') && d.length === 12 ? '+' + d : null;
+}
+const raqamKorinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
+
 /** "Sotib olish" bosilgandan keyin: so'rov qabul qilindi, to'lov uchun call-markaz */
-function SorovOynasi({ tarif, oy, dostlar, kontakt, onClose }: {
-  tarif: Tarif; oy: 1 | 3; dostlar: boolean; kontakt: Kontakt; onClose: () => void;
+function SorovOynasi({ tarif, oy, dostlar, dostTelefonlar = [], kontakt, onClose }: {
+  tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar?: string[]; kontakt: Kontakt; onClose: () => void;
 }) {
   const tel = useTelefon();
   useEffect(() => {
@@ -61,7 +70,14 @@ function SorovOynasi({ tarif, oy, dostlar, kontakt, onClose }: {
         {dostlar && tarif.dostlar && (
           <p className="tf-dost-izoh">
             <Users aria-hidden="true" />
-            <span>Operatorga do‘stlaringizning ro‘yxatdan o‘tgan telefon raqamlarini ayting (yana {tarif.dostlar.odam - 1} kishigacha) — ularga ham Premium yoqiladi.</span>
+            {dostTelefonlar.length ? (
+              <span>
+                Do‘stlaringiz: <b data-notr>{dostTelefonlar.map(raqamKorinish).join(', ')}</b> — to‘lovdan so‘ng ularga ham Premium
+                yoqiladi. Hali ro‘yxatdan o‘tmagan bo‘lsa — shu raqam bilan kirganda yoqiladi.
+              </span>
+            ) : (
+              <span>Operatorga do‘stlaringizning telefon raqamlarini ayting (yana {tarif.dostlar.odam - 1} kishigacha) — ularga ham Premium yoqiladi.</span>
+            )}
           </p>
         )}
         <a className="tf-tugma tf-qongiroq" href={'tel:' + kontakt.tel} onClick={(e) => tel.bos(e, kontakt.telefon)}>
@@ -92,7 +108,9 @@ export default function Tariflar() {
   const [javob, setJavob] = useState<TarifJavob | null>(null);
   const [xato, setXato] = useState('');
   const [yuborilmoqda, setYuborilmoqda] = useState<TarifKod | null>(null);
-  const [sorovOyna, setSorovOyna] = useState<{ tarif: Tarif; oy: 1 | 3; dostlar: boolean } | null>(null);
+  const [sorovOyna, setSorovOyna] = useState<{ tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[] } | null>(null);
+  // Do'stlar tarifi: do'stlar raqamlari ilovaning o'zida (2026-11-30, @Hisobchi: "operatorga bog'lanish mushkul")
+  const [dostRaqam, setDostRaqam] = useState<string[]>(['', '']);
   const [tanlangan, setTanlangan] = useState<TarifKod>('premium');
   // To'lov muddati: 1 oy (oylik narx) yoki 3 oy (chegirmali); Premiumda — "Do'stlar tarifi" (3 kishigacha)
   const [oy, setOy] = useState<1 | 3>(1);
@@ -145,9 +163,16 @@ export default function Tariflar() {
     setYuborilmoqda(x.kod);
     setXato('');
     const d = dostlar && !!x.dostlar;
+    const raqamlar = d ? dostRaqam.map(raqamNorm) : [];
+    if (raqamlar.some((r) => r === null)) {
+      setXato('Do‘stingizning telefon raqami noto‘g‘ri. Namuna: +998 90 123 45 67');
+      setYuborilmoqda(null);
+      return;
+    }
+    const dostTelefonlar = [...new Set(raqamlar.filter((r): r is string => !!r))];
     try {
-      await api.tarifSorov(x.kod, oy, d);
-      setSorovOyna({ tarif: x, oy, dostlar: d });
+      const r = await api.tarifSorov(x.kod, oy, d, dostTelefonlar);
+      setSorovOyna({ tarif: x, oy, dostlar: d, dostTelefonlar: r?.dostTelefonlar ?? dostTelefonlar });
       yukla();
     } catch (e: any) {
       setXato(e?.message || 'So‘rovni yuborib bo‘lmadi. Internetni tekshiring yoki qo‘ng‘iroq qiling.');
@@ -314,6 +339,25 @@ export default function Tariflar() {
             <span className="tf2-dost-kalit" aria-hidden="true" />
           </button>
         )}
+        {dost && t.dostlar && (
+          <div className="tf2-dost-raqamlar">
+            <div className="tf2-dost-raqamlar-s">Do‘stlaringiz telefon raqamlari (yana {t.dostlar.odam - 1} kishigacha)</div>
+            {dostRaqam.slice(0, t.dostlar.odam - 1).map((v, i) => (
+              <input
+                key={i}
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder={`${i + 1}-do‘st: +998 90 123 45 67`}
+                value={v}
+                aria-label={`${i + 1}-do‘stning telefon raqami`}
+                className={raqamNorm(v) === null ? 'xato' : undefined}
+                onChange={(e) => { const s = e.target.value; setDostRaqam((a) => a.map((y, k) => (k === i ? s : y))); setXato(''); }}
+              />
+            ))}
+            <small>To‘lovdan so‘ng ularga ham Premium yoqiladi. Hali ro‘yxatdan o‘tmagan do‘stga — shu raqam bilan kirganda.</small>
+          </div>
+        )}
       </div>
 
       {/* ---------- Pastda: bitta katta tugma (tanlangan tarif) ---------- */}
@@ -338,7 +382,7 @@ export default function Tariflar() {
         </div>
       </div>
 
-      {sorovOyna && <SorovOynasi tarif={sorovOyna.tarif} oy={sorovOyna.oy} dostlar={sorovOyna.dostlar} kontakt={kontakt} onClose={() => setSorovOyna(null)} />}
+      {sorovOyna && <SorovOynasi tarif={sorovOyna.tarif} oy={sorovOyna.oy} dostlar={sorovOyna.dostlar} dostTelefonlar={sorovOyna.dostTelefonlar} kontakt={kontakt} onClose={() => setSorovOyna(null)} />}
     </div>
   );
 

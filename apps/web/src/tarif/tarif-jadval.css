@@ -117,6 +117,14 @@
 .tf2-dost.faol .tf2-dost-belgi { background: #ffe066; color: #5a4500; }
 .tf2-dost.faol .tf2-dost-kalit { background: #2fb24c; }
 .tf2-dost.faol .tf2-dost-kalit::after { transform: translateX(18px); }
+/* Do'stlar tarifi: do'stlar raqamlari (2026-11-30) — kalit ostida, faqat yoqilganda */
+.tf2-dost-raqamlar { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 2px solid var(--tf2-oltin); border-radius: 14px; background: var(--tf2-ajrat); }
+.tf2-dost-raqamlar-s { color: var(--tf2-matn); font-size: 13px; font-weight: 800; }
+.tf2-dost-raqamlar input { width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #e4e6ea; border-radius: 12px;
+  outline: 0; background: #fff; color: var(--tf2-matn); font: inherit; font-size: 15px; font-weight: 700; }
+.tf2-dost-raqamlar input:focus { border-color: var(--tf2-oltin); }
+.tf2-dost-raqamlar input.xato { border-color: #e5484d; }
+.tf2-dost-raqamlar small { color: #6b5a1a; font-size: 12px; font-weight: 600; line-height: 1.35; }
 
 @media (max-width: 380px) {
   .tf2 { --tf2-u: 52px; }

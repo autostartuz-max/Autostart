@@ -79,10 +79,16 @@ export const tarifTop = (kod: string) => TARIFLAR.find((t) => t.kod === kod) || 
 /** To'lov uchun aloqa (Aloqa sahifasidagi call-markaz) */
 export const TOLOV_KONTAKT = { telefon: '78 555 07 17', tel: '+998785550717' };
 
+export interface JoriyTarif {
+  kod: TarifKod; nom: string; daraja: number; tugaydi: Date;
+  /** Muddatsiz (ustozlarga bepul Premium) — tugaydi shartli sana */
+  doimiy?: boolean;
+}
+
 /** Foydalanuvchining hozirgi faol tarifi (eng yuqori daraja) */
 export async function joriyTarif(userId: number) {
   const r = await prisma.obuna.findMany({ where: { userId, tugaydi: { gt: new Date() } }, select: { tarif: true, tugaydi: true } });
-  let eng: { kod: TarifKod; nom: string; daraja: number; tugaydi: Date } | null = null;
+  let eng: JoriyTarif | null = null;
   for (const o of r) {
     const t = tarifTop(o.tarif);
     if (!t) continue;
@@ -91,11 +97,61 @@ export async function joriyTarif(userId: number) {
   return eng;
 }
 
-/** Xodimlar (owner/admin) hammasini ko'radi */
-export async function tarifDarajasi(userId: number): Promise<{ daraja: number; joriy: Awaited<ReturnType<typeof joriyTarif>> }> {
-  const [u, joriy] = await Promise.all([prisma.user.findUnique({ where: { id: userId }, select: { role: true } }), joriyTarif(userId)]);
+/** Telefon raqami → +998XXXXXXXXX (routes/user.ts dagi normPhone bilan bir xil qoida); noto'g'ri — null */
+export function telefonNorm(raw: unknown): string | null {
+  let d = String(raw ?? '').replace(/\D/g, '');
+  if (d.length === 9) d = '998' + d;
+  return d.startsWith('998') && d.length === 12 ? '+' + d : null;
+}
+
+/** Ustozlar — bepul doimiy Premium raqamlari (BepulPremium). Admin o'zgartirsa: bepulPremiumRaqamlar.tozala() */
+export const bepulPremiumRaqamlar = keshla(60_000, async () =>
+  new Set((await prisma.bepulPremium.findMany({ select: { phone: true } })).map((x) => x.phone)));
+
+/** Muddatsiz tarif uchun shartli tugash sanasi (eski ilovalar "… gacha" deb ko'rsatadi) */
+const DOIMIY_SANA = new Date('2099-12-31T00:00:00Z');
+
+/** Xodimlar (owner/admin) hammasini ko'radi; ustozlar (BepulPremium raqami) — Premium, muddatsiz */
+export async function tarifDarajasi(userId: number): Promise<{ daraja: number; joriy: JoriyTarif | null; ustoz: boolean }> {
+  const [u, joriy, bepul] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { role: true, phone: true } }),
+    joriyTarif(userId),
+    bepulPremiumRaqamlar(),
+  ]);
   const xodim = u?.role === 'owner' || u?.role === 'admin';
-  return { daraja: xodim ? 3 : joriy?.daraja ?? 0, joriy };
+  const ustoz = !!u?.phone && bepul.has(u.phone);
+  if (ustoz && (!joriy || joriy.daraja < 3)) {
+    return { daraja: 3, joriy: { kod: 'premium', nom: 'Premium', daraja: 3, tugaydi: DOIMIY_SANA, doimiy: true }, ustoz };
+  }
+  return { daraja: xodim ? 3 : joriy?.daraja ?? 0, joriy, ustoz };
+}
+
+/** Obuna yaratish: shu tarif hali faol bo'lsa — muddat uning oxiridan uzayadi (tx — tranzaksiya yoki prisma) */
+export async function obunaQosh(
+  tx: Pick<typeof prisma, 'obuna'>, userId: number, tarif: TarifKod, oy: number, narx: number, izoh: string,
+) {
+  const oxirgi = await tx.obuna.findFirst({ where: { userId, tarif, tugaydi: { gt: new Date() } }, orderBy: { tugaydi: 'desc' } });
+  const boshlandi = oxirgi ? oxirgi.tugaydi : new Date();
+  const tugaydi = new Date(boshlandi);
+  tugaydi.setMonth(tugaydi.getMonth() + oy);
+  return tx.obuna.create({ data: { userId, tarif, boshlandi, tugaydi, narx, izoh: izoh.slice(0, 300) } });
+}
+
+/**
+ * Do'stlar tarifi: to'lovchi yozgan, lekin to'lov paytida hali ro'yxatdan o'tmagan do'st shu raqam bilan
+ * ro'yxatdan o'tdi — kutayotgan obunalari yoqiladi (muddat hozirdan). Ro'yxatdan o'tishda chaqiriladi.
+ */
+export async function kutilayotganObunalarniYoq(userId: number, phone: string | null) {
+  if (!phone) return 0;
+  const kut = await prisma.kutilayotganObuna.findMany({ where: { phone }, orderBy: { id: 'asc' } });
+  for (const k of kut) {
+    const t = tarifTop(k.tarif);
+    await prisma.$transaction(async (tx) => {
+      if (t) await obunaQosh(tx, userId, t.kod, k.oy, 0, k.izoh);
+      await tx.kutilayotganObuna.delete({ where: { id: k.id } });
+    });
+  }
+  return kut.length;
 }
 
 /* ── Media kaliti: <audio>/<video> sarlavha yubora olmaydi, shuning uchun manzilga ?k= qo'shiladi.

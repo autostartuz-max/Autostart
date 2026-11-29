@@ -28,8 +28,21 @@ export const BALL = {
   video: 20, // avtodromdagi amaliy mashg'ulot videosini oxirigacha ko'rish (har video)
   oktagonJang: 1,
   oktagonGalaba: 5,
-  taklif: 100, // promokod bilan kelgan do'st maktabga yozildi
+  // 2026-11-30: taklif qilingan do'st ro'yxatdan o'tganda (promokod yoki taklif qiluvchi yozgan raqam bilan);
+  // avval — do'st maktabga yozilganda (admin tasdiqlab) edi. Kalit bir xil (taklif:<dostId>) — ikki marta berilmaydi.
+  taklif: 100,
 } as const;
+
+/** Bitta odam kuniga shuncha do'st uchun taklif coini oladi (SMS tasdiqsiz soxta hisoblar bilan yig'ishga qarshi) */
+export const KUNLIK_TAKLIF = 5;
+
+/** Taklif qilingan do'st ro'yxatdan o'tdi — taklif qiluvchiga coin (kunlik chegara bilan) */
+export async function taklifCoin(egasiId: number, dostId: number) {
+  const bugun = new Date(kun() + 'T00:00:00+05:00');
+  const soni = await prisma.ballTarix.count({ where: { userId: egasiId, sabab: 'taklif', vaqt: { gte: bugun } } });
+  if (soni >= KUNLIK_TAKLIF) return false;
+  return ballQosh(egasiId, 'taklif', BALL.taklif, `taklif:${dostId}`);
+}
 
 /** Uzluksiz faollik seriyasi: shuncha kun ketma-ket faol bo'lsa — BALL.seriya */
 export const SERIYA_KUN = 15;

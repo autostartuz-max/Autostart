@@ -25,7 +25,8 @@ export interface Tarif extends TarifVariant {
 
 export interface TarifHolat {
   daraja: number;
-  joriy: { kod: TarifKod; nom: string; tugaydi: string } | null;
+  /** doimiy — ustozlarga bepul Premium, muddatsiz (tugaydi shartli sana) */
+  joriy: { kod: TarifKod; nom: string; tugaydi: string; doimiy?: boolean } | null;
   kalit: string;
   /** Kalit qachon olingan (ms) — 24 soatda eskiradi, oldinroq yangilanadi */
   olingan?: number;

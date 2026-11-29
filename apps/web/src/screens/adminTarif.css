@@ -77,3 +77,6 @@
   .atf-bayram .adm-ta { grid-column: 1 / -1; }
   .atf-qator { grid-template-columns: 1fr; }
 }
+
+/* Kutilayotgan do'st obunalari jadvali sarlavhasi (2026-11-30) */
+.atf-kichik-sarlavha { margin: 0 0 10px; color: var(--db-text); font-size: 15px; font-weight: 800; }

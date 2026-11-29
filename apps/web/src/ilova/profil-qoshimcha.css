@@ -1,0 +1,78 @@
+/* ===== Profil qo'shimchalari (2026-11-30): Reyting oynasi, To'lovlarim, do'stni raqam bilan taklif =====
+   pq-* — pastki oyna (PastkiOyna, .ie-sheet: to'q #192430) ichida; ilv-pr-tr-* — Profil kartasi ichida. */
+
+/* ---------- Reyting: uchta doira (o'rin + nom) ---------- */
+.pq-orinlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.pq-orin { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 6px; box-sizing: border-box;
+  border: 1.5px solid #2d3c4e; border-radius: 14px; background: #1d2a3d; color: #ffffff; font: inherit; cursor: pointer; }
+.pq-orin b { font-size: 20px; font-weight: 800; line-height: 1.1; }
+.pq-orin span { max-width: 100%; overflow: hidden; color: #94a4be; font-size: 12px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.pq-orin.on { border-color: #ffee00; background: rgba(255, 238, 0, .08); }
+.pq-orin.on b { color: #ffee00; }
+
+.pq-royxat { margin: 0; padding: 0; list-style: none; }
+.pq-royxat > li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; }
+.pq-royxat > li + li { margin-top: 2px; }
+.pq-royxat > li.men { background: rgba(255, 238, 0, .1); }
+.pq-royxat > li.pq-alohida { margin-top: 10px; border-top: 1px dashed #2d3c4e; border-radius: 0 0 12px 12px; }
+.pq-n { flex: none; width: 28px; color: #94a4be; font-size: 14px; font-weight: 800; text-align: center; }
+.pq-n.top { color: #ffb020; }
+.pq-ism { flex: 1; min-width: 0; overflow: hidden; color: #ffffff; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.pq-ball { flex: none; color: #ffee00; font-size: 15px; font-weight: 800; }
+.pq-izoh { margin: 12px 0 0; color: #94a4be; font-size: 13px; font-weight: 600; text-align: center; }
+
+/* Bo'sh holat / yuklanmoqda / hududni tanlash taklifi */
+.pq-bosh { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 10px 8px; color: #94a4be;
+  font-size: 14px; font-weight: 700; text-align: center; }
+.pq-bosh > svg { width: 30px; height: 30px; opacity: .8; }
+.pq-bosh p { margin: 0; line-height: 1.4; }
+.pq-tugma { min-height: 46px; padding: 0 20px; border: 0; border-radius: 14px; background: #ffee00; color: #1f1e1d;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.pq-tugma:active { transform: translateY(1px); }
+
+/* ---------- To'lovlarim ---------- */
+.pq-ustoz { margin-bottom: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(34, 197, 94, .12); border: 1px solid rgba(34, 197, 94, .35);
+  color: #c9f5d6; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.pq-tolovlar { display: grid; gap: 8px; }
+.pq-tolov { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1d2a3d; border: 1px solid #2d3c4e; }
+.pq-tolov-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pq-tolov-t b { color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.pq-tolov-t small { color: #94a4be; font-size: 12.5px; font-weight: 600; }
+.pq-tolov-o { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.pq-tolov-o b { color: #ffffff; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.pq-holat { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.pq-holat.faol { background: rgba(34, 197, 94, .18); color: #4ade80; }
+.pq-holat.tugagan { background: rgba(148, 164, 190, .16); color: #94a4be; }
+.pq-holat.navbat { background: rgba(35, 174, 241, .16); color: #6cc8f5; }
+.pq-holat.kut { background: rgba(255, 238, 0, .14); color: #ffee00; }
+
+/* ---------- Profil: do'stni raqam bilan taklif (promokod kartasi ichida) ---------- */
+.ilv .ilv-pr-tr { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.ilv .ilv-pr-tr-sarlavha { color: var(--ilv-matn2); font-size: var(--ilv-shr-yozuv); font-weight: 700; }
+.ilv .ilv-pr-tr-qator { display: flex; gap: var(--ilv-tor); margin: 8px 0 0; }
+.ilv .ilv-pr-tr-qator input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; box-sizing: border-box; border: 0; outline: 0;
+  border-radius: var(--ilv-chip-radius); background: var(--ilv-toq); color: var(--ilv-oq); font: 700 15px var(--ilv-shrift); }
+.ilv .ilv-pr-tr-qator input::placeholder { color: var(--ilv-matn2); opacity: .7; font-weight: 600; }
+.ilv .ilv-pr-tr-qator input:focus { box-shadow: inset 0 0 0 2px var(--ilv-sariq); }
+.ilv .ilv-pr-tr-qator button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 46px; margin: 0; padding: 0 14px;
+  border: 0; border-radius: var(--ilv-chip-radius); background: var(--ilv-sariq); color: var(--ilv-toq); font: 700 14px/1 var(--ilv-shrift); cursor: pointer; }
+.ilv .ilv-pr-tr-qator button:disabled { opacity: .5; cursor: default; }
+.ilv .ilv-pr-tr-qator button svg { width: 17px; height: 17px; }
+.ilv .ilv-pr-tr-xabar { margin-top: 8px; color: var(--ilv-togri); font-size: var(--ilv-shr-yozuv); font-weight: 600; }
+.ilv .ilv-pr-tr-xabar.xato { color: var(--ilv-qizil); }
+.ilv .ilv-pr-tr-royxat { margin: 10px 0 0; padding: 0; list-style: none; }
+.ilv .ilv-pr-tr-royxat > li { display: flex; align-items: center; gap: 8px; min-height: 38px; border-top: 1px solid rgba(255, 255, 255, .06); }
+.ilv .ilv-pr-tr-royxat > li:first-child { border-top: 0; }
+.ilv .ilv-pr-tr-raqam { flex: 1; min-width: 0; color: var(--ilv-oq); font-size: 14px; font-weight: 700; }
+.ilv .ilv-pr-tr-holat { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.ilv .ilv-pr-tr-holat.kutilmoqda { background: rgba(255, 238, 0, .12); color: var(--ilv-sariq); }
+.ilv .ilv-pr-tr-holat.otdi { background: rgba(34, 197, 94, .16); color: #4ade80; }
+.ilv .ilv-pr-tr-holat.boshqa { background: rgba(148, 164, 190, .14); color: var(--ilv-matn2); }
+.ilv .ilv-pr-tr-ochir { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; margin: 0;
+  padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ilv-matn2); cursor: pointer; }
+.ilv .ilv-pr-tr-ochir svg { width: 16px; height: 16px; }
+
+/* Profil: "Reyting o'rni" bosiladigan plitka va hudud o'rinlari qatori */
+.ilv button.ilv-pr-stat { width: 100%; margin: 0; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.ilv button.ilv-pr-stat:active { transform: scale(.98); }
+.ilv .ilv-pr-stat-hudud { overflow: hidden; color: var(--ilv-matn2); font-size: 11.5px; font-weight: 700; line-height: 14px; white-space: nowrap; text-overflow: ellipsis; }

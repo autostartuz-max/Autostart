@@ -4,8 +4,14 @@ import { requireUser } from '../auth';
 import { telegramgaYubor } from '../notify';
 import {
   TARIFLAR, IMKONIYAT_DARAJA, TOLOV_KONTAKT, tarifTop, tarifDarajasi, mediaKalit, ilovaMatnlari, matnlarBirlashtir, STANDART_MATNLAR,
-  variantNarx, variantNomi, sorovKodi, sorovTahlil,
+  variantNarx, variantNomi, sorovKodi, sorovTahlil, telefonNorm, bepulPremiumRaqamlar, obunaQosh,
 } from '../tarif';
+
+/** Kelgan raqamlar ro'yxati → normallashgan, takrorsiz, o'zinikisiz (ko'pi bilan `max` ta) */
+function telefonlar(raw: unknown, ozi: string | null, max: number): string[] {
+  const r = (Array.isArray(raw) ? raw : []).map(telefonNorm).filter((x): x is string => !!x && x !== ozi);
+  return [...new Set(r)].slice(0, max);
+}
 
 /** So'rov yozuvi mijozga: `tarif` — sof kod (eski ilovalar shuni kutadi), muddat va do'stlar alohida */
 const sorovJson = <T extends { tarif: string }>(s: T) => {
@@ -39,7 +45,7 @@ tarifRouter.get(
     res.json({
       tariflar: TARIFLAR,
       imkoniyatDaraja: IMKONIYAT_DARAJA,
-      joriy: joriy ? { kod: joriy.kod, nom: joriy.nom, tugaydi: joriy.tugaydi } : null,
+      joriy: joriy ? { kod: joriy.kod, nom: joriy.nom, tugaydi: joriy.tugaydi, doimiy: !!joriy.doimiy } : null,
       daraja,
       kalit: mediaKalit(userId, daraja),
       sorov: sorov ? sorovJson(sorov) : null,
@@ -49,7 +55,8 @@ tarifRouter.get(
 );
 
 /** "Sotib olish": so'rov qoldiriladi, admin to'lovni qabul qilib tarifni yoqadi.
- *  { tarif, oy?: 1 | 3, dostlar?: boolean } — eski ilovalar faqat { tarif } yuboradi (1 oy deb olinadi). */
+ *  { tarif, oy?: 1 | 3, dostlar?: boolean, dostTelefonlar?: string[] } — eski ilovalar faqat { tarif } yuboradi.
+ *  2026-11-30 (@Hisobchi: "operatorga bog'lanish mushkul"): Do'stlar tarifida do'stlar raqamlari ilovada yoziladi. */
 tarifRouter.post(
   '/sorov',
   ah(async (req, res) => {
@@ -59,20 +66,70 @@ tarifRouter.post(
     const oy = Number(req.body?.oy) === 3 ? 3 : 1;
     const dostlar = !!req.body?.dostlar && !!t.dostlar;
     const kodi = sorovKodi(t.kod, oy, dostlar);
-    // Bir kunda bir xil variantga takroriy so'rov yozilmaydi
+    const u = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, phone: true, email: true } });
+    const dostTelefonlar = dostlar ? telefonlar(req.body?.dostTelefonlar, u?.phone ?? null, t.dostlar!.odam - 1) : [];
+    // Bir kunda bir xil variantga takroriy so'rov yozilmaydi — raqamlar o'zgargan bo'lsa yangilanadi
     const bor = await prisma.tarifSorov.findFirst({ where: { userId, tarif: kodi, holat: 'yangi', createdAt: { gt: new Date(Date.now() - 86400_000) } } });
-    if (!bor) {
-      await prisma.tarifSorov.create({ data: { userId, tarif: kodi } });
-      const u = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, phone: true, email: true } });
+    if (bor) {
+      if (dostTelefonlar.length) await prisma.tarifSorov.update({ where: { id: bor.id }, data: { dostTelefonlar } });
+    } else {
+      await prisma.tarifSorov.create({ data: { userId, tarif: kodi, dostTelefonlar } });
       telegramgaYubor(
         `\u{1F4B3} <b>Tarif so'rovi: ${esc(variantNomi(t, oy, dostlar))}</b> — ${narxMatn(variantNarx(t, oy, dostlar))}\n\n` +
           `\u{1F464} ${esc(u?.firstName || '')} (ID ${userId})\n` +
           (u?.phone ? `\u{1F4DE} ${esc(u.phone)}\n` : '') + (u?.email ? `✉️ ${esc(u.email)}\n` : '') +
-          (dostlar ? `\n\u{1F465} Do‘stlar tarifi: do‘stlarining telefon raqamlarini so‘rang — admin panelda birga yoqiladi.\n` : '') +
+          (dostlar
+            ? dostTelefonlar.length
+              ? `\n\u{1F465} Do‘stlar: ${dostTelefonlar.map(esc).join(', ')} — admin panelda birga yoqiladi.\n`
+              : `\n\u{1F465} Do‘stlar tarifi: raqamlar yozilmagan — so‘rang, admin panelda birga yoqiladi.\n`
+            : '') +
           '\nTo‘lovdan keyin: <a href="https://autostart.uz/tariflar/boshqaruv">admin panelda yoqing</a>'
       ).catch(() => { /* xabarnoma muhim emas */ });
     }
-    res.json({ ok: true, kontakt: TOLOV_KONTAKT });
+    res.json({ ok: true, kontakt: TOLOV_KONTAKT, dostTelefonlar });
+  })
+);
+
+/**
+ * To'lovlarim (2026-11-30, @Hisobchi: "To'lovlarim deb bo'lim ochib, amalga oshirilgan to'lovlarni ko'rish"):
+ * foydalanuvchining obunalari (to'langan summa, muddat) va hali qabul qilinmagan so'rovlari.
+ */
+tarifRouter.get(
+  '/tolovlar',
+  ah(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const [obunalar, sorovlar, h] = await Promise.all([
+      prisma.obuna.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 60 }),
+      prisma.tarifSorov.findMany({ where: { userId, holat: 'yangi' }, orderBy: { createdAt: 'desc' }, take: 10 }),
+      tarifDarajasi(userId),
+    ]);
+    const hozir = new Date();
+    res.json({
+      tolovlar: obunalar.map((o) => ({
+        id: o.id,
+        tarif: o.tarif,
+        nom: tarifTop(o.tarif)?.nom || o.tarif,
+        boshlandi: o.boshlandi,
+        tugaydi: o.tugaydi,
+        narx: o.narx,
+        faol: o.tugaydi > hozir && o.boshlandi <= hozir,
+        // Do'stlar tarifida do'stga yoqilgan obuna — to'lovni boshqa odam qilgan
+        dostHisobidan: o.narx === 0 && /to‘lovchi ID \d+/.test(o.izoh),
+        dostlar: /^Do‘stlar tarifi/.test(o.izoh),
+      })),
+      kutilmoqda: sorovlar.map((s) => {
+        const v = sorovTahlil(s.tarif);
+        const t = tarifTop(v.kod);
+        return {
+          id: s.id,
+          nom: t ? variantNomi(t, v.oy, v.dostlar) : v.kod,
+          narx: t ? variantNarx(t, v.oy || 1, v.dostlar) : 0,
+          sana: s.createdAt,
+          dostTelefonlar: s.dostTelefonlar,
+        };
+      }),
+      ustoz: h.ustoz,
+    });
   })
 );
 
@@ -85,16 +142,27 @@ tarifAdminRouter.get(
   '/',
   ah(async (_req, res) => {
     const userSel = { select: { id: true, firstName: true, phone: true, email: true } };
-    const [sorovlar, obunalar, faolSoni] = await Promise.all([
+    const [sorovlar, obunalar, faolSoni, kutilayotgan] = await Promise.all([
       prisma.tarifSorov.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { user: userSel } }),
       prisma.obuna.findMany({ orderBy: { createdAt: 'desc' }, take: 300, include: { user: userSel } }),
       prisma.obuna.groupBy({ by: ['tarif'], where: { tugaydi: { gt: new Date() } }, _count: { _all: true } }),
+      prisma.kutilayotganObuna.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
     ]);
+    // So'rovdagi do'stlar raqamlari: qaysi biri ro'yxatdan o'tgan (admin formasi o'zi tanlaydi)
+    const raqamlar = [...new Set(sorovlar.flatMap((s) => s.dostTelefonlar))];
+    const egalar = raqamlar.length
+      ? await prisma.user.findMany({ where: { phone: { in: raqamlar } }, select: { id: true, firstName: true, phone: true } })
+      : [];
+    const egasi = new Map(egalar.map((u) => [u.phone!, u]));
     res.json({
       tariflar: TARIFLAR,
-      sorovlar: sorovlar.map(sorovJson),
+      sorovlar: sorovlar.map((s) => ({
+        ...sorovJson(s),
+        dostlar2: s.dostTelefonlar.map((phone) => ({ phone, user: egasi.get(phone) ?? null })),
+      })),
       obunalar,
       faol: Object.fromEntries(faolSoni.map((f) => [f.tarif, f._count._all])),
+      kutilayotgan,
     });
   })
 );
@@ -124,9 +192,11 @@ tarifAdminRouter.get(
 );
 
 /**
- * Tarifni yoqish: { userId, tarif, oy?, narx?, izoh?, sorovId?, dostlar?, dostlarId?: number[] }.
+ * Tarifni yoqish: { userId, tarif, oy?, narx?, izoh?, sorovId?, dostlar?, dostlarId?: number[], dostTelefonlar?: string[] }.
  * Faol tarif bo'lsa — uning oxiridan davom etadi. Do'stlar tarifi (Premium): to'lovchi + 2 tagacha do'st,
  * hammasiga bir xil muddat; summa to'lovchining obunasiga yoziladi, do'stlarniki 0 (izohda to'lovchi).
+ * Do'stlar ID bilan (admin qidirib tanlagan) yoki telefon bilan (to'lovchi ilovada yozgan — so'rovdan) keladi:
+ * ro'yxatdan o'tgan raqamga darhol, o'tmaganiga — KutilayotganObuna (shu raqam bilan ro'yxatdan o'tganda yoqiladi).
  */
 tarifAdminRouter.post(
   '/yoq',
@@ -137,37 +207,89 @@ tarifAdminRouter.post(
     if (!userId || !t) return res.status(400).json({ error: 'Foydalanuvchi yoki tarif noto‘g‘ri' });
     const oy = Math.min(24, Math.max(1, Math.trunc(Number(b.oy) || 1)));
     const dostlar = !!b.dostlar && !!t.dostlar;
+    const tolovchi = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, phone: true } });
+    if (!tolovchi) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
     const kelgan: number[] = (Array.isArray(b.dostlarId) ? (b.dostlarId as unknown[]) : []).map((x) => Number(x));
-    const dostIdlar: number[] = dostlar
+    let dostIdlar: number[] = dostlar
       ? [...new Set(kelgan)].filter((x) => Number.isInteger(x) && x > 0 && x !== userId)
       : [];
-    if (dostlar && dostIdlar.length > t.dostlar!.odam - 1) {
-      return res.status(400).json({ error: `Do‘stlar tarifi ${t.dostlar!.odam} kishigacha` });
+    // Telefon raqamlari: admin yozgani, bo'lmasa so'rovdagi (to'lovchi ilovada yozgan)
+    let raqamlar: string[] = [];
+    if (dostlar) {
+      const sorov = b.sorovId ? await prisma.tarifSorov.findUnique({ where: { id: Number(b.sorovId) }, select: { dostTelefonlar: true } }) : null;
+      raqamlar = telefonlar(Array.isArray(b.dostTelefonlar) ? b.dostTelefonlar : sorov?.dostTelefonlar, tolovchi.phone, 10);
     }
-    const bor = await prisma.user.findMany({ where: { id: { in: [userId, ...dostIdlar] } }, select: { id: true } });
-    if (!bor.some((x) => x.id === userId)) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
-    if (bor.length !== 1 + dostIdlar.length) return res.status(404).json({ error: 'Do‘stlardan biri topilmadi' });
+    const raqamEgalari = raqamlar.length
+      ? await prisma.user.findMany({ where: { phone: { in: raqamlar } }, select: { id: true, phone: true } })
+      : [];
+    for (const u of raqamEgalari) if (u.id !== userId && !dostIdlar.includes(u.id)) dostIdlar.push(u.id);
+    dostIdlar = dostIdlar.filter((x) => x !== userId);
+    const kutadigan = raqamlar.filter((r) => !raqamEgalari.some((u) => u.phone === r));
+    if (dostlar && dostIdlar.length + kutadigan.length > t.dostlar!.odam - 1) {
+      return res.status(400).json({ error: `Do‘stlar tarifi ${t.dostlar!.odam} kishigacha (to‘lovchi + ${t.dostlar!.odam - 1})` });
+    }
+    const bor = await prisma.user.findMany({ where: { id: { in: dostIdlar } }, select: { id: true } });
+    if (bor.length !== dostIdlar.length) return res.status(404).json({ error: 'Do‘stlardan biri topilmadi' });
     // To'langan summa: admin kiritgani, bo'lmasa variant narxi (1 oy, 3 oy chegirmali, do'stlar)
     const narx = b.narx != null && Number.isFinite(Number(b.narx)) ? Math.max(0, Math.trunc(Number(b.narx))) : variantNarx(t, oy, dostlar);
     const adminIzoh = String(b.izoh || '').trim().slice(0, 200);
-    const guruh = dostlar ? `Do‘stlar tarifi (${1 + dostIdlar.length}/${t.dostlar!.odam})` : '';
+    const guruh = dostlar ? `Do‘stlar tarifi (${1 + dostIdlar.length + kutadigan.length}/${t.dostlar!.odam})` : '';
+    const dostIzoh = [`${guruh} — to‘lovchi ID ${userId}`, adminIzoh].filter(Boolean).join('. ');
 
     const ob = await prisma.$transaction(async (tx) => {
-      const biriga = async (uid: number, summa: number, izoh: string) => {
-        // Shu tarif hali faol bo'lsa — muddat uning oxiridan uzayadi
-        const oxirgi = await tx.obuna.findFirst({ where: { userId: uid, tarif: t.kod, tugaydi: { gt: new Date() } }, orderBy: { tugaydi: 'desc' } });
-        const boshlandi = oxirgi ? oxirgi.tugaydi : new Date();
-        const tugaydi = new Date(boshlandi);
-        tugaydi.setMonth(tugaydi.getMonth() + oy);
-        return tx.obuna.create({ data: { userId: uid, tarif: t.kod, boshlandi, tugaydi, narx: summa, izoh: izoh.slice(0, 300) } });
-      };
-      const asosiy = await biriga(userId, narx, [guruh && guruh + ' — to‘lovchi', adminIzoh].filter(Boolean).join('. '));
-      for (const d of dostIdlar) await biriga(d, 0, [`${guruh} — to‘lovchi ID ${userId}`, adminIzoh].filter(Boolean).join('. '));
+      const asosiy = await obunaQosh(tx, userId, t.kod, oy, narx, [guruh && guruh + ' — to‘lovchi', adminIzoh].filter(Boolean).join('. '));
+      for (const d of dostIdlar) await obunaQosh(tx, d, t.kod, oy, 0, dostIzoh);
+      for (const phone of kutadigan) {
+        await tx.kutilayotganObuna.create({ data: { phone, tarif: t.kod, oy, izoh: dostIzoh.slice(0, 300), tolovchiId: userId } });
+      }
       if (b.sorovId) await tx.tarifSorov.updateMany({ where: { id: Number(b.sorovId) }, data: { holat: 'bajarildi' } });
       else await tx.tarifSorov.updateMany({ where: { userId, tarif: { startsWith: t.kod }, holat: 'yangi' }, data: { holat: 'bajarildi' } });
       return asosiy;
     });
-    res.json({ ...ob, dostlarSoni: dostIdlar.length });
+    res.json({ ...ob, dostlarSoni: dostIdlar.length, kutilmoqda: kutadigan });
+  })
+);
+
+/** Kutilayotgan do'st obunasini bekor qilish (noto'g'ri raqam yozilgan bo'lsa) */
+tarifAdminRouter.delete(
+  '/kutilayotgan/:id',
+  ah(async (req, res) => {
+    const r = await prisma.kutilayotganObuna.deleteMany({ where: { id: Number(req.params.id) } });
+    res.json({ ok: r.count > 0 });
+  })
+);
+
+/* ── Ustozlar: bepul doimiy Premium (2026-11-30, @Hisobchi) ── */
+tarifAdminRouter.get(
+  '/ustozlar',
+  ah(async (_req, res) => {
+    const royxat = await prisma.bepulPremium.findMany({ orderBy: { createdAt: 'desc' } });
+    const users = royxat.length
+      ? await prisma.user.findMany({ where: { phone: { in: royxat.map((x) => x.phone) } }, select: { id: true, firstName: true, phone: true } })
+      : [];
+    const egasi = new Map(users.map((u) => [u.phone!, u]));
+    res.json({ ustozlar: royxat.map((x) => ({ ...x, user: egasi.get(x.phone) ?? null })) });
+  })
+);
+
+tarifAdminRouter.post(
+  '/ustozlar',
+  ah(async (req, res) => {
+    const phone = telefonNorm(req.body?.phone);
+    if (!phone) return res.status(400).json({ error: 'Telefon raqami noto‘g‘ri. Namuna: +998901234567' });
+    const ism = String(req.body?.ism || '').trim().slice(0, 80);
+    const r = await prisma.bepulPremium.upsert({ where: { phone }, update: { ism }, create: { phone, ism } });
+    bepulPremiumRaqamlar.tozala();
+    res.json(r);
+  })
+);
+
+tarifAdminRouter.delete(
+  '/ustozlar/:id',
+  ah(async (req, res) => {
+    const r = await prisma.bepulPremium.deleteMany({ where: { id: Number(req.params.id) } });
+    bepulPremiumRaqamlar.tozala();
+    res.json({ ok: r.count > 0 });
   })
 );
 

@@ -4,8 +4,8 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../prisma';
 import { raqamliSavolIdlari } from '../raqamli';
-import { BALL, ballQosh, faollik, shablonTekshir } from '../ball';
-import { kalitDarajasi, IMKONIYAT_DARAJA, tarifDarajasi, mediaKalit } from '../tarif';
+import { BALL, ballQosh, faollik, shablonTekshir, taklifCoin } from '../ball';
+import { kalitDarajasi, IMKONIYAT_DARAJA, tarifDarajasi, mediaKalit, kutilayotganObunalarniYoq } from '../tarif';
 import { BOT_TOKEN, DEV_AUTH } from '../env';
 import { verifyTelegramInitData, signUserToken, requireUser, optionalUserId } from '../auth';
 import { shifrla } from '../passwordVault';
@@ -170,15 +170,27 @@ userRouter.post(
       return res.status(400).json({ error: 'Promokod topilmadi. Tekshirib qayta kiriting yoki bo‘sh qoldiring' });
     }
 
+    // Promokod kiritilmagan bo'lsa — kimdir shu raqamni oldindan "taklif qilgan"mi (Profil → Do'stlarni taklif qiling)
+    const raqamTaklifi = !egasi && phone
+      ? await prisma.taklifRaqam.findFirst({ where: { phone }, orderBy: { createdAt: 'asc' }, select: { egasiId: true } })
+      : null;
+    const taklifQiluvchi = egasi?.id ?? raqamTaklifi?.egasiId ?? null;
+
     const user = await prisma.user.create({
       data: {
         phone, email, firstName: name,
         passwordHash: bcrypt.hashSync(password, 10),
         passwordEnc: shifrla(password), // admin panelida ko'rsatish uchun
-        taklifQiluvchiId: egasi?.id ?? null,
+        taklifQiluvchiId: taklifQiluvchi,
       },
     });
-    if (egasi) await prisma.promoTaklif.create({ data: { egasiId: egasi.id, dostId: user.id, kod: promo } });
+    if (taklifQiluvchi) {
+      await prisma.promoTaklif.create({ data: { egasiId: taklifQiluvchi, dostId: user.id, kod: egasi ? promo : 'TELEFON' } });
+      // 2026-11-30: taklif qiluvchiga coin endi do'st ro'yxatdan o'tganda (avval — maktabga yozilganda)
+      await taklifCoin(taklifQiluvchi, user.id).catch((e) => console.error('[taklif coin]', e?.message || e));
+    }
+    // Do'stlar tarifi: to'lovchi shu raqamni yozgan bo'lsa — kutib turgan Premium endi yoqiladi
+    await kutilayotganObunalarniYoq(user.id, phone).catch((e) => console.error('[kutilayotgan obuna]', e?.message || e));
     res.json({ token: signUserToken(user.id), user: safeUser(user) });
   })
 );
@@ -405,7 +417,7 @@ userRouter.get(
       otkazilgan,
       tarif: {
         daraja: tarifH.daraja,
-        joriy: tarifH.joriy ? { kod: tarifH.joriy.kod, nom: tarifH.joriy.nom, tugaydi: tarifH.joriy.tugaydi } : null,
+        joriy: tarifH.joriy ? { kod: tarifH.joriy.kod, nom: tarifH.joriy.nom, tugaydi: tarifH.joriy.tugaydi, doimiy: !!tarifH.joriy.doimiy } : null,
         kalit: mediaKalit(userId, tarifH.daraja),
       },
     });

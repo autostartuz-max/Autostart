@@ -436,9 +436,47 @@ model TarifSorov {
   tarif     String
   holat     String   @default("yangi") // yangi | bajarildi | bekor
   createdAt DateTime @default(now())
+  /// Do'stlar tarifi: to'lovchi ilovada yozgan do'stlar raqamlari (+998XXXXXXXXX), 2 tagacha (2026-11-30)
+  dostTelefonlar String[] @default([])
 
   @@index([holat, createdAt])
   @@index([userId])
+}
+
+/// Bepul doimiy Premium — ustozlar (2026-11-30, @Hisobchi: "ma'lum raqamlar ustozlarga premium tarifni ochib
+/// berishimiz kerak, bepul, doimiy — darslarida foydalanish uchun"). Raqam ro'yxatda bo'lsa, shu raqamli
+/// foydalanuvchi (hozir yoki keyin ro'yxatdan o'tsa) Premium imkoniyatlaridan muddatsiz foydalanadi.
+model BepulPremium {
+  id        Int      @id @default(autoincrement())
+  phone     String   @unique // +998XXXXXXXXX
+  ism       String   @default("")
+  createdAt DateTime @default(now())
+}
+
+/// Do'stlar tarifi: to'lov qabul qilinganda do'st hali ro'yxatdan o'tmagan bo'lsa — obuna shu yerda kutadi
+/// va shu raqam bilan ro'yxatdan o'tilganda yoqiladi (muddat o'sha paytdan boshlanadi).
+model KutilayotganObuna {
+  id         Int      @id @default(autoincrement())
+  phone      String
+  tarif      String
+  oy         Int
+  izoh       String   @default("")
+  tolovchiId Int
+  createdAt  DateTime @default(now())
+
+  @@index([phone])
+}
+
+/// Do'stni telefon raqami bilan taklif qilish (2026-11-30): shu raqam bilan ro'yxatdan o'tilsa — taklif
+/// qiluvchiga coin (promokod kiritilmagan bo'lsa ham)
+model TaklifRaqam {
+  id        Int      @id @default(autoincrement())
+  egasiId   Int
+  phone     String
+  createdAt DateTime @default(now())
+
+  @@unique([egasiId, phone])
+  @@index([phone])
 }
 
 /// Ilova matnlari (bitta yozuv, id=1): bayram tabriklari, eslatmalar, reklama — JSON. Admin tahrirlaydi.

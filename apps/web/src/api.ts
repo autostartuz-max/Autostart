@@ -403,6 +403,9 @@ export const api = {
   taklifRaqamOchir: (id: number) => req('/ball/taklif-raqam/' + id, { method: 'DELETE' }),
   /** To'lovlarim: obunalar va kutilayotgan so'rovlar */
   tolovlar: (): Promise<TolovlarJavob> => req('/tarif/tolovlar', {}, false),
+  /** Push-xabarnoma: qurilma tokeni (FCM) */
+  pushToken: (token: string, platform: 'android' | 'ios') =>
+    req('/me/push-token', { method: 'POST', body: JSON.stringify({ token, platform }) }, false),
   ballImtihon: (savollar: number[]) => req('/ball/imtihon', { method: 'POST', body: JSON.stringify({ savollar }) }),
   ballVideo: (lessonId: number) => req('/ball/video', { method: 'POST', body: JSON.stringify({ lessonId }) }),
   /** Savolning video sharhi oxirigacha ko'rildi — shablondagi hammasi ko'rilsa +20 coin */
@@ -731,6 +734,11 @@ export const adminApi = {
     areq('/admin/tarif/yoq', { method: 'POST', body: JSON.stringify(d) }),
   /** Kutilayotgan do'st obunasini bekor qilish */
   kutilayotganOchir: (id: number) => areq('/admin/tarif/kutilayotgan/' + id, { method: 'DELETE' }),
+  /** Push-xabarnoma: sozlanganmi, nechta qurilma; yuborish (hammaga / tarifsizlarga / tariflilarga) */
+  xabarnomaHolat: (): Promise<{ sozlangan: boolean; qurilmalar: number; odamlar: number }> => areq('/admin/tarif/xabarnoma'),
+  xabarnomaYubor: (d: { sarlavha: string; matn: string; link?: string; kimga: 'hamma' | 'tarifsiz' | 'tarifli' }):
+    Promise<{ jami: number; yuborildi: number; xato: number; ochirildi: number }> =>
+    areq('/admin/tarif/xabarnoma', { method: 'POST', body: JSON.stringify(d) }),
   /** Ustozlar — bepul doimiy Premium raqamlari */
   ustozlar: (): Promise<{ ustozlar: UstozQator[] }> => areq('/admin/tarif/ustozlar'),
   ustozQosh: (phone: string, ism: string): Promise<UstozQator> =>

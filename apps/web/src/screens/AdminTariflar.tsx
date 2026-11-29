@@ -13,13 +13,25 @@ import { TarifLogo, TaqiqBelgisi } from '../tarif/Logolar';
 import '../dashboard.css';
 import './adminTarif.css';
 
-type Bolim = 'sorovlar' | 'yoqish' | 'obunalar' | 'ustozlar' | 'matnlar';
+type Bolim = 'sorovlar' | 'yoqish' | 'obunalar' | 'ustozlar' | 'xabarnoma' | 'matnlar';
 const BOLIMLAR: { id: Bolim; nom: string }[] = [
   { id: 'sorovlar', nom: 'So‘rovlar' },
   { id: 'yoqish', nom: 'Tarif yoqish' },
   { id: 'obunalar', nom: 'Obunalar' },
   { id: 'ustozlar', nom: 'Ustozlar (bepul Premium)' },
+  { id: 'xabarnoma', nom: 'Xabarnoma (push)' },
   { id: 'matnlar', nom: 'Ilova matnlari' },
+];
+/** Xabarnoma andozalari (2026-11-30, @Hisobchi: chegirmalar va yangi testlar) — admin tahrirlab yuboradi */
+const ANDOZALAR = [
+  { nom: 'Chegirma', sarlavha: 'Tariflarga chegirma!', matn: 'Bugun Premium tarifiga maxsus chegirma — imkoniyatni boy bermang.', link: '/tariflar' },
+  { nom: 'Yangi testlar', sarlavha: 'Yangi testlar qo‘shildi', matn: 'Ilovaga yangi savollar qo‘shildi — hoziroq yechib ko‘ring!', link: '/shablon' },
+];
+const LINKLAR = [
+  { link: '', nom: 'Bosh sahifa' },
+  { link: '/tariflar', nom: 'Tariflar' },
+  { link: '/shablon', nom: 'Shablon testlar' },
+  { link: '/oktagon', nom: 'Bellashuv' },
 ];
 const raqamKorinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 const HOLAT_NOMI: Record<string, string> = { yangi: 'Yangi', bajarildi: 'Yoqildi', bekor: 'Bekor qilindi' };
@@ -86,6 +98,12 @@ export default function AdminTariflar() {
   const [ustozlar, setUstozlar] = useState<UstozQator[]>([]);
   const [ustozRaqam, setUstozRaqam] = useState('');
   const [ustozIsm, setUstozIsm] = useState('');
+  // Push-xabarnoma
+  const [push, setPush] = useState<{ sozlangan: boolean; qurilmalar: number; odamlar: number } | null>(null);
+  const [xSarlavha, setXSarlavha] = useState('');
+  const [xMatn, setXMatn] = useState('');
+  const [xLink, setXLink] = useState('');
+  const [xKimga, setXKimga] = useState<'hamma' | 'tarifsiz' | 'tarifli'>('hamma');
 
   // Tarif yoqish formasi
   const [tanlangan, setTanlangan] = useState<Tanlov | null>(null);
@@ -118,6 +136,18 @@ export default function AdminTariflar() {
       })
       .catch((e) => xato(e, 'Ma’lumotni yuklab bo‘lmadi'));
     adminApi.ustozlar().then((r) => setUstozlar(r.ustozlar || [])).catch(() => { /* eski server */ });
+    adminApi.xabarnomaHolat().then(setPush).catch(() => { /* eski server */ });
+  };
+  const xabarnomaYubor = async () => {
+    const kimgaNom = xKimga === 'hamma' ? 'hammaga' : xKimga === 'tarifsiz' ? 'tarifsizlarga' : 'tarifi borlarga';
+    if (!window.confirm(`Xabarnoma ${kimgaNom} yuborilsinmi?\n\n${xSarlavha}\n${xMatn}`)) return;
+    setBand(true); setErr('');
+    try {
+      const r = await adminApi.xabarnomaYubor({ sarlavha: xSarlavha, matn: xMatn, link: xLink || undefined, kimga: xKimga });
+      xabar(`Yuborildi: ${r.yuborildi} ta qurilma` + (r.xato ? `, xato: ${r.xato}` : '') + (r.ochirildi ? `, eskirgan token o‘chirildi: ${r.ochirildi}` : ''));
+      yukla();
+    } catch (e) { xato(e, 'Yuborib bo‘lmadi'); }
+    setBand(false);
   };
   const ustozQosh = async () => {
     if (!ustozRaqam.trim()) return;
@@ -455,6 +485,51 @@ export default function AdminTariflar() {
                       </table>
                     </div>
                   )}
+                </div>
+              )}
+
+              {bolim === 'xabarnoma' && (
+                <div className="atf-karta atf-forma">
+                  {push && !push.sozlangan && (
+                    <div className="adm-err">
+                      Push hali sozlanmagan: Firebase loyihasi ochilib, serverga service account kaliti va ilovaga
+                      google-services.json qo‘yilishi kerak. Shundan keyin yangi APK bilan xabarnomalar ishlaydi.
+                    </div>
+                  )}
+                  <p className="atf-izoh">
+                    Ilovasi o‘rnatilgan va xabarnomaga ruxsat bergan foydalanuvchilar telefoniga keladi
+                    {push ? ` — hozir ${push.qurilmalar} ta qurilma (${push.odamlar} kishi)` : ''}. Bosilsa, tanlangan sahifa ochiladi.
+                  </p>
+                  <div className="atf-matn-tugmalar">
+                    {ANDOZALAR.map((a) => (
+                      <button key={a.nom} className="adm-mini" onClick={() => { setXSarlavha(a.sarlavha); setXMatn(a.matn); setXLink(a.link); }}>
+                        Andoza: {a.nom}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="atf-maydon"><span>Sarlavha</span>
+                    <input className="adm-inp" value={xSarlavha} maxLength={80} onChange={(e) => setXSarlavha(e.target.value)} placeholder="Masalan: Tariflarga chegirma!" />
+                  </label>
+                  <label className="atf-maydon"><span>Matn</span>
+                    <textarea className="adm-ta" rows={3} value={xMatn} maxLength={300} onChange={(e) => setXMatn(e.target.value)} />
+                  </label>
+                  <div className="atf-qator">
+                    <label className="atf-maydon"><span>Bosilganda ochiladi</span>
+                      <select className="adm-inp" value={xLink} onChange={(e) => setXLink(e.target.value)}>
+                        {LINKLAR.map((l) => <option key={l.link} value={l.link}>{l.nom}</option>)}
+                      </select>
+                    </label>
+                    <label className="atf-maydon"><span>Kimga</span>
+                      <select className="adm-inp" value={xKimga} onChange={(e) => setXKimga(e.target.value as typeof xKimga)}>
+                        <option value="hamma">Hammaga</option>
+                        <option value="tarifsiz">Tarifi yo‘qlarga</option>
+                        <option value="tarifli">Tarifi borlarga</option>
+                      </select>
+                    </label>
+                  </div>
+                  <button className="adm-btn primary" disabled={band || !push?.sozlangan || !xSarlavha.trim() || !xMatn.trim()} onClick={xabarnomaYubor}>
+                    Xabarnomani yuborish
+                  </button>
                 </div>
               )}
 

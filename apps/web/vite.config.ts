@@ -1,5 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
+
+/**
+ * Push-xabarnoma (2026-11-30): faqat mobil build'da va Firebase sozlamasi (android/app/google-services.json)
+ * bor bo'lsa yoqiladi — usiz PushNotifications.register() Android'da ilovani yiqitadi.
+ */
+const pushYoqiq = (mode: string) => mode === 'mobile' && fs.existsSync('android/app/google-services.json');
 
 /**
  * Mobil build'da (`--mode mobile`) Telegram skripti kerak emas: ilova ichida
@@ -15,6 +22,7 @@ const telegramniOlib = (mode: string) => ({
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), telegramniOlib(mode)],
+  define: { __PUSH__: JSON.stringify(pushYoqiq(mode)) },
   server: {
     port: 5173,
     host: true, // LAN + tunnel orqali kirishga ruxsat

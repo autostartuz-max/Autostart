@@ -8,6 +8,7 @@ import Register from './screens/Register';
 import Dashboard from './screens/Dashboard';
 import Home from './screens/Home';
 import { mobilIlova, testEkrani } from './native';
+import { pushniUlash } from './push';
 import './ilova/yashil-mavzu.css';
 import Shablon from './screens/Shablon';
 import ShablonIlova from './screens/ShablonIlova';
@@ -119,6 +120,10 @@ export default function App() {
 
   // Telefonning orqaga tugmasi: tarix bo'lmagan sahifada ilovadan chiqmasdan bosh sahifaga (native.ts)
   const nav = useNavigate();
+  // Push-xabarnoma: kirgandan keyin bir marta (Firebase sozlanmagan APK'da hech narsa qilmaydi)
+  useEffect(() => {
+    if (authed && mobilIlova()) pushniUlash((link) => nav(link));
+  }, [authed, nav]);
   useEffect(() => {
     const bosh = () => nav('/', { replace: true });
     window.addEventListener('ilova:bosh', bosh);

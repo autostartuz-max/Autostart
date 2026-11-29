@@ -453,6 +453,21 @@ userRouter.patch(
   })
 );
 
+/** Push-xabarnoma: ilova qurilma tokenini yuboradi (FCM). Bir token bitta foydalanuvchiga — boshqa hisob
+ *  bilan kirilsa token o'sha hisobga o'tadi. */
+userRouter.post(
+  '/me/push-token',
+  requireUser,
+  ah(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const token = String(req.body?.token || '').trim();
+    if (token.length < 20 || token.length > 4096) return res.status(400).json({ error: 'Token noto‘g‘ri' });
+    const platform = req.body?.platform === 'ios' ? 'ios' : 'android';
+    await prisma.pushToken.upsert({ where: { token }, update: { userId, platform }, create: { userId, token, platform } });
+    res.json({ ok: true });
+  })
+);
+
 /**
  * Akkauntni butunlay o'chirish.
  *

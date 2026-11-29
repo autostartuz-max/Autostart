@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma';
 import { requireUser } from '../auth';
 import { telegramgaYubor } from '../notify';
+import { pushSozlangan, pushYubor } from '../push';
 import {
   TARIFLAR, IMKONIYAT_DARAJA, TOLOV_KONTAKT, tarifTop, tarifDarajasi, mediaKalit, ilovaMatnlari, matnlarBirlashtir, STANDART_MATNLAR,
   variantNarx, variantNomi, sorovKodi, sorovTahlil, telefonNorm, bepulPremiumRaqamlar, obunaQosh,
@@ -256,6 +257,42 @@ tarifAdminRouter.delete(
   ah(async (req, res) => {
     const r = await prisma.kutilayotganObuna.deleteMany({ where: { id: Number(req.params.id) } });
     res.json({ ok: r.count > 0 });
+  })
+);
+
+/* ── Push-xabarnoma (2026-11-30, @Hisobchi: chegirmalar va yangi testlar haqida) ── */
+tarifAdminRouter.get(
+  '/xabarnoma',
+  ah(async (_req, res) => {
+    const [qurilmalar, odamlar] = await Promise.all([
+      prisma.pushToken.count(),
+      prisma.pushToken.groupBy({ by: ['userId'], _count: { _all: true } }).then((r) => r.length),
+    ]);
+    res.json({ sozlangan: pushSozlangan(), qurilmalar, odamlar });
+  })
+);
+
+/** { sarlavha, matn, link?, kimga: 'hamma' | 'tarifsiz' | 'tarifli' } */
+tarifAdminRouter.post(
+  '/xabarnoma',
+  ah(async (req, res) => {
+    const sarlavha = String(req.body?.sarlavha || '').trim().slice(0, 80);
+    const matn = String(req.body?.matn || '').trim().slice(0, 300);
+    const link = typeof req.body?.link === 'string' && /^\/[a-z0-9/_?=&-]*$/i.test(req.body.link) ? req.body.link : undefined;
+    const kimga = ['tarifsiz', 'tarifli'].includes(req.body?.kimga) ? req.body.kimga : 'hamma';
+    if (!sarlavha || !matn) return res.status(400).json({ error: 'Sarlavha va matnni yozing' });
+    if (!pushSozlangan()) return res.status(400).json({ error: 'Push sozlanmagan: serverga Firebase service account kaliti qo‘yilmagan' });
+    let userIdlar: number[] | null = null;
+    if (kimga !== 'hamma') {
+      const [faol, ustozlar, tokenEgalari] = await Promise.all([
+        prisma.obuna.findMany({ where: { tugaydi: { gt: new Date() } }, select: { userId: true }, distinct: ['userId'] }),
+        bepulPremiumRaqamlar().then((s) => (s.size ? prisma.user.findMany({ where: { phone: { in: [...s] } }, select: { id: true } }) : [])),
+        prisma.pushToken.findMany({ select: { userId: true }, distinct: ['userId'] }),
+      ]);
+      const tarifli = new Set([...faol.map((x) => x.userId), ...ustozlar.map((x) => x.id)]);
+      userIdlar = tokenEgalari.map((x) => x.userId).filter((id) => (kimga === 'tarifli' ? tarifli.has(id) : !tarifli.has(id)));
+    }
+    res.json(await pushYubor({ sarlavha, matn, link }, userIdlar));
   })
 );
 

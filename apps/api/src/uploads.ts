@@ -45,9 +45,17 @@ export function posterFilePath(fileName: string): string {
   return lessonFilePath(fileName) + '.poster.jpg';
 }
 
-/** Premium bo'lmaganlar uchun 30 soniyalik namuna (video.ts → namunaYasa): <fayl>.namuna.mp4 */
+/**
+ * Tarifi yetmaganlarga beriladigan bepul namuna uzunligi (video.ts): amaliy mashg'ulot va savol videosi — 20 s
+ * (2026-12-01, @Hisobchi: "20 sekunda bepul, keyin tarif sotib oling"; avval 30 s), audio sharh — 15 s
+ * ("10 sekund, 15 sekund izoh berib turib keyin [tarif oynasini] qo'ysak").
+ */
+export const NAMUNA_SONIYA = 20;
+export const AUDIO_NAMUNA_SONIYA = 15;
+
+/** Dars namunasi (video.ts → namunaYasa): <fayl>.namuna20.mp4 — uzunlik nomda: o'zgarsa yangisi yasaladi */
 export function namunaFilePath(fileName: string): string {
-  return lessonFilePath(fileName) + '.namuna.mp4';
+  return lessonFilePath(fileName) + `.namuna${NAMUNA_SONIYA}.mp4`;
 }
 
 /** Faylni o'chiradi; yo'q bo'lsa ham xato bermaydi */
@@ -72,10 +80,19 @@ export function savolVideoYoli(fileName: string): string {
   return path.join(ensureSavolVideoDir(), path.basename(fileName));
 }
 
+/** Savol videosining bepul namunasi (video.ts → savolVideoNamuna): <fayl>.namuna20.mp4 */
+export function savolVideoNamunaYoli(fileName: string): string {
+  return savolVideoYoli(fileName) + `.namuna${NAMUNA_SONIYA}.mp4`;
+}
+
 export function savolVideoniOchir(fileName?: string | null) {
   if (!fileName) return;
   try { fs.unlinkSync(savolVideoYoli(fileName)); } catch { /* allaqachon yo'q */ }
+  try { fs.unlinkSync(savolVideoNamunaYoli(fileName)); } catch { /* bo'lmasligi ham mumkin */ }
 }
+
+/** Audio sharh namunalari (bazadagi ovozdan kesiladi): <savolId>-<xesh>.mp3 */
+export const AUDIO_NAMUNA_DIR = path.join(UPLOAD_DIR, 'audio-namuna');
 
 /** Toifalar — admin va foydalanuvchi sahifalari shu ro'yxatga tayanadi */
 export const TOIFALAR = ['A', 'B', 'C', 'D', 'E', 'BC', 'CE', 'Boshqa'] as const;

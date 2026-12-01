@@ -9,10 +9,14 @@
  *   node scripts/ikonkalar.cjs --korik <chiqish.png>   — 3 variantni turli niqoblarda ko'rsatadi
  *                                                         (loyiha fayllariga tegmaydi)
  *
- * Logo hech qaysi niqobda kesilmasligi uchun emblemani qamrab oluvchi eng kichik doira
- * hisoblanadi va o'sha doira Android'ning xavfsiz zonasiga (markazdagi 66dp doira)
- * deyarli to'liq sig'diriladi. Fon esa butun 108dp maydonni to'ldiradi — ikonka
- * shaklining chetigacha rangli, oq hoshiya qolmaydi.
+ * Logo "play" belgisi kabi turadi (2026-12-01, @Hisobchi: "logo uchini xuddi TVCOM'dagidek o'rtaga olib kelish
+ * zarur. Logo chap (katta) tarafi tekis turishi zarur — hozir sal og'ib turibdi, sal tepaga bo'lib qolgan"):
+ * emblema BURILISH gradusga (soat strelkasi bo'yicha) buriladi — chap tomoni tik bo'ladi — va uni o'rab turgan
+ * to'rtburchakning o'rtasi ikonka o'rtasiga qo'yiladi (avval qamrovchi doira markazi edi — logo qiya va tepada).
+ * Logo hech qaysi niqobda kesilmasligi uchun shu markazdan eng uzoq nuqtasi Android'ning xavfsiz zonasiga
+ * (markazdagi 66dp doira) sig'diriladi. Fon esa butun 108dp maydonni to'ldiradi — ikonka shaklining chetigacha
+ * rangli, oq hoshiya qolmaydi. Hozirgi fon — qora: node scripts/ikonkalar.cjs qora
+ * Joylashuv assets/ikonka-joylashuv.json ga yoziladi — fasliy belgilar (fasl_ikona.py) bezakni shunga moslaydi.
  *
  * `capacitor-assets generate` ikonkani ishlatmang: u adaptiv ikonkaga
  * inset="16.7%" qo'shadi va logo telefonda juda kichik chiqadi.
@@ -22,8 +26,13 @@ const fs = require('fs');
 const path = require('path');
 
 const ILDIZ = path.join(__dirname, '..');
-const EMBLEMA = path.join(ILDIZ, 'assets/emblema.png');
+const EMBLEMA_FAYL = path.join(ILDIZ, 'assets/emblema.png');
 const RES = path.join(ILDIZ, 'android/app/src/main/res');
+const JOYLASHUV = path.join(ILDIZ, 'assets/ikonka-joylashuv.json');
+/** Emblemaning chap tomoni tik bo'ladigan burchak (soat strelkasi bo'yicha, gradus; o'lchab topilgan) */
+const BURILISH = 14.15;
+let EMBLEMA; // burilgan va chetlari kesilgan emblema (PNG bufer)
+let MANBA;   // emblema.png → EMBLEMA o'zgartirishi (fasl_ikona.py uchun)
 
 // Fon variantlari: markazdan chetga yumshoq radial gradient (rang chetigacha boradi).
 // Hammasi qizil, sariq va yashil bilan kuchli kontrast beradi.
@@ -40,31 +49,36 @@ const XAVFSIZ_ADAPTIV = 32.6 / 108;
 // Tayyor shakldagi ikonkalar (eski Android, iOS, Play): qamrovchi doira radiusi kvadrat tomonining 42% i
 const XAVFSIZ_TAYYOR = 0.42;
 
-/** Emblemani qamrab oluvchi eng kichik doira: markaz (0..1, emblema o'lchamiga nisbatan) va radius (balandlikka nisbatan) */
-async function qamrovchiDoira() {
-  const { data, info } = await sharp(EMBLEMA).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+/** Emblemani BURILISH gradusga buradi va shaffof chetlarini kesib tashlaydi */
+async function emblemaniTayyorla() {
+  const asl = await sharp(EMBLEMA_FAYL).metadata();
+  const burilgan = await sharp(EMBLEMA_FAYL).ensureAlpha()
+    .rotate(BURILISH, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(burilgan.data).raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h, channels: c } = info;
-  const a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : data[(y * w + x) * c + 3]);
-  // Faqat chegara piksellari — eng uzoq nuqta shulardan biri
-  const nuqtalar = [];
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
-      if (a(x, y) > 24 && (a(x - 1, y) <= 24 || a(x + 1, y) <= 24 || a(x, y - 1) <= 24 || a(x, y + 1) <= 24))
-        nuqtalar.push([x, y]);
-  let eng = { r: Infinity, cx: w / 2, cy: h / 2 };
-  for (let cy = Math.round(h * 0.25); cy <= h * 0.75; cy++)
-    for (let cx = Math.round(w * 0.25); cx <= w * 0.75; cx++) {
-      let r = 0;
-      for (const [x, y] of nuqtalar) {
-        const d = Math.hypot(x - cx, y - cy);
-        if (d > r && (r = d) > eng.r) break;
-      }
-      if (r < eng.r) eng = { r, cx, cy };
-    }
-  return { cx: eng.cx / w, cy: eng.cy / h, r: eng.r / h };
+      if (data[(y * w + x) * c + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  EMBLEMA = await sharp(burilgan.data).extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 }).png().toBuffer();
+  MANBA = { eni: asl.width, boyi: asl.height, burilganEni: w, burilganBoyi: h, kesimChap: x0, kesimTepa: y0, kesimEni: x1 - x0 + 1, kesimBoyi: y1 - y0 + 1 };
 }
 
-let D; // qamrovchi doira (bir marta hisoblanadi)
+/**
+ * Joylashuv: markaz — emblemani o'rab turgan to'rtburchakning o'rtasi (0.5, 0.5), radius — shu markazdan eng uzoq
+ * nuqtagacha (balandlikka nisbatan). Shu radius xavfsiz zonaga sig'diriladi.
+ */
+async function joylashuv() {
+  const { data, info } = await sharp(EMBLEMA).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels: c } = info;
+  let r = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (data[(y * w + x) * c + 3] > 24) r = Math.max(r, Math.hypot(x + 0.5 - w / 2, y + 0.5 - h / 2));
+  return { cx: 0.5, cy: 0.5, r: r / h };
+}
+
+let D; // joylashuv (bir marta hisoblanadi)
 
 /** Fon: olcham×olcham radial gradient. korinadi — kvadratning ko'rinadigan ulushi (adaptivda 72/108) */
 const fonSvg = (olcham, f, korinadi = 1) =>
@@ -161,13 +175,23 @@ async function korik(chiqish) {
 }
 
 (async () => {
-  D = await qamrovchiDoira();
+  await emblemaniTayyorla();
+  D = await joylashuv();
   const uzoq = await engUzoqDp();
-  console.log(`qamrovchi doira: markaz (${D.cx.toFixed(3)}, ${D.cy.toFixed(3)}); logoning markazdan eng uzoq nuqtasi ${uzoq.toFixed(2)}dp (xavfsiz zona chegarasi 33dp)`);
+  console.log(`emblema ${BURILISH}° burildi (${MANBA.kesimEni}×${MANBA.kesimBoyi}); logoning markazdan eng uzoq nuqtasi ${uzoq.toFixed(2)}dp (xavfsiz zona chegarasi 33dp)`);
   if (uzoq > 33) throw new Error('logo xavfsiz zonadan chiqib ketdi');
 
   const arg = process.argv.slice(2);
   if (arg[0] === '--korik') return korik(arg[1] || 'ikonka-korik.png');
+
+  // Fasliy belgilar uchun: emblema 432×432 old qatlamda qayerda (emblemaQatlami bilan bir xil hisob)
+  {
+    const o = 432;
+    const boyi = Math.round((o * XAVFSIZ_ADAPTIV) / D.r);
+    const em = await sharp(EMBLEMA).resize({ height: boyi }).png().toBuffer({ resolveWithObject: true });
+    const joy = { chap: Math.round(o / 2 - D.cx * em.info.width), tepa: Math.round(o / 2 - D.cy * em.info.height), eni: em.info.width, boyi: em.info.height };
+    fs.writeFileSync(JOYLASHUV, JSON.stringify({ izoh: 'scripts/ikonkalar.cjs yozadi; fasl_ikona.py o‘qiydi', burilish: BURILISH, manba: MANBA, kanvas: o, joy }, null, 2) + '\n');
+  }
 
   const kalit = arg[0] || 'toq';
   const f = FONLAR[kalit];

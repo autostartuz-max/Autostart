@@ -1502,7 +1502,7 @@ adminRouter.get(
   })
 );
 
-/** Do'st maktabga yozildi (chegirma berildi) — tasdiqlash; promokod egasiga bonus ball */
+/** Do'st maktabga yozildi (chegirma berildi) — tasdiqlash; promokod egasiga +100 coin (BALL.maktab, 2026-12-01) */
 adminRouter.post(
   '/promo/:id/tasdiq',
   requireAdmin,
@@ -1514,7 +1514,7 @@ adminRouter.post(
     });
     if (!r.count) return res.status(409).json({ error: 'Allaqachon tasdiqlangan yoki topilmadi' });
     const t = await prisma.promoTaklif.findUnique({ where: { id } });
-    if (t) await ballQosh(t.egasiId, 'taklif', BALL.taklif, `taklif:${t.dostId}`);
-    res.json({ ok: true });
+    if (t) await ballQosh(t.egasiId, 'maktab', BALL.maktab, `maktab:${t.dostId}`);
+    res.json({ ok: true, ball: BALL.maktab });
   })
 );

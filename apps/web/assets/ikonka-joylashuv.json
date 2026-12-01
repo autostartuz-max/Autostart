@@ -1,0 +1,21 @@
+{
+  "izoh": "scripts/ikonkalar.cjs yozadi; fasl_ikona.py o‘qiydi",
+  "burilish": 14.15,
+  "manba": {
+    "eni": 501,
+    "boyi": 515,
+    "burilganEni": 612,
+    "burilganBoyi": 622,
+    "kesimChap": 89,
+    "kesimTepa": 20,
+    "kesimEni": 479,
+    "kesimBoyi": 530
+  },
+  "kanvas": 432,
+  "joy": {
+    "chap": 114,
+    "tepa": 103,
+    "eni": 205,
+    "boyi": 227
+  }
+}

@@ -593,7 +593,11 @@ export default function AdminTariflar() {
                   </div>
 
                   <h3>“Kun o‘tkazib yubordingiz” xabari</h3>
-                  <p className="atf-izoh">{'{kun}'} — “bir”, “ikki” … “o‘n” (10 dan ko‘p bo‘lsa raqam). Foydalanuvchi bir kun yoki ko‘proq test yechmasa, ilova ochilganda chiqadi.</p>
+                  <p className="atf-izoh">
+                    {'{kun}'} — “bir”, “ikki” … “o‘n” (10 dan ko‘p bo‘lsa raqam). Foydalanuvchi bir kun yoki ko‘proq test yechmasa,
+                    ilova ochilganda chiqadi. Shu matn soat 19:00 da push-xabarnoma bo‘lib ham boradi — 1, 2, 4, 6, 13 va 29 kun
+                    o‘tkazib yuborganda (kecha shug‘ullanib bugun yechmaganlarga esa “seriyangiz xavf ostida” xabari).
+                  </p>
                   <textarea className="adm-ta" rows={2} value={matnlar.otkazish} onChange={(e) => m({ otkazish: e.target.value })} />
 
                   <h3>Tarif reklamasi (tarifsiz foydalanuvchilarga, kuniga bir marta)</h3>

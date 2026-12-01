@@ -148,10 +148,18 @@ export function useTarif() {
   return h;
 }
 
+/**
+ * Tarifi yetmaganlarga bepul namuna uzunligi, soniya — server bilan bir xil (apps/api/src/uploads.ts).
+ * 2026-12-01 (@Hisobchi): amaliy mashg'ulot va savol videosi — 20 s, audio sharh — 15 s; tugagach tarif oynasi.
+ */
+export const NAMUNA_SONIYA = 20;
+export const AUDIO_NAMUNA_SONIYA = 15;
+
 /* ── Tarif taklifi oynasi: istalgan joydan chaqiriladi, App ichidagi <TarifTaklif /> ko'rsatadi ── */
 export const TARIF_TAKLIF = 'tarif:taklif';
-export function tarifTaklif(imkoniyat: Imkoniyat) {
-  try { window.dispatchEvent(new CustomEvent(TARIF_TAKLIF, { detail: { imkoniyat } })); } catch { /* ignore */ }
+/** namuna — bepul namuna tugagani uchun ochildi (soniya): oyna "N soniyalik namuna tugadi" deydi */
+export function tarifTaklif(imkoniyat: Imkoniyat, namuna?: number) {
+  try { window.dispatchEvent(new CustomEvent(TARIF_TAKLIF, { detail: { imkoniyat, namuna } })); } catch { /* ignore */ }
 }
 
 /** Server javobi eski bo'lsa (narx3 yo'q) — zaxira ro'yxatdan to'ldiriladi */

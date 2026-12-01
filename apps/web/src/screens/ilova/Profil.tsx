@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { ChevronRight, Crown, MapPin, Receipt, Share2, Trophy, Zap } from 'lucide-react';
 import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import ReytingOyna from '../../ilova/ReytingOyna';
+import CoinOyna, { COIN_SABABLAR } from '../../ilova/CoinOyna';
+import { Tanga, raqam } from '../../ilova/Tanga';
+import { CHET_EL } from '../../hudud/hududlar';
 import TolovlarOyna from '../../ilova/TolovlarOyna';
 import TaklifRaqamlari from '../../ilova/TaklifRaqamlari';
 import { api, oxirgiJavob, type BallMen } from '../../api';
@@ -37,42 +40,24 @@ interface MeQisqa {
   stats?: { streak?: number };
 }
 
-// Uchinchi qiymat — hali ishlamaydigan bo'lim ("tez orada" bilan ko'rsatiladi)
-const QIYMATLAR: [keyof BallMen['qiymatlar'], string, boolean?][] = [
-  ['javob', 'Savolga birinchi marta to‘g‘ri javob'],
-  ['faollik', 'Kunlik faollik (kunning birinchi javobi)'],
-  ['seriya', '15 kun uzluksiz faollik'],
-  ['shablon', 'Shablonni yiqilmasdan tugatish (3 tadan kam xato)'],
-  ['sharh', 'Testlar video sharhlarini ko‘rish (har 20 talik shablon)'],
-  ['nazariy', 'Nazariy video darsliklarni ko‘rish (har mashg‘ulot)', true],
-  ['video', 'Avtodromda amaliy mashg‘ulotlarni kuzatish (har bir video)'],
-  ['oktagonJang', 'Bellashuvda jang'],
-  ['oktagonGalaba', 'Bellashuvda g‘alaba (qo‘shimcha)'],
-  ['taklif', 'Taklif qilgan do‘stingiz ro‘yxatdan o‘tsa'],
-];
+// Coin nima uchun beriladi — "Coinlar nima evaziga" oynasi bilan bir manba (ilova/CoinOyna.tsx)
+const QIYMATLAR = COIN_SABABLAR;
 
-/** Coin belgisi: oltinrang tanga, ichida "A" (Autostart) */
-export function Tanga({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="#e0a100" />
-      <circle cx="12" cy="11.4" r="9.6" fill="#ffd23f" />
-      <circle cx="12" cy="11.4" r="7.4" fill="none" stroke="#e8ae00" strokeWidth="1.2" />
-      <path d="M12 6.6 15.6 16h-2.1l-.7-2h-1.6l-.7 2H8.4Zm0 3.4-.6 2.3h1.2Z" fill="#9a6400" />
-    </svg>
-  );
-}
+// Coin belgisi va son ko'rinishi — alohida modulda (reyting, test oynasi, tabrik ham ishlatadi)
+export { Tanga };
 
-// Minglar bo'sh joy bilan: 1500 → "1 500"
-const raqam = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-
-/** Profil statistikasi: yuqorida yozuv, pastda belgi va son (Coin balansi, Reyting, ...) */
-function Stat({ yozuv, ikonka, son }: { yozuv: string; ikonka: ReactNode; son: ReactNode }) {
-  return (
-    <div className="ilv-pr-stat">
+/** Profil statistikasi: yuqorida yozuv, pastda belgi va son (Coin balansi, Reyting, ...). onClick — batafsil oyna */
+function Stat({ yozuv, ikonka, son, onClick }: { yozuv: string; ikonka: ReactNode; son: ReactNode; onClick?: () => void }) {
+  const ichi = (
+    <>
       <span className="ilv-pr-stat-yozuv">{yozuv}</span>
       <b className="ilv-pr-stat-son">{ikonka}{son}</b>
-    </div>
+    </>
+  );
+  return onClick ? (
+    <button type="button" className="ilv-pr-stat" onClick={onClick} aria-label={`${yozuv} — batafsil`}>{ichi}</button>
+  ) : (
+    <div className="ilv-pr-stat">{ichi}</div>
   );
 }
 
@@ -84,8 +69,8 @@ export default function ProfilIlova() {
   // Ball kelmadi: 'tarmoq' — qayta urinish tugmasi; 'yoq' — server eski (404), daraja qismi jimgina yo'q
   const [ballXato, setBallXato] = useState<'' | 'tarmoq' | 'yoq'>('');
   const [xabar, setXabar] = useState('');
-  // Profil oynalari: imtihon sanasi, toifa, hudud, reyting (hudud bo'yicha), to'lovlarim
-  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar'>('');
+  // Profil oynalari: imtihon sanasi, toifa, hudud, reyting (hudud bo'yicha), to'lovlarim, coinlar nima evaziga
+  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin'>('');
   const tarif = useTarif();
   // Saqlangandan keyin: javobdagi foydalanuvchini qo'yamiz va /me ni yangilaymiz (Bosh sahifa ham shundan oladi)
   const saqla = async (data: Record<string, unknown>) => {
@@ -113,7 +98,7 @@ export default function ProfilIlova() {
   }, [ballYukla]);
 
   const ulash = async (kod: string) => {
-    const matn = `Autostart ilovasida ro‘yxatdan o‘tishda promokodimni kiriting: ${kod}\nAutostart maktabiga yozilsangiz — chegirma olasiz.`;
+    const matn = `Autostart ilovasida ro‘yxatdan o‘tishda promokodimni kiriting: ${kod}\nAutostart haydovchilar maktabiga yozilsangiz — chegirma olasiz.`;
     setXabar('');
     try {
       const { Share } = await import('@capacitor/share');
@@ -144,6 +129,9 @@ export default function ProfilIlova() {
   const ulush = !ball || !d ? 0 : !keyingi || oraliq <= 0 ? 1 : Math.min(1, Math.max(0, (ball.ball - d.dan) / oraliq));
   const qoldi = ball && keyingi ? Math.max(0, keyingi.dan - ball.ball) : 0;
   const taklifBall = ball?.qiymatlar?.taklif;
+  const maktabBall = ball?.qiymatlar?.maktab;
+  // Profil kartasidagi o'rin — reyting oynasi ochilganda tanlanadigan doira bilan bir xil (chet eldagilarga Dunyo)
+  const asosiyOrin = ball ? (ball.hudud?.viloyat === CHET_EL ? ball.orinlar?.dunyo ?? ball.orin : ball.orinlar?.uzb ?? ball.orin) : null;
   // Pilot sharti: 2000 coin yig'ilgan, lekin hali hamma savolga to'g'ri javob berilmagan
   const pilotKutmoqda = !!ball?.pilot && d?.nom !== 'Pilot';
   const pilotUlush = ball?.pilot?.jami ? Math.min(1, ball.pilot.togri / ball.pilot.jami) : 0;
@@ -256,13 +244,14 @@ export default function ProfilIlova() {
 
       {ball && (
         <div className="ilv-pr-statlar">
-          <Stat yozuv="Coin balansi" ikonka={<Tanga className="ilv-pr-stat-ik" />} son={raqam(ball.ball)} />
-          {/* Reyting o'rni — bosilsa O'zbekiston/viloyat/tuman bo'yicha reyting (2026-11-30, @Hisobchi) */}
+          {/* Coin balansi va Oxirgi 7 kun — bosilsa "Coinlar nima evaziga" (2026-12-01, @Hisobchi) */}
+          <Stat yozuv="Coin balansi" ikonka={<Tanga className="ilv-pr-stat-ik" />} son={raqam(ball.ball)} onClick={() => setOyna('coin')} />
+          {/* Reyting o'rni — bosilsa Dunyo/O'zbekiston/viloyat/tuman bo'yicha reyting (2026-11-30, 2026-12-01, @Hisobchi) */}
           <button type="button" className="ilv-pr-stat" onClick={() => setOyna('reyting')} aria-label="Reyting o‘rni — batafsil">
             <span className="ilv-pr-stat-yozuv">Reyting o‘rni</span>
             <b className="ilv-pr-stat-son">
               <Trophy className="ilv-pr-stat-ik ilv-pr-stat-kubok" aria-hidden="true" />
-              {ball.orin != null ? `#${raqam(ball.orin)}` : '—'}
+              {asosiyOrin != null ? `#${raqam(asosiyOrin)}` : '—'}
             </b>
             {ball.orinlar?.viloyat != null && (
               <span className="ilv-pr-stat-hudud">
@@ -275,6 +264,7 @@ export default function ProfilIlova() {
             yozuv="Oxirgi 7 kun"
             ikonka={<KalendarGlif className="ilv-pr-stat-ik ilv-pr-stat-kalendar" />}
             son={`+${raqam(ball.oxirgi7)} coin`}
+            onClick={() => setOyna('coin')}
           />
         </div>
       )}
@@ -282,10 +272,18 @@ export default function ProfilIlova() {
       {ball?.promoKod && (
         <section className="ilv-pr-karta" aria-labelledby="ilv-pr-promo">
           <h2 id="ilv-pr-promo" className="ilv-pr-karta-sarlavha">Do‘stlarni taklif qiling</h2>
-          <p className="ilv-pr-matn">
-            Do‘stingiz shu promokod bilan ro‘yxatdan o‘tsa{taklifBall ? ` — siz +${taklifBall} coin olasiz` : ''}.
-            Autostart maktabiga yozilsa, do‘stingiz chegirma ham oladi.
-          </p>
+          {/* Promokod qanday ishlaydi (2026-12-01, @Hisobchi: "Buni aniq tartibini ishlashimiz zarur") */}
+          <p className="ilv-pr-matn">Promokodingizni do‘stingizga yuboring yoki uning raqamini pastda yozib qo‘ying:</p>
+          <ol className="ilv-pr-qadamlar">
+            <li>
+              <span>Do‘stingiz ilovada ro‘yxatdan o‘tsa</span>
+              {taklifBall ? <b>+{taklifBall}<Tanga className="ilv-pr-qadam-ik" /></b> : null}
+            </li>
+            <li>
+              <span>Autostart maktabiga o‘qishga yozilsa — do‘stingizga chegirma</span>
+              {maktabBall ? <b>+{maktabBall}<Tanga className="ilv-pr-qadam-ik" /></b> : null}
+            </li>
+          </ol>
           <div className="ilv-pr-kod-qator">
             {/* data-notr — kirill/rus tilida ham kod o'zgarmasin */}
             <span className="ilv-pr-kod" data-notr>{ball.promoKod}</span>
@@ -300,7 +298,7 @@ export default function ProfilIlova() {
           </div>
           {xabar && <div className="ilv-pr-xabar" role="status">{xabar}</div>}
           {/* Do'stni raqami bilan taklif qilish (promokodsiz ham ishlaydi) */}
-          <TaklifRaqamlari coin={taklifBall} />
+          <TaklifRaqamlari coin={taklifBall} maktab={maktabBall} />
         </section>
       )}
 
@@ -335,6 +333,7 @@ export default function ProfilIlova() {
         <ReytingOyna orinlar={ball?.orinlar} hudud={ball?.hudud} onHudud={() => setOyna('hudud')} onClose={() => setOyna('')} />
       )}
       {oyna === 'tolovlar' && <TolovlarOyna onClose={() => setOyna('')} onTariflar={() => nav('/tariflar')} />}
+      {oyna === 'coin' && ball && <CoinOyna ball={ball} onClose={() => setOyna('')} />}
     </Ekran>
   );
 }

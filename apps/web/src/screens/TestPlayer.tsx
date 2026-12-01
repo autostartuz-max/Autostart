@@ -9,8 +9,8 @@ import {
   Mic, Video as VideoKamera, Star, ImageOff, RotateCw,
 } from 'lucide-react';
 import { api, mediaUrl, savolAudioUrl, savolRasmUrl, savolVideoUrl, tarifniYangila, type CommentRow } from '../api';
-import { ruxsat, tarifTaklif } from '../tarif/holat';
-import { Tanga } from './ilova/Profil';
+import { ruxsat, tarifTaklif, AUDIO_NAMUNA_SONIYA, NAMUNA_SONIYA } from '../tarif/holat';
+import { Tanga } from '../ilova/Tanga';
 import './testCoin.css';
 import { haptic, getTelegram } from '../telegram';
 import { latToCyr } from '../translit';
@@ -186,6 +186,8 @@ export default function TestPlayer() {
 
   // ---- Ovozli pleyer ----
   const voiceRef = useRef<HTMLAudioElement | null>(null);
+  // Audio sharh namunasi brauzer nutqi bilan o'qilganda (fayl ochilmadi) — 15 soniyalik taymer
+  const namunaTaymer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [playing, setPlaying] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
   const [aprog, setAprog] = useState(0);
@@ -243,6 +245,10 @@ export default function TestPlayer() {
     }
     voiceRef.current = null;
     setPlaying(false);
+    if (namunaTaymer.current) {
+      clearTimeout(namunaTaymer.current);
+      namunaTaymer.current = null;
+    }
     try {
       window.speechSynthesis?.cancel();
     } catch {
@@ -250,20 +256,39 @@ export default function TestPlayer() {
     }
   };
 
-  const playUrl = (url: string, fallbackText?: string) => {
+  /**
+   * namuna — tarifsiz foydalanuvchi uchun (2026-12-01, @Hisobchi: "10–15 sekund izoh berib turib keyin [tarif
+   * oynasini] qo'ysak"): shuncha soniyadan keyin (yoki server bergan qisqa fayl tugaganda) ovoz to'xtaydi va
+   * tarif taklifi chiqadi. Avval tarif oynasi darhol chiqardi.
+   */
+  const playUrl = (url: string, fallbackText?: string, namuna?: number) => {
     stopVoice();
     setAprog(0);
     setShowPlayer(true);
     const a = new Audio(url);
     voiceRef.current = a;
-    a.addEventListener('timeupdate', () => setAprog(a.duration ? a.currentTime / a.duration : 0));
+    let namunaTugadi = false;
+    const namunaniYop = () => {
+      if (!namuna || namunaTugadi) return;
+      namunaTugadi = true;
+      closePlayer();
+      tarifTaklif('audio', namuna);
+    };
+    a.addEventListener('timeupdate', () => {
+      setAprog(a.duration ? a.currentTime / a.duration : 0);
+      if (namuna && a.currentTime >= namuna) namunaniYop();
+    });
     a.addEventListener('play', () => setPlaying(true));
     a.addEventListener('pause', () => setPlaying(false));
     a.addEventListener('ended', () => {
       setPlaying(false);
       setAprog(1);
+      if (voiceRef.current === a) namunaniYop();
     });
     a.play().catch(() => {
+      if (voiceRef.current !== a) return; // bu orada boshqa ovoz yoki savol
+      // Namuna: fayl ochilmadi — brauzer nutqi bilan o'qilsa ham (yoki o'qib bo'lmasa ham) N soniyadan keyin tarif oynasi
+      if (namuna) namunaTaymer.current = setTimeout(namunaniYop, namuna * 1000);
       // Fallback: brauzer nutq sintezi
       if (!fallbackText) return;
       try {
@@ -278,9 +303,9 @@ export default function TestPlayer() {
     });
   };
 
-  const playVoice = (text: string) => {
+  const playVoice = (text: string, namuna?: number) => {
     if (!text) return;
-    playUrl(`/api/tts?text=${encodeURIComponent(text.slice(0, 1200))}`, text);
+    playUrl(`/api/tts?text=${encodeURIComponent(text.slice(0, 1200))}`, text, namuna);
   };
 
   const togglePlay = () => {
@@ -773,24 +798,19 @@ export default function TestPlayer() {
   };
 
   // Tushuncha — javobni OVOZ bilan tushuntiradi (admin ovozi bo'lsa u, bo'lmasa TTS).
-  // Audio sharh — Standart tarifdan; 1-bilet savollari namuna sifatida hammaga ochiq.
+  // Audio sharh — Standart tarifdan; 1-bilet savollari namuna sifatida hammaga ochiq. Qolganlarida tarifsiz
+  // foydalanuvchi boshidagi 15 soniyani eshitadi (server ham faqat shuncha beradi), keyin tarif taklifi.
+  const audioNamuna = !ruxsat('audio') && q.shablon !== 1;
   const learn = () => {
-    if (!ruxsat('audio') && q.shablon !== 1) {
-      tarifTaklif('audio');
-      return;
-    }
+    const namuna = audioNamuna ? AUDIO_NAMUNA_SONIYA : undefined;
     if (!answered) setLearned((s) => new Set(s).add(q.id));
-    if (q.hasAudio) playUrl(savolAudioUrl(q.id), spokenExplain());
-    else playVoice(spokenExplain());
+    if (q.hasAudio) playUrl(savolAudioUrl(q.id), spokenExplain(), namuna);
+    else playVoice(spokenExplain(), namuna);
   };
-  // Video dars — Silver tarifdan; 1-bilet namuna. Video yo'q savolda oyna "hali qo'shilmagan" deydi
-  const videoniOch = () => {
-    if (q.videoUrl && !ruxsat('video') && q.shablon !== 1) {
-      tarifTaklif('video');
-      return;
-    }
-    setShowVideo(true);
-  };
+  // Video dars — Silver tarifdan; 1-bilet namuna. Tarifi yetmaganga 20 soniyalik namuna, keyin tarif taklifi
+  // (2026-12-01; avval oyna darhol chiqardi). Video yo'q savolda oyna "hali qo'shilmagan" deydi
+  const videoNamuna = !!q.videoUrl && !ruxsat('video') && q.shablon !== 1;
+  const videoniOch = () => setShowVideo(true);
 
   const closeRule = () => setShowRule(false);
 
@@ -1258,7 +1278,13 @@ export default function TestPlayer() {
             <div className="grip" />
             <div className="tpm-video-q">{tx(q.textLat, q.textCyr, (q as any).textRus)}</div>
             {q.videoUrl ? (
-              <VideoTushuncha key={q.id} src={savolVideoUrl(q.videoUrl)} onTugadi={() => { api.ballSharh(q.id).catch(() => {}); }} />
+              <VideoTushuncha
+                key={q.id}
+                src={savolVideoUrl(q.videoUrl)}
+                namuna={videoNamuna ? NAMUNA_SONIYA : undefined}
+                onNamunaTugadi={() => { setShowVideo(false); setMavzuTezOrada(false); tarifTaklif('video', NAMUNA_SONIYA); }}
+                onTugadi={() => { api.ballSharh(q.id).catch(() => {}); }}
+              />
             ) : (
               <>
                 {q.imageUrl && <img className="tpm-video-img" src={mediaUrl(q.imageUrl)} alt="" />}

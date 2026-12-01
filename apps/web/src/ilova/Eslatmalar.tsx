@@ -9,7 +9,7 @@ type Eslatma = { matn: string; taqiq?: boolean };
 
 /** Eslatma mavzusiga qarab belgi (admin matnni o'zgartirsa ham mos keladi) */
 function Belgi({ e }: { e: Eslatma }) {
-  if (e.taqiq) return <TaqiqBelgisi size={54} />;
+  if (e.taqiq) return <TaqiqBelgisi size={60} />;
   const m = e.matn.toLowerCase();
   const Ik = m.includes('piyoda') ? Footprints
     : m.includes('chiqindi') ? Trash2
@@ -44,7 +44,8 @@ export default function Eslatmalar({ tur }: { tur: 'ilova' | 'sayt' }) {
       </div>
       <div className="esl-t">
         <b>Eslatma</b>
-        <p>{e.matn}</p>
+        {/* key — eslatma almashganda matn silliq paydo bo'lsin (kunlik.css) */}
+        <p key={joriy}>{e.matn}</p>
       </div>
       {n > 1 && (
         <div className="esl-nav">

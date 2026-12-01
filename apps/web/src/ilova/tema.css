@@ -110,11 +110,17 @@
   color: var(--ilv-oq); /* rangi berilmagan yozuvlar (masalan "76 / 300 ball") ham oq bo'lsin */
   box-shadow: 0 4px 16px rgba(31, 30, 29, .18);
 }
-/* Logotip: yorug' fonda shaffof, oq yozuvlari to'q (logo-yorug.webp). `.ilv-logo` bilan birga —
-   komponentlar.css dagi `.ilv .ilv-logo { display: block }` dan kuchliroq bo'lsin */
-.ilv .ilv-logo.ilv-logo-yorug { display: none; }
-:root[data-theme="light"] .ilv .ilv-logo.ilv-logo-toq { display: none; }
-:root[data-theme="light"] .ilv .ilv-logo.ilv-logo-yorug { display: block; }
+/* Logotip yorug' mavzuda — to'q plashkada (2026-12-01, @Hisobchi: "Oq fonda Autostart sal sifati pasayib
+   qolyapti. Yoki brend nomini qora fonda qoldirsak"). Avval shaffof nusxa (logo-yorug.webp) edi — fonidagi
+   deyarli shaffof qatlam oq fonda xira to'rtburchak, harflar chetida oq halqa bo'lib ko'rinardi. Endi asl
+   logotipning o'zi (foni #2c2928) yumaloq plashka ichida: chetidagi bo'shliq ham shu rangda — chok ko'rinmaydi. */
+:root[data-theme="light"] .ilv .ilv-logo {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #2c2928;
+  box-shadow: 0 3px 10px rgba(31, 30, 29, .16);
+  object-position: center;
+}
 /* Oq kartochkalar och fondan ajralib tursin */
 :root[data-theme="light"] .ilv .ilv-karta,
 :root[data-theme="light"] .ilv .ilv-pr-karta,

@@ -65,7 +65,7 @@ export default function AdminPromo() {
   const tasdiqla = async (p: PromoRow) => {
     const savol =
       `${ism(p.dost)} Autostart maktabiga yozildi va chegirma oldimi?\n\n` +
-      `Tasdiqlansa, promokod egasi (${ism(p.egasi)}) bonus ball oladi. Buni qaytarib bo‘lmaydi.`;
+      `Tasdiqlansa, promokod egasi (${ism(p.egasi)}) +100 coin oladi. Buni qaytarib bo‘lmaydi.`;
     if (!window.confirm(savol)) return;
     setBusyId(p.id);
     setErr('');
@@ -128,9 +128,9 @@ export default function AdminPromo() {
               </div>
 
               <p className="xt-lead">
-                Ilovada do‘stining promokodi bilan ro‘yxatdan o‘tganlar. Do‘st Autostart maktabiga yozilib
-                chegirma olgach, <b>«Maktabga yozildi — tasdiqlash»</b> tugmasini bosing — promokod egasiga
-                bonus ball beriladi.
+                Ilovada do‘stining promokodi (yoki do‘sti yozib qo‘ygan raqami) bilan ro‘yxatdan o‘tganlar. Ro‘yxatdan
+                o‘tganda taklif qilgan odam +20 coin oladi. Do‘st Autostart maktabiga yozilib chegirma olgach,
+                <b> «Maktabga yozildi — tasdiqlash»</b> tugmasini bosing — promokod egasiga yana +100 coin beriladi.
               </p>
 
               {loading && <div className="adm-empty">Yuklanmoqda…</div>}

@@ -49,7 +49,7 @@ export default function HududTanlash({ viloyat, tuman, onClose, onSaqla }: {
     <PastkiOyna
       className="keng-markaz is-oyna hd-oyna"
       title={vil ? vil.nom : 'Hududingizni tanlang'}
-      subtitle={vil ? 'Tuman yoki shaharni tanlang' : 'Viloyat (yoki Toshkent shahri)'}
+      subtitle={vil ? (vil.chetEl ? 'Davlatni tanlang' : 'Tuman yoki shaharni tanlang') : 'Viloyat, Toshkent shahri yoki chet el'}
       ikonka={<MapPin />}
       onClose={onClose}
     >
@@ -64,7 +64,7 @@ export default function HududTanlash({ viloyat, tuman, onClose, onSaqla }: {
           type="search"
           value={qidiruv}
           onChange={(e) => setQidiruv(e.target.value)}
-          placeholder={vil ? 'Tuman yoki shahar nomi' : 'Viloyat nomi'}
+          placeholder={vil ? (vil.chetEl ? 'Davlat nomi' : 'Tuman yoki shahar nomi') : 'Viloyat nomi'}
           aria-label="Qidirish"
         />
       </label>
@@ -74,7 +74,7 @@ export default function HududTanlash({ viloyat, tuman, onClose, onSaqla }: {
           ? viloyatlar.map((h) => (
             <button key={h.nom} type="button" className={'hd-qator' + (h.nom === viloyat ? ' joriy' : '')} onClick={() => { setTanlanganVil(h.nom); setQidiruv(''); }}>
               <span>{h.nom}</span>
-              <small>{h.tumanlar.length} tuman{h.shaharlar.length ? `, ${h.shaharlar.length} shahar` : ''}</small>
+              <small>{h.chetEl ? 'Davlatni tanlaysiz' : `${h.tumanlar.length} tuman${h.shaharlar.length ? `, ${h.shaharlar.length} shahar` : ''}`}</small>
               <ChevronRight aria-hidden="true" />
             </button>
           ))

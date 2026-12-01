@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { PORT, HOST, DEV_AUTH } from './env';
 import { userRouter, keshlarniIsit } from './routes/user';
+import { eslatmaPushniBoshla } from './eslatmaPush';
 import { oktagonRouter } from './routes/oktagon';
 import { ballRouter } from './routes/ball';
 import { adminRouter } from './routes/admin';
@@ -100,6 +101,8 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 app.listen(PORT, HOST, () => {
   // Reyting va qiyin savollar keshi — server tinchlangach oldindan hisoblanadi
   setTimeout(keshlarniIsit, 5000);
+  // Qoldirilgan kunlar uchun push-eslatma — har kuni 19:00 da (eslatmaPush.ts)
+  eslatmaPushniBoshla();
   console.log(`✅ Autostart API ishga tushdi: http://${HOST}:${PORT}  (DEV_AUTH=${DEV_AUTH})`);
   if (fs.existsSync(webDist)) console.log('   Frontend (web + admin) shu serverdan xizmat qilinmoqda.');
 });

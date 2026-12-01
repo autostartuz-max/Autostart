@@ -28,10 +28,16 @@ export const BALL = {
   video: 20, // avtodromdagi amaliy mashg'ulot videosini oxirigacha ko'rish (har video)
   oktagonJang: 1,
   oktagonGalaba: 5,
-  // 2026-11-30: taklif qilingan do'st ro'yxatdan o'tganda (promokod yoki taklif qiluvchi yozgan raqam bilan);
-  // avval — do'st maktabga yozilganda (admin tasdiqlab) edi. Kalit bir xil (taklif:<dostId>) — ikki marta berilmaydi.
-  taklif: 100,
+  // Do'stni taklif qilish (2026-12-01, @Hisobchi: "promokod va tel raqam erp.autostart'da ro'yxatdan o'tsa 100 coin";
+  // egasi qarori — ikkalasi): do'st ilovada ro'yxatdan o'tganda (promokod yoki taklif qiluvchi yozgan raqam bilan) +20,
+  // Autostart maktabiga yozilganda (admin Promokod bo'limida tasdiqlaydi) yana +100. Kalitlar: taklif:<dostId>,
+  // maktab:<dostId> — har biri bir marta. (30-noyabr – 1-dekabr orasida ro'yxatdan o'tishga +100 berilgan.)
+  taklif: 20,
+  maktab: 100,
 } as const;
+
+/** Hudud tanlashdagi "Chet el" (viloyat o'rnida; tuman o'rnida — davlat). Reytingda O'zbekiston doirasiga kirmaydi */
+export const CHET_EL = 'Chet el';
 
 /** Bitta odam kuniga shuncha do'st uchun taklif coini oladi (SMS tasdiqsiz soxta hisoblar bilan yig'ishga qarshi) */
 export const KUNLIK_TAKLIF = 5;

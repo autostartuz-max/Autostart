@@ -1,12 +1,36 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
 import { requireUser } from '../auth';
-import { BALL, KUNLIK_IMTIHON, ballQosh, bugungiSoni, daraja, kun, promoKodi, sharhKorildi, streak, togriYechilgan, DARAJALAR } from '../ball';
+import { BALL, CHET_EL, KUNLIK_IMTIHON, ballQosh, bugungiSoni, daraja, kun, promoKodi, sharhKorildi, streak, togriYechilgan, DARAJALAR } from '../ball';
 import { nashrSavollari } from './user';
 import { IMKONIYAT_DARAJA, tarifDarajasi, telefonNorm } from '../tarif';
 
 /** Daraja tizimi: ball, daraja, promokod (/api/ball) */
 export const ballRouter = Router();
+
+/**
+ * Reyting doiralari (2026-12-01, @Hisobchi: "Reytinglarni Duolingo'dagidek — Dunyo, Uzb, viloyatim, tumanim").
+ * Hudud tanlashda "Chet el" bor (viloyat = CHET_EL, tuman = davlat): Dunyo — hamma, O'zbekiston — chet eldagilarsiz
+ * (hudud tanlamaganlar O'zbekistonda hisoblanadi), Viloyatim/Tumanim — o'z hududi.
+ */
+type Doira = 'dunyo' | 'uzb' | 'viloyat' | 'tuman';
+type Hudud = { viloyat: string | null; tuman: string | null };
+/** Doira filtri; hudud tanlanmagan (yoki chet eldagi uchun O'zbekiston) — null */
+function doiraFiltri(doira: Doira, h: Hudud): Prisma.UserWhereInput | null {
+  if (doira === 'dunyo') return {};
+  // NULL viloyat ham O'zbekiston: `viloyat <> 'Chet el'` SQL'da NULL'larni tashlab yuboradi — shuning uchun OR
+  if (doira === 'uzb') return h.viloyat === CHET_EL ? null : { OR: [{ viloyat: null }, { viloyat: { not: CHET_EL } }] };
+  if (!h.viloyat) return null;
+  if (doira === 'viloyat') return { viloyat: h.viloyat };
+  return h.tuman ? { viloyat: h.viloyat, tuman: h.tuman } : null;
+}
+/** Mendan ko'p coin yig'ganlar soni + 1 (teng coinda bir xil o'rin); coin yo'q yoki doirada emas — null */
+async function orinim(doira: Doira, h: Hudud, ball: number) {
+  const f = doiraFiltri(doira, h);
+  if (!f || ball <= 0) return null;
+  return (await prisma.user.count({ where: { ...f, ball: { gt: ball } } })) + 1;
+}
 
 const ah =
   (fn: (req: Request, res: Response) => Promise<any>) =>
@@ -26,15 +50,13 @@ ballRouter.get(
     const haftaOldin = new Date(Date.now() - 7 * 86400_000);
     const ikkiHafta = new Date(Date.now() - 14 * 86400_000);
     // Hudud bo'yicha o'rin (2026-11-30, @Hisobchi: "foydalanuvchi O'zbekiston bo'yicha va viloyat, tumanidagi
-    // o'rinlarini aks ettiradigan bo'lishi kerak") — hudud tanlanmagan bo'lsa null
-    const hududda = u.ball > 0 && u.viloyat;
-    const [vOldi, tOldi] = await Promise.all([
-      hududda ? prisma.user.count({ where: { ball: { gt: u.ball }, viloyat: u.viloyat } }) : null,
-      hududda && u.tuman ? prisma.user.count({ where: { ball: { gt: u.ball }, viloyat: u.viloyat, tuman: u.tuman } }) : null,
-    ]);
-    const [yetti, orinOldi, promoKod, jami, tasdiqlangan, soNggi, kunlar] = await Promise.all([
+    // o'rinlarini aks ettiradigan bo'lishi kerak"; 2026-12-01 — Dunyo ham) — doirada bo'lmasa null
+    const h = { viloyat: u.viloyat, tuman: u.tuman };
+    const [dunyo, uzb, vil, tum] = await Promise.all(
+      (['dunyo', 'uzb', 'viloyat', 'tuman'] as const).map((d) => orinim(d, h, u.ball))
+    );
+    const [yetti, promoKod, jami, tasdiqlangan, soNggi, kunlar] = await Promise.all([
       prisma.ballTarix.aggregate({ where: { userId: men, vaqt: { gte: haftaOldin } }, _sum: { miqdor: true } }),
-      prisma.user.count({ where: { ball: { gt: u.ball } } }),
       promoKodi(men),
       prisma.promoTaklif.count({ where: { egasiId: men } }),
       prisma.promoTaklif.count({ where: { egasiId: men, holat: 'tasdiqlangan' } }),
@@ -71,12 +93,9 @@ ballRouter.get(
       pilot,
       streak: kunlar,
       oxirgi7: yetti._sum.miqdor ?? 0,
-      orin: u.ball > 0 ? orinOldi + 1 : null,
-      orinlar: {
-        uzb: u.ball > 0 ? orinOldi + 1 : null,
-        viloyat: vOldi != null ? vOldi + 1 : null,
-        tuman: tOldi != null ? tOldi + 1 : null,
-      },
+      // orin — dunyo bo'yicha (eski ilovalar shuni ko'rsatadi)
+      orin: dunyo,
+      orinlar: { dunyo, uzb, viloyat: vil, tuman: tum },
       hudud: { viloyat: u.viloyat, tuman: u.tuman },
       promoKod,
       taklif: { jami, tasdiqlangan },
@@ -122,13 +141,21 @@ ballRouter.post(
     const men = (req as any).userId as number;
     const id = Number(req.body?.questionId);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Savol noto‘g‘ri' });
+    // 2026-12-01: Silver tarifi yo'qlar video sharhning 20 soniyalik namunasini ko'radi — u "ko'rildi" hisoblanmaydi
+    // (1-bilet videolari hammaga to'liq ochiq — ular hisoblanadi)
+    const q = await prisma.question.findUnique({ where: { id }, select: { shablon: true } });
+    if (q && q.shablon !== 1 && (await tarifDarajasi(men)).daraja < IMKONIYAT_DARAJA.video) {
+      return res.json({ ok: false, sabab: 'namuna' });
+    }
     res.json(await sharhKorildi(men, id));
   })
 );
 
 /**
- * Coin reytingi doira bo'yicha: ?doira=uzb | viloyat | tuman (2026-11-30). Eng yaxshi 50 ta va mening o'rnim.
+ * Coin reytingi doira bo'yicha: ?doira=dunyo | uzb | viloyat | tuman. Sahifalab: ?dan=0&soni=50 (2026-12-01,
+ * @Hisobchi: "200 kishidan ko'pi ko'rinmayapti" — endi hamma ko'rinadi, "Yana ko'rsatish" bilan).
  * O'rin — "mendan ko'p coin yig'ganlar soni + 1" (teng coinda bir xil o'rin), Profildagi "Reyting o'rni" bilan bir xil.
+ * r — avatar rangi (0–7), foydalanuvchi id'si ochilmaydi.
  */
 ballRouter.get(
   '/reyting',
@@ -137,31 +164,40 @@ ballRouter.get(
     const u = await prisma.user.findUnique({ where: { id: men }, select: { ball: true, viloyat: true, tuman: true } });
     if (!u) return res.status(404).json({ error: 'Foydalanuvchi topilmadi' });
     const q = String(req.query.doira || '');
-    const doira = q === 'viloyat' || q === 'tuman' ? q : 'uzb';
+    // Eski ilova doira yubormasa (yoki 'uzb') — O'zbekiston
+    const doira: Doira = q === 'dunyo' || q === 'viloyat' || q === 'tuman' ? q : 'uzb';
     const hudud = { viloyat: u.viloyat, tuman: u.tuman };
-    if ((doira === 'viloyat' && !u.viloyat) || (doira === 'tuman' && (!u.viloyat || !u.tuman))) {
-      return res.json({ doira, hudud, hududYoq: true, top: [], men: { orin: null, ball: u.ball }, jami: 0 });
+    const dan = Math.max(0, Math.min(100_000, Math.floor(Number(req.query.dan) || 0)));
+    const soni = Math.max(10, Math.min(100, Math.floor(Number(req.query.soni) || 50)));
+    const filtr = doiraFiltri(doira, hudud);
+    if (!filtr) {
+      // Hudud tanlanmagan (viloyat/tuman) yoki chet eldagi foydalanuvchi O'zbekiston reytingida
+      const chetda = doira === 'uzb' && u.viloyat === CHET_EL;
+      return res.json({ doira, hudud, hududYoq: !chetda, chetda, top: [], men: { orin: null, ball: u.ball }, jami: 0, keyingi: false });
     }
-    const filtr = doira === 'uzb' ? {} : doira === 'viloyat' ? { viloyat: u.viloyat } : { viloyat: u.viloyat, tuman: u.tuman };
-    const [top, oldi, jami] = await Promise.all([
+    const [top, orin, jami] = await Promise.all([
       prisma.user.findMany({
         where: { ball: { gt: 0 }, ...filtr },
         orderBy: [{ ball: 'desc' }, { id: 'asc' }],
-        take: 50,
+        skip: dan,
+        take: soni,
         select: { id: true, firstName: true, ball: true },
       }),
-      prisma.user.count({ where: { ball: { gt: u.ball }, ...filtr } }),
+      orinim(doira, hudud, u.ball),
       prisma.user.count({ where: { ball: { gt: 0 }, ...filtr } }),
     ]);
-    let orin = 0;
+    // Sahifaning birinchisi oldingi sahifadagilar bilan teng coinli bo'lishi mumkin — uning o'rni sanab topiladi
+    let joriy = top.length ? (await prisma.user.count({ where: { ...filtr, ball: { gt: top[0].ball } } })) + 1 : 0;
     res.json({
       doira,
       hudud,
       jami,
-      men: { orin: u.ball > 0 ? oldi + 1 : null, ball: u.ball },
+      dan,
+      keyingi: dan + top.length < jami,
+      men: { orin, ball: u.ball },
       top: top.map((x, i) => {
-        if (i === 0 || x.ball !== top[i - 1].ball) orin = i + 1; // teng coinda — bir xil o'rin
-        return { orin, ism: x.firstName, ball: x.ball, men: x.id === men };
+        if (i > 0 && x.ball !== top[i - 1].ball) joriy = dan + i + 1; // teng coinda — bir xil o'rin
+        return { orin: joriy, ism: x.firstName, ball: x.ball, men: x.id === men, r: x.id % 8 };
       }),
     });
   })
@@ -230,7 +266,7 @@ ballRouter.post(
     const id = Number(req.body?.lessonId);
     const dars = Number.isInteger(id) ? await prisma.lesson.findUnique({ where: { id }, select: { id: true } }) : null;
     if (!dars) return res.status(404).json({ error: 'Dars topilmadi' });
-    // 2026-11-30: Premium bo'lmaganlar 30 soniyalik namunani ko'radi — uni oxirigacha ko'rish coin bermaydi
+    // 2026-11-30: Premium bo'lmaganlar qisqa namunani (20 s) ko'radi — uni oxirigacha ko'rish coin bermaydi
     if ((await tarifDarajasi(men)).daraja < IMKONIYAT_DARAJA.avtodrom) return res.json({ ok: false, sabab: 'namuna', ball: 0 });
     const ok = await ballQosh(men, 'video', BALL.video, `video:${id}`);
     res.json({ ok, ball: ok ? BALL.video : 0 });

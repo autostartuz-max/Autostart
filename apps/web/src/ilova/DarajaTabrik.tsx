@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DARAJALAR, DARAJA_OSHDI, darajaIndeksi } from './darajalar';
-import { Tanga } from '../screens/ilova/Profil';
+import { Tanga } from './Tanga';
 import DarajaLogo from './DarajaLogo';
 import './daraja-tabrik.css';
 

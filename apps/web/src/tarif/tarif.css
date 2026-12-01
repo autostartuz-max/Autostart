@@ -88,6 +88,8 @@
 .tf-oyna h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; line-height: 1.2; }
 .tf-oyna p { margin: 0 0 14px; color: var(--tf-xira); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .tf-oyna p b { color: var(--tf-sariq); }
+/* Bepul namuna tugadi (audio 15 s, video 20 s) — alohida qatorda, oq */
+.tf-oyna p b.tf-oyna-namuna { display: block; margin-bottom: 4px; color: var(--tf-matn); }
 .tf-oyna ul { text-align: left; margin-bottom: 14px; }
 .tf-oyna .tf-narx { justify-content: center; margin: 0 0 4px; }
 .tf-oyna .tf-jami { margin: 0 0 14px; color: var(--tf-xira); font-size: 13.5px; font-weight: 600; }

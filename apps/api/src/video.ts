@@ -1,6 +1,13 @@
 import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
 import { spawn } from 'child_process';
-import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath } from './uploads';
+import {
+  AUDIO_NAMUNA_DIR, AUDIO_NAMUNA_SONIYA, LESSON_DIR, NAMUNA_SONIYA, SAVOL_VIDEO_DIR,
+  lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, savolVideoNamunaYoli, savolVideoYoli,
+} from './uploads';
+
+export { NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA };
 
 /**
  * SIQILGAN NUSXA (720p) VA MUQOVA
@@ -67,27 +74,22 @@ export function muqovaYasa(fileName: string): Promise<boolean> {
 }
 
 /**
- * 30 SONIYALIK NAMUNA (2026-11-30, @Hisobchi: "Amaliy mashg'ulot oddiy tarifda berk bo'lishi kerak, deylik
- * 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak bo'ladi"). Premium bo'lmaganlarga to'liq video
- * emas, shu qisqa nusxa beriladi — to'liq fayl manzili ochilib qolmaydi. Siqilgan nusxa bo'lsa undan
- * kesiladi (-c copy, bir soniyada), bo'lmasa asl fayldan 720p ga siqib (bir necha o'n soniya).
+ * BEPUL NAMUNA — faylning boshidan qisqa bo'lak (2026-11-30, @Hisobchi: "Amaliy mashg'ulot oddiy tarifda berk
+ * bo'lishi kerak, deylik 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak"; 2026-12-01 — 20 s, savol
+ * videosi va audio sharh ham shunday). Tarifi yetmaganlarga to'liq fayl emas, shu qisqa nusxa beriladi — to'liq
+ * fayl manzili ochilib qolmaydi. Namuna bir marta yasalib diskda turadi; bir fayl uchun bir vaqtda bitta ffmpeg.
+ * urinishlar — kodlash variantlari (birinchisi o'tmasa keyingisi: tez nusxalash, keyin qayta siqish).
  */
-export const NAMUNA_SONIYA = 30;
-const namunaJarayon = new Map<string, Promise<boolean>>();
-export function namunaYasa(fileName: string): Promise<boolean> {
-  const chiqish = namunaFilePath(fileName);
+const COPY_MP4 = ['-c', 'copy', '-movflags', '+faststart'];
+const SIQ_MP4 = ['-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart'];
+const kesishJarayon = new Map<string, Promise<boolean>>();
+function boshiniKes(kirish: string, chiqish: string, soniya: number, urinishlar: string[][], format: string): Promise<boolean> {
   try { if (fs.statSync(chiqish).size > 0) return Promise.resolve(true); } catch { /* hali yo'q */ }
-  const bor = namunaJarayon.get(fileName);
+  const bor = kesishJarayon.get(chiqish);
   if (bor) return bor;
-  const mobil = mobilNusxaBormi(fileName);
-  const kirish = mobil ? mobilFilePath(fileName) : lessonFilePath(fileName);
   const vaqtinchalik = chiqish + '.tmp';
-  const p = new Promise<boolean>((resolve) => {
-    if (!fs.existsSync(kirish)) return resolve(false);
-    const kodlash = mobil
-      ? ['-c', 'copy']
-      : ['-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k'];
-    const f = spawn('ffmpeg', ['-y', '-i', kirish, '-t', String(NAMUNA_SONIYA), ...kodlash, '-movflags', '+faststart', '-f', 'mp4', vaqtinchalik]);
+  const bir = (kodlash: string[]) => new Promise<boolean>((resolve) => {
+    const f = spawn('ffmpeg', ['-y', '-i', kirish, '-t', String(soniya), ...kodlash, '-f', format, vaqtinchalik]);
     f.on('error', () => resolve(false));
     f.on('close', (kod) => {
       try {
@@ -96,9 +98,72 @@ export function namunaYasa(fileName: string): Promise<boolean> {
       try { fs.unlinkSync(vaqtinchalik); } catch { /* yo'q */ }
       resolve(false);
     });
-  }).finally(() => namunaJarayon.delete(fileName));
-  namunaJarayon.set(fileName, p);
+  });
+  const p = (async () => {
+    if (!fs.existsSync(kirish)) return false;
+    for (const k of urinishlar) if (await bir(k)) return true;
+    return false;
+  })().finally(() => kesishJarayon.delete(chiqish));
+  kesishJarayon.set(chiqish, p);
   return p;
+}
+
+/** Amaliy mashg'ulot namunasi: siqilgan nusxa bo'lsa undan (-c copy, bir soniyada), bo'lmasa asl fayldan 720p ga siqib */
+export function namunaYasa(fileName: string): Promise<boolean> {
+  const mobil = mobilNusxaBormi(fileName);
+  const kirish = mobil ? mobilFilePath(fileName) : lessonFilePath(fileName);
+  return boshiniKes(kirish, namunaFilePath(fileName), NAMUNA_SONIYA, mobil ? [COPY_MP4] : [SIQ_MP4], 'mp4');
+}
+
+/** Savol videosi (video sharh) namunasi — Silver tarifi yo'qlarga (2026-12-01) */
+export function savolVideoNamuna(fileName: string): Promise<boolean> {
+  return boshiniKes(savolVideoYoli(fileName), savolVideoNamunaYoli(fileName), NAMUNA_SONIYA, [COPY_MP4, SIQ_MP4], 'mp4');
+}
+
+/**
+ * Audio sharh namunasi (2026-12-01): ovoz bazada saqlanadi — vaqtinchalik faylga yozilib, boshidagi 15 soniyasi
+ * MP3 ga kesiladi. Nomida ovozning xeshi bor: admin ovozni almashtirsa namuna ham yangidan yasaladi (eskisi o'chadi).
+ * Namunani yasab bo'lmasa (ffmpeg yo'q) — null, server avvalgidek 403 qaytaradi.
+ */
+const audioJarayon = new Map<string, Promise<string | null>>();
+export function audioNamuna(savolId: number, data: Uint8Array): Promise<string | null> {
+  const xesh = crypto.createHash('md5').update(data).digest('hex').slice(0, 12);
+  const nom = `${savolId}-${xesh}-${AUDIO_NAMUNA_SONIYA}`;
+  const chiqish = path.join(AUDIO_NAMUNA_DIR, nom + '.mp3');
+  try { if (fs.statSync(chiqish).size > 0) return Promise.resolve(chiqish); } catch { /* hali yo'q */ }
+  const bor = audioJarayon.get(chiqish);
+  if (bor) return bor;
+  const p = (async () => {
+    fs.mkdirSync(AUDIO_NAMUNA_DIR, { recursive: true });
+    const kirish = path.join(AUDIO_NAMUNA_DIR, nom + '.asl');
+    fs.writeFileSync(kirish, data);
+    try {
+      if (!(await boshiniKes(kirish, chiqish, AUDIO_NAMUNA_SONIYA, [['-vn', '-c:a', 'libmp3lame', '-b:a', '64k']], 'mp3'))) return null;
+    } finally {
+      try { fs.unlinkSync(kirish); } catch { /* yo'q */ }
+    }
+    // Shu savolning eski namunalari (ovoz almashgan) — o'chiriladi
+    for (const f of fs.readdirSync(AUDIO_NAMUNA_DIR)) {
+      if (f.startsWith(savolId + '-') && f !== nom + '.mp3') { try { fs.unlinkSync(path.join(AUDIO_NAMUNA_DIR, f)); } catch { /* yo'q */ } }
+    }
+    return chiqish;
+  })().catch(() => null).finally(() => audioJarayon.delete(chiqish));
+  audioJarayon.set(chiqish, p);
+  return p;
+}
+
+/** Server ishga tushganda: eski uzunlikdagi namunalar (30 soniyalik ….namuna.mp4 va h.k.) o'chiriladi — keshi, kerak bo'lsa yangisi yasaladi */
+export function eskiNamunalarniTozala() {
+  const joriy = `.namuna${NAMUNA_SONIYA}.mp4`;
+  for (const papka of [LESSON_DIR, SAVOL_VIDEO_DIR]) {
+    let fayllar: string[] = [];
+    try { fayllar = fs.readdirSync(papka); } catch { continue; }
+    for (const f of fayllar) {
+      if (/\.namuna\d*\.mp4(\.tmp)?$/.test(f) && !f.endsWith(joriy)) {
+        try { fs.unlinkSync(path.join(papka, f)); } catch { /* yo'q */ }
+      }
+    }
+  }
 }
 
 /** Siqilgan nusxa tayyormi */

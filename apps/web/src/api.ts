@@ -288,26 +288,34 @@ export interface BallMen {
   pilot?: { togri: number; jami: number } | null;
   streak: number;
   oxirgi7: number;
+  /** Dunyo bo'yicha o'rin (coin yo'q bo'lsa null) */
   orin: number | null;
-  /** Coin reytingidagi o'rin: O'zbekiston, viloyat, tuman (hudud tanlanmagan bo'lsa — null; eski server — yo'q) */
-  orinlar?: { uzb: number | null; viloyat: number | null; tuman: number | null };
+  /** Coin reytingidagi o'rin: Dunyo, O'zbekiston, viloyat, tuman (doirada bo'lmasa — null; eski server — dunyo yo'q) */
+  orinlar?: { dunyo?: number | null; uzb: number | null; viloyat: number | null; tuman: number | null };
   hudud?: { viloyat: string | null; tuman: string | null };
   promoKod: string | null;
   taklif: { jami: number; tasdiqlangan: number };
-  qiymatlar: Record<'javob' | 'faollik' | 'seriya' | 'shablon' | 'imtihon' | 'sharh' | 'nazariy' | 'video' | 'oktagonJang' | 'oktagonGalaba' | 'taklif', number>;
+  /** maktab — taklif qilingan do'st maktabga yozilganda (2026-12-01; eski serverda yo'q) */
+  qiymatlar: Record<'javob' | 'faollik' | 'seriya' | 'shablon' | 'imtihon' | 'sharh' | 'nazariy' | 'video' | 'oktagonJang' | 'oktagonGalaba' | 'taklif', number> & { maktab?: number };
   tarix: { kun: string; sabab: string; miqdor: number; soni: number }[];
 }
 
 /* ---------- Reyting (coin) doira bo'yicha, taklif raqamlari, to'lovlarim (2026-11-30) ---------- */
-export type ReytingDoira = 'uzb' | 'viloyat' | 'tuman';
+export type ReytingDoira = 'dunyo' | 'uzb' | 'viloyat' | 'tuman';
 export interface ReytingJavob {
   doira: ReytingDoira;
   hudud: { viloyat: string | null; tuman: string | null };
   /** Hudud tanlanmagan — viloyat/tuman reytingi yo'q */
   hududYoq?: boolean;
+  /** Chet eldagi foydalanuvchi O'zbekiston reytingida emas */
+  chetda?: boolean;
   jami: number;
+  /** Sahifa boshi va yana borligi (2026-12-01) */
+  dan?: number;
+  keyingi?: boolean;
   men: { orin: number | null; ball: number };
-  top: { orin: number; ism: string; ball: number; men: boolean }[];
+  /** r — avatar rangi (0–7) */
+  top: { orin: number; ism: string; ball: number; men: boolean; r?: number }[];
 }
 export interface TaklifRaqam { id: number; phone: string; holat: 'kutilmoqda' | 'otdi' | 'boshqa' }
 export interface TolovlarJavob {
@@ -394,8 +402,8 @@ export const api = {
     darajaniKuzat(r?.daraja?.nom); // yangi darajaga chiqqan bo'lsa — ilova tabrik ko'rsatadi
     return r;
   },
-  /** Coin reytingi doira bo'yicha: eng yaxshi 50 ta va mening o'rnim */
-  ballReyting: (doira: ReytingDoira): Promise<ReytingJavob> => req('/ball/reyting?doira=' + doira, {}, false),
+  /** Coin reytingi doira bo'yicha, sahifa-sahifa (dan — nechanchidan, 50 tadan) va mening o'rnim */
+  ballReyting: (doira: ReytingDoira, dan = 0): Promise<ReytingJavob> => req(`/ball/reyting?doira=${doira}&dan=${dan}`, {}, false),
   /** Do'stni telefon raqami bilan taklif qilish */
   taklifRaqamlar: (): Promise<{ max: number; raqamlar: TaklifRaqam[] }> => req('/ball/taklif-raqamlar', {}, false),
   taklifRaqamQosh: (phone: string): Promise<TaklifRaqam> =>
@@ -475,6 +483,9 @@ export const api = {
   mistakes: () => req('/mistakes'),
   rating: (limit = 100): Promise<{ list: RatingRow[]; meId: number }> =>
     req('/rating?limit=' + limit),
+  /** To'liq reyting sahifasi: doira bo'yicha, sahifa-sahifa (2026-12-01 — avval faqat 200 ta) */
+  ratingSahifa: (doira: ReytingDoira, dan = 0): Promise<RatingSahifa> =>
+    req(`/rating?doira=${doira}&dan=${dan}&soni=50`),
   solved: () => req('/solved'),
   /**
    * Har savol bo'yicha OXIRGI javobim — yengil ro'yxat (savolning o'zisiz).
@@ -986,6 +997,15 @@ export interface RatingRow {
   correct: number;
   accuracy: number;
   rank: number;
+}
+export interface RatingSahifa {
+  list: RatingRow[];
+  meId: number;
+  /** Eski serverda yo'q */
+  jami?: number;
+  keyingi?: boolean;
+  men?: RatingRow | null;
+  hududYoq?: boolean;
 }
 
 export interface AdminUserRow {

@@ -4,14 +4,16 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../prisma';
 import { raqamliSavolIdlari } from '../raqamli';
-import { BALL, ballQosh, faollik, shablonTekshir, taklifCoin } from '../ball';
+import { BALL, CHET_EL, ballQosh, faollik, shablonTekshir, taklifCoin } from '../ball';
 import { kalitDarajasi, IMKONIYAT_DARAJA, tarifDarajasi, mediaKalit, kutilayotganObunalarniYoq } from '../tarif';
 import { BOT_TOKEN, DEV_AUTH } from '../env';
 import { verifyTelegramInitData, signUserToken, requireUser, optionalUserId } from '../auth';
 import { shifrla } from '../passwordVault';
 import { telegramgaYubor, esc } from '../notify';
-import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, TOIFALAR, savolVideoYoli } from '../uploads';
-import { mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA } from '../video';
+import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, TOIFALAR, savolVideoYoli, savolVideoNamunaYoli } from '../uploads';
+import {
+  mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA, audioNamuna, savolVideoNamuna, eskiNamunalarniTozala,
+} from '../video';
 import { xatoUlushlari, xatoStatistikasi, qiyinSavolIdlari } from '../qiyinlik';
 import { keshla } from '../kesh';
 import { BELGI_TANLOV, belgiJson, belgiTartibi } from '../belgilar';
@@ -277,9 +279,15 @@ userRouter.get(
       prisma.question.findUnique({ where: { id }, select: { shablon: true } }),
     ]);
     if (!a) return res.status(404).json({ error: 'Ovoz yoʻq' });
-    // Audio sharh — Standart tarifdan (1-bilet namunasi hammaga ochiq)
-    if (q?.shablon !== 1 && kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.audio)
-      return res.status(403).json({ error: 'Audio sharh Standart tarifida', tarif: 'standart' });
+    // Audio sharh — Standart tarifdan (1-bilet namunasi hammaga ochiq). 2026-12-01 (@Hisobchi: "10–15 sekund izoh
+    // berib turib keyin [tarif oynasini] qo'ysak"): tarifsizlarga boshidagi 15 soniyasi, keyin ilova tarif taklif qiladi
+    if (q?.shablon !== 1 && kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.audio) {
+      const namuna = await audioNamuna(id, a.data);
+      if (!namuna) return res.status(403).json({ error: 'Audio sharh Standart tarifida', tarif: 'standart' });
+      return res.sendFile(namuna, {
+        headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=3600', 'X-Namuna': String(AUDIO_NAMUNA_SONIYA) },
+      }, (err) => { if (err && !res.headersSent) res.status(404).json({ error: 'Ovozni o‘qib bo‘lmadi' }); });
+    }
     res.setHeader('Content-Type', a.mime || 'audio/mpeg');
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.send(Buffer.from(a.data));
@@ -292,9 +300,15 @@ userRouter.get(
   ah(async (req, res) => {
     const q = await prisma.question.findUnique({ where: { id: Number(req.params.id) }, select: { videoFile: true, shablon: true } });
     if (!q?.videoFile) return res.status(404).json({ error: 'Video yoʻq' });
-    // Video dars — Silver tarifdan (1-bilet namunasi hammaga ochiq)
-    if (q.shablon !== 1 && kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.video)
-      return res.status(403).json({ error: 'Video darslar Silver tarifida', tarif: 'silver' });
+    // Video dars — Silver tarifdan (1-bilet namunasi hammaga ochiq). 2026-12-01: tarifi yetmaganlarga 20 soniyalik
+    // namuna (amaliy mashg'ulotlardagidek), keyin ilova tarif taklif qiladi
+    if (q.shablon !== 1 && kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.video) {
+      if (!(await savolVideoNamuna(q.videoFile))) return res.status(403).json({ error: 'Video darslar Silver tarifida', tarif: 'silver' });
+      return res.sendFile(savolVideoNamunaYoli(q.videoFile), {
+        acceptRanges: true,
+        headers: { 'Content-Type': 'video/mp4', 'Cache-Control': 'private, max-age=3600', 'X-Namuna': String(NAMUNA_SONIYA) },
+      }, (err) => { if (err && !res.headersSent) res.status(404).json({ error: 'Videoni o‘qib bo‘lmadi' }); });
+    }
     const fayl = savolVideoYoli(q.videoFile);
     if (!fs.existsSync(fayl)) return res.status(404).json({ error: 'Video fayli topilmadi' });
     res.sendFile(fayl, { acceptRanges: true, headers: { 'Cache-Control': 'private, max-age=604800' } }, (err) => {
@@ -1048,7 +1062,8 @@ userRouter.get(
  * xotiraga yuklanib sanalardi (5–6 soniya, ~1 GB xotira) — endi baza o'zi hisoblaydi va
  * natija 1 daqiqa keshlanadi (bosh sahifa har ochilganda qayta hisoblanmaydi).
  */
-const reytingKesh = keshla(60_000, () => reytingniHisobla(200));
+// 2026-12-01 (@Hisobchi: "200 kishidan ko'pi ko'rinmayapti"): hamma hisoblanadi, sahifa-sahifa beriladi
+const reytingKesh = keshla(60_000, () => reytingniHisobla());
 
 /** Server ishga tushganda og'ir keshlarni oldindan to'ldirish — birinchi foydalanuvchi kutmasin */
 export function keshlarniIsit() {
@@ -1056,17 +1071,14 @@ export function keshlarniIsit() {
   xatoUlushlari.isit();
   nashrSavollari.isit();
   xatoStatistikasi.isit(); // admin "Tahlil" sahifasi
+  eskiNamunalarniTozala(); // namuna uzunligi o'zgargan bo'lsa (30 → 20 s) — eskilari yangidan yasaladi
   // Dars muqovalari (yo'qlari) — birin-ketin, birinchi ochgan kutmasin
   void (async () => {
     const darslar = await prisma.lesson.findMany({ select: { fileName: true } });
     for (const d of darslar) await muqovaYasa(d.fileName);
   })().catch((e) => console.error('[muqova]', e?.message || e));
 }
-async function getRating(limit = 100) {
-  return (await reytingKesh()).slice(0, limit);
-}
-
-async function reytingniHisobla(limit: number) {
+async function reytingniHisobla() {
   const rows = await prisma.$queryRaw<{ userId: number; total: number; correct: number }[]>`
     SELECT t."userId", count(*)::int AS total, count(*) FILTER (WHERE t."isCorrect")::int AS correct
     FROM (
@@ -1080,7 +1092,7 @@ async function reytingniHisobla(limit: number) {
 
   const users = await prisma.user.findMany({
     where: { id: { in: [...jam.keys()] } },
-    select: { id: true, firstName: true, tgId: true },
+    select: { id: true, firstName: true, tgId: true, viloyat: true, tuman: true },
   });
 
   return users
@@ -1093,6 +1105,8 @@ async function reytingniHisobla(limit: number) {
         solved: g.total,
         correct: g.correct,
         accuracy: g.total ? Math.round((g.correct / g.total) * 100) : 0,
+        viloyat: u.viloyat,
+        tuman: u.tuman,
       };
     })
     // Tartib: 1) to'g'ri yechilgan savollar soni; 2) teng bo'lsa — ko'proq
@@ -1105,18 +1119,46 @@ async function reytingniHisobla(limit: number) {
         b.solved - a.solved ||
         b.accuracy - a.accuracy ||
         a.firstName.localeCompare(b.firstName)
-    )
-    .slice(0, limit)
-    .map((x, i) => ({ ...x, rank: i + 1 }));
+    );
 }
 
+/**
+ * Aniqlik reytingi (sayt "To'liq reyting" va bosh sahifa). ?limit= — birinchi N ta (eski so'rov, 200 gacha);
+ * ?dan=&soni= — sahifa (100 tagacha); ?doira=dunyo|uzb|viloyat|tuman — hudud (coin reytingidagidek, CHET_EL).
+ * men — mening qatorim (sahifada bo'lmasa ham), jami — doiradagilar soni.
+ */
 userRouter.get(
   '/rating',
   requireUser,
   ah(async (req, res) => {
-    const limit = Math.min(Number(req.query.limit) || 100, 200);
-    const list = await getRating(limit);
-    res.json({ list, meId: (req as any).userId as number });
+    const meId = (req as any).userId as number;
+    const hammasi = await reytingKesh();
+    const d = String(req.query.doira || 'dunyo');
+    let list = hammasi;
+    let hududYoq = false;
+    if (d === 'uzb' || d === 'viloyat' || d === 'tuman') {
+      const meni = await prisma.user.findUnique({ where: { id: meId }, select: { viloyat: true, tuman: true } });
+      const vil = meni?.viloyat || null;
+      const tum = meni?.tuman || null;
+      if (d === 'uzb') list = hammasi.filter((x) => x.viloyat !== CHET_EL);
+      else if (!vil || (d === 'tuman' && !tum)) { list = []; hududYoq = true; }
+      else list = hammasi.filter((x) => x.viloyat === vil && (d === 'viloyat' || x.tuman === tum));
+    }
+    const qator = (x: (typeof hammasi)[number], i: number) => ({
+      userId: x.userId, firstName: x.firstName, solved: x.solved, correct: x.correct, accuracy: x.accuracy, rank: i + 1,
+    });
+    const meniIndeks = list.findIndex((x) => x.userId === meId);
+    const sahifali = req.query.dan !== undefined || req.query.soni !== undefined;
+    const dan = sahifali ? Math.max(0, Math.floor(Number(req.query.dan) || 0)) : 0;
+    const soni = sahifali ? Math.max(10, Math.min(100, Math.floor(Number(req.query.soni) || 50))) : Math.min(Number(req.query.limit) || 100, 200);
+    res.json({
+      list: list.slice(dan, dan + soni).map((x, i) => qator(x, dan + i)),
+      meId,
+      jami: list.length,
+      keyingi: dan + soni < list.length,
+      men: meniIndeks >= 0 ? qator(list[meniIndeks], meniIndeks) : null,
+      hududYoq,
+    });
   })
 );
 
@@ -1386,8 +1428,8 @@ userRouter.get(
     const l = await prisma.lesson.findUnique({ where: { id: Number(req.params.id) } });
     if (!l || l.status !== 'published') return res.status(404).json({ error: 'Video yo‘q' });
     // Avtodrom amaliy mashg'ulotlari — Premium tarifda. 2026-11-30 (@Hisobchi): Premium bo'lmaganlarga har
-    // darsning 30 soniyalik namunasi beriladi, keyin ilova tarif taklif qiladi (avval: toifaning birinchi
-    // darsi to'liq bepul, qolgani 403). Namunani yasab bo'lmasa (ffmpeg yo'q) — avvalgidek 403.
+    // darsning qisqa namunasi beriladi (2026-12-01 dan 20 s, avval 30 s), keyin ilova tarif taklif qiladi (avval:
+    // toifaning birinchi darsi to'liq bepul, qolgani 403). Namunani yasab bo'lmasa (ffmpeg yo'q) — avvalgidek 403.
     if (kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.avtodrom) {
       if (!(await namunaYasa(l.fileName))) return res.status(403).json({ error: 'Amaliy mashg‘ulotlar Premium tarifida', tarif: 'premium' });
       return res.sendFile(

@@ -6,12 +6,13 @@ import './profil-qoshimcha.css';
 /**
  * Do'stni telefon raqami bilan taklif qilish (Profil → "Do'stlarni taklif qiling", 2026-11-30).
  * @Hisobchi: "telefon nomerga bog'lab qo'yish kerak — o'sha raqam Autostartda qatnashsa, taklif qilganga 100 coin".
- * Do'st shu raqam bilan ro'yxatdan o'tsa (promokodsiz ham) — taklif qiluvchiga coin.
+ * Do'st shu raqam bilan ro'yxatdan o'tsa (promokodsiz ham) — taklif qiluvchiga coin (2026-12-01 dan +20),
+ * maktabga yozilsa (admin tasdiqlaydi) — yana +100.
  */
 const korinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 const HOLAT: Record<TaklifRaqam['holat'], string> = { kutilmoqda: 'Kutilmoqda', otdi: 'Ro‘yxatdan o‘tdi', boshqa: 'Avval ro‘yxatdan o‘tgan' };
 
-export default function TaklifRaqamlari({ coin }: { coin?: number }) {
+export default function TaklifRaqamlari({ coin, maktab }: { coin?: number; maktab?: number }) {
   const [royxat, setRoyxat] = useState<TaklifRaqam[] | null>(null);
   const [raqam, setRaqam] = useState('');
   const [xabar, setXabar] = useState<{ m: string; xato?: boolean } | null>(null);
@@ -29,7 +30,10 @@ export default function TaklifRaqamlari({ coin }: { coin?: number }) {
       const r = await api.taklifRaqamQosh(raqam);
       setRoyxat((x) => [r, ...(x || []).filter((y) => y.id !== r.id)]);
       setRaqam('');
-      setXabar({ m: `Qo‘shildi. Do‘stingiz shu raqam bilan ro‘yxatdan o‘tsa${coin ? ` — +${coin} coin` : ''}.` });
+      setXabar({
+        m: `Qo‘shildi. Do‘stingiz shu raqam bilan ro‘yxatdan o‘tsa${coin ? ` — +${coin} coin` : ''}`
+          + (maktab ? `, maktabga yozilsa — yana +${maktab} coin.` : '.'),
+      });
     } catch (e: any) {
       setXabar({ m: e?.message || 'Qo‘shib bo‘lmadi', xato: true });
     } finally {

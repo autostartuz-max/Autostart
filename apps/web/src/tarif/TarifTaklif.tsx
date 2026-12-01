@@ -14,9 +14,15 @@ import './tarif.css';
 export default function TarifTaklif() {
   const nav = useNavigate();
   const [imk, setImk] = useState<Imkoniyat | null>(null);
+  // Bepul namuna tugagani uchun ochilgan bo'lsa — necha soniyalik edi
+  const [namuna, setNamuna] = useState(0);
 
   useEffect(() => {
-    const och = (e: Event) => setImk(((e as CustomEvent).detail?.imkoniyat as Imkoniyat) || null);
+    const och = (e: Event) => {
+      const d = (e as CustomEvent).detail || {};
+      setNamuna(Number(d.namuna) || 0);
+      setImk((d.imkoniyat as Imkoniyat) || null);
+    };
     window.addEventListener(TARIF_TAKLIF, och);
     return () => window.removeEventListener(TARIF_TAKLIF, och);
   }, []);
@@ -45,7 +51,14 @@ export default function TarifTaklif() {
         <button type="button" className="tf-oyna-x" onClick={yop} aria-label="Yopish"><X aria-hidden="true" /></button>
         <TarifLogo kod={kod} size={76} />
         <h2>{IMKONIYAT_NOMI[imk]}</h2>
-        <p>Bu imkoniyat <b>{t.nom}</b> tarifidan boshlab ochiladi. Har bo‘limdan bittasi namuna sifatida bepul.</p>
+        {namuna > 0 ? (
+          <p>
+            <b className="tf-oyna-namuna">{namuna} soniyalik bepul namuna tugadi.</b>{' '}
+            Davomini {imk === 'audio' ? 'tinglash' : 'ko‘rish'} uchun <b>{t.nom}</b> tarifini oling.
+          </p>
+        ) : (
+          <p>Bu imkoniyat <b>{t.nom}</b> tarifidan boshlab ochiladi. Har bo‘limdan bittasi namuna sifatida bepul.</p>
+        )}
         <ul>
           {t.imkoniyatlar.map((m) => (
             <li key={m}><Check aria-hidden="true" /><span>{m}</span></li>

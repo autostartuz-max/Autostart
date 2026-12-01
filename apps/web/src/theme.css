@@ -742,6 +742,9 @@ html.cap .orqaga-tugma:focus-visible { outline: 2px solid #2f9e44; outline-offse
 /* Video tushuncha pleyeri */
 .tvp { position: relative; border-radius: 16px; overflow: hidden; background: #000; margin-bottom: 16px; }
 .tvp-v { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; display: block; }
+/* Tarifi yetmaganga bepul namuna (20 s) belgisi — chap yuqorida (2026-12-01) */
+.tvp-namuna { position: absolute; left: 10px; top: 10px; z-index: 1; padding: 4px 10px; border-radius: 999px;
+  background: rgba(10, 156, 75, .92); color: #fff; font-size: 12px; font-weight: 800; pointer-events: none; }
 .tvp-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px;
   border-radius: 50%; border: none; background: #4ccf1e; color: #fff; box-shadow: 0 4px 0 #2e9410;
   display: flex; align-items: center; justify-content: center; padding-left: 4px; cursor: pointer; }

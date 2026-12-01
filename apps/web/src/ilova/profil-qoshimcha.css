@@ -1,24 +1,53 @@
 /* ===== Profil qo'shimchalari (2026-11-30): Reyting oynasi, To'lovlarim, do'stni raqam bilan taklif =====
    pq-* — pastki oyna (PastkiOyna, .ie-sheet: to'q #192430) ichida; ilv-pr-tr-* — Profil kartasi ichida. */
 
-/* ---------- Reyting: uchta doira (o'rin + nom) ---------- */
-.pq-orinlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-.pq-orin { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 6px; box-sizing: border-box;
+/* ---------- Reyting: to'rt doira — Dunyo, O'zbekiston, Viloyatim, Tumanim (o'rin + nom; 2026-12-01) ---------- */
+.pq-orinlar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.pq-orin { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 9px 4px; box-sizing: border-box;
   border: 1.5px solid #2d3c4e; border-radius: 14px; background: #1d2a3d; color: #ffffff; font: inherit; cursor: pointer; }
-.pq-orin b { font-size: 20px; font-weight: 800; line-height: 1.1; }
-.pq-orin span { max-width: 100%; overflow: hidden; color: #94a4be; font-size: 12px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.pq-orin b { max-width: 100%; overflow: hidden; font-size: 17px; font-weight: 800; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
+.pq-orin span { max-width: 100%; overflow: hidden; color: #94a4be; font-size: 11.5px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
 .pq-orin.on { border-color: #ffee00; background: rgba(255, 238, 0, .08); }
 .pq-orin.on b { color: #ffee00; }
 
+/* Manzil kiritilmagan: "reytingda aniq o'rningizni ko'rish uchun manzilingizni kiriting" */
+.pq-maslahat { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(35, 174, 241, .12); border: 1px solid rgba(35, 174, 241, .35); }
+.pq-maslahat > svg { flex: none; width: 20px; height: 20px; color: #6cc8f5; }
+.pq-maslahat p { flex: 1; min-width: 0; margin: 0; color: #d7ecfa; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.pq-maslahat button { flex: none; min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: #23aef1; color: #ffffff;
+  font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+/* Ro'yxat sarlavhasi: doira nomi va qatnashchilar soni */
+.pq-doira-nom { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 6px; }
+.pq-doira-nom span { min-width: 0; overflow: hidden; color: #ffffff; font-size: 14px; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.pq-doira-nom small { flex: none; color: #94a4be; font-size: 12.5px; font-weight: 700; }
+
 .pq-royxat { margin: 0; padding: 0; list-style: none; }
-.pq-royxat > li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; }
+.pq-royxat > li { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 10px; border-radius: 14px; }
 .pq-royxat > li + li { margin-top: 2px; }
-.pq-royxat > li.men { background: rgba(255, 238, 0, .1); }
-.pq-royxat > li.pq-alohida { margin-top: 10px; border-top: 1px dashed #2d3c4e; border-radius: 0 0 12px 12px; }
-.pq-n { flex: none; width: 28px; color: #94a4be; font-size: 14px; font-weight: 800; text-align: center; }
-.pq-n.top { color: #ffb020; }
+.pq-royxat > li.men { background: rgba(255, 238, 0, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 238, 0, .45); }
+/* Men hali yuklanmagan qismda — ro'yxat ko'rinib turganda pastda yopishib turadi (Duolingo kabi) */
+.pq-royxat > li.pq-alohida { position: sticky; bottom: 0; z-index: 1; margin-top: 8px; background: #2b3320; }
+.pq-n { flex: none; min-width: 28px; color: #94a4be; font-size: 14px; font-weight: 800; text-align: center; }
+/* 1–3-o'rin — medal: oltin, kumush, bronza */
+.pq-n.medal { width: 28px; height: 28px; min-width: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  color: #3a2a00; font-size: 13px; }
+.pq-n.m1 { background: radial-gradient(circle at 35% 30%, #fff1a6, #ffc31f 60%, #d99a00); box-shadow: 0 2px 0 #b07c00; }
+.pq-n.m2 { background: radial-gradient(circle at 35% 30%, #ffffff, #c9d3dd 60%, #93a1b0); box-shadow: 0 2px 0 #73808e; color: #26313d; }
+.pq-n.m3 { background: radial-gradient(circle at 35% 30%, #ffd9b8, #e0915a 60%, #b4632b); box-shadow: 0 2px 0 #8e4a1c; color: #3b1d06; }
+/* Avatar: ismning bosh harfi, rang — foydalanuvchiga qarab (server r = 0–7) */
+.pq-av { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: #1971c2; color: #ffffff; font-size: 16px; font-weight: 800; line-height: 1; }
+.pq-av.r0 { background: #e8590c; } .pq-av.r1 { background: #2b8a3e; } .pq-av.r2 { background: #1971c2; } .pq-av.r3 { background: #6741d9; }
+.pq-av.r4 { background: #c2255c; } .pq-av.r5 { background: #0c8599; } .pq-av.r6 { background: #c92a2a; } .pq-av.r7 { background: #f08c00; }
+.pq-av.pq-av-men { background: #ffee00; color: #1f1e1d; }
 .pq-ism { flex: 1; min-width: 0; overflow: hidden; color: #ffffff; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-.pq-ball { flex: none; color: #ffee00; font-size: 15px; font-weight: 800; }
+.pq-ball { flex: none; display: inline-flex; align-items: center; gap: 5px; color: #ffee00; font-size: 15px; font-weight: 800; }
+.pq-tanga { width: 18px; height: 18px; }
+.pq-yana { display: block; width: 100%; min-height: 46px; margin-top: 10px; border: 1.5px solid #2d3c4e; border-radius: 14px; background: #1d2a3d;
+  color: #ffffff; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.pq-yana:disabled { opacity: .6; cursor: default; }
 .pq-izoh { margin: 12px 0 0; color: #94a4be; font-size: 13px; font-weight: 600; text-align: center; }
 
 /* Bo'sh holat / yuklanmoqda / hududni tanlash taklifi */
@@ -29,6 +58,43 @@
 .pq-tugma { min-height: 46px; padding: 0 20px; border: 0; border-radius: 14px; background: #ffee00; color: #1f1e1d;
   font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .pq-tugma:active { transform: translateY(1px); }
+
+/* ---------- "Coinlar nima evaziga" (2026-12-01) ---------- */
+.pq-coin-balans { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; padding: 14px 16px; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 210, 63, .18), rgba(255, 210, 63, .05)); border: 1px solid rgba(255, 210, 63, .3); }
+.pq-coin-katta { flex: none; width: 48px; height: 48px; }
+.pq-coin-balans div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pq-coin-balans b { color: #ffee00; font-size: 24px; font-weight: 800; line-height: 1.1; }
+.pq-coin-balans span { color: #94a4be; font-size: 13px; font-weight: 700; }
+.pq-bolim { margin: 18px 2px 8px; color: #ffffff; font-size: 16px; font-weight: 800; }
+.pq-matn { margin: 0 2px 10px; color: #b8c4d6; font-size: 14px; font-weight: 600; line-height: 1.45; }
+/* Darajalar zinapoyasi: o'tilganlari xira, joriysi sariq hoshiyada */
+.pq-zina { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pq-zina > li { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: #1d2a3d;
+  border: 1.5px solid #2d3c4e; }
+.pq-zina > li.otilgan { opacity: .55; }
+.pq-zina > li.joriy { border-color: #ffee00; background: rgba(255, 238, 0, .08); }
+.pq-zina-ik { flex: none; width: 28px; font-size: 22px; line-height: 1; text-align: center; }
+.pq-zina-nom { flex: 1; min-width: 0; color: #ffffff; font-size: 15px; font-weight: 700; }
+.pq-zina > li b { flex: none; color: #94a4be; font-size: 13px; font-weight: 800; }
+.pq-zina > li.joriy b { color: #ffee00; }
+/* Coin nima uchun beriladi */
+.pq-sabablar { margin: 0; padding: 0; list-style: none; }
+.pq-sabablar > li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.pq-sabablar > li:first-child { border-top: 0; }
+.pq-sabablar > li > span { flex: 1; min-width: 0; color: #dfe6f0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.pq-sabablar > li em { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #ffee00; color: #1f1e1d; font-size: 11px;
+  font-style: normal; font-weight: 800; white-space: nowrap; }
+.pq-sabablar > li.tez-orada > span, .pq-sabablar > li.tez-orada > b { opacity: .55; }
+.pq-sabablar > li > b { flex: none; display: inline-flex; align-items: center; gap: 4px; color: #ffee00; font-size: 15px; font-weight: 800; }
+/* Oxirgi coinlar: kun sarlavhasi va qatorlar */
+.pq-tarix section + section { margin-top: 10px; }
+.pq-tarix h4 { margin: 0 2px 4px; color: #94a4be; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.pq-tarix ul { margin: 0; padding: 4px 12px; list-style: none; border-radius: 14px; background: #1d2a3d; }
+.pq-tarix li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; }
+.pq-tarix li + li { border-top: 1px solid rgba(255, 255, 255, .06); }
+.pq-tarix li span { min-width: 0; color: #dfe6f0; font-size: 14px; font-weight: 600; }
+.pq-tarix li b { flex: none; color: #4ade80; font-size: 14px; font-weight: 800; }
 
 /* ---------- To'lovlarim ---------- */
 .pq-ustoz { margin-bottom: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(34, 197, 94, .12); border: 1px solid rgba(34, 197, 94, .35);
@@ -71,6 +137,17 @@
 .ilv .ilv-pr-tr-ochir { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; margin: 0;
   padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ilv-matn2); cursor: pointer; }
 .ilv .ilv-pr-tr-ochir svg { width: 16px; height: 16px; }
+
+/* Profil: promokod qanday ishlaydi — ikki qadam (ro'yxatdan o'tsa / maktabga yozilsa) va coin (2026-12-01) */
+.ilv .ilv-pr-qadamlar { counter-reset: qadam; display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ilv .ilv-pr-qadamlar > li { counter-increment: qadam; display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  border-radius: var(--ilv-chip-radius); background: var(--ilv-toq); }
+.ilv .ilv-pr-qadamlar > li::before { content: counter(qadam); flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center;
+  justify-content: center; border-radius: 50%; background: var(--ilv-sariq); color: var(--ilv-toq); font-size: 12px; font-weight: 800; }
+.ilv .ilv-pr-qadamlar > li > span { flex: 1; min-width: 0; color: var(--ilv-oq); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.ilv .ilv-pr-qadamlar > li > b { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--ilv-sariq); font-size: 15px;
+  font-weight: 800; white-space: nowrap; }
+.ilv .ilv-pr-qadam-ik { width: 16px; height: 16px; flex: none; }
 
 /* Profil: "Reyting o'rni" bosiladigan plitka va hudud o'rinlari qatori */
 .ilv button.ilv-pr-stat { width: 100%; margin: 0; border: 0; font: inherit; text-align: left; cursor: pointer; }

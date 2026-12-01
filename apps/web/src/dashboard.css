@@ -281,6 +281,9 @@
   justify-content: center; background: rgba(148, 163, 184, .14); color: var(--db-muted); }
 .ud-ava.owner { background: rgba(255, 214, 0, .18); color: var(--db-yellow); }
 .ud-ava.admin { background: rgba(59, 130, 246, .18); color: #7fb0ff; }
+/* "Mening sahifam": odam shaklidagi avatar (2026-12-01, @Hisobchi — avval rol belgisi, talabada qalpoqcha edi) */
+.ud-ava.odam { border-radius: 50%; overflow: hidden; background: none; box-shadow: 0 4px 12px rgba(19, 163, 90, .28); }
+.ud-ava.odam svg { width: 100%; height: 100%; display: block; }
 .ud-id-t { min-width: 0; }
 .ud-nom { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ud-nom h1 { font-size: 27px; font-weight: 800; color: var(--db-text); margin: 0; overflow-wrap: anywhere; }
@@ -372,6 +375,9 @@
   justify-content: center; background: rgba(245, 158, 11, .16); color: #fbbf24; }
 .rt-row { cursor: default; }
 .rt-row.me { border-color: var(--db-blue); background: rgba(124, 108, 245, .1); }
+/* O'z qatorim hali yuklanmagan qismda — ro'yxat oxirida ajratib (2026-12-01) */
+.rt-row.rt-alohida { margin-top: 10px; border-style: dashed; }
+.rt-yana { display: block; width: 100%; margin-top: 12px; }
 .rt-rank { width: 30px; flex-shrink: 0; text-align: center; font-size: 14px; font-weight: 800; color: var(--db-muted); }
 .rt-rank.top { color: #fbbf24; }
 .rt-av { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: var(--db-card2);

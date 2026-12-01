@@ -4,10 +4,8 @@ import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
 import { Menu, ChevronLeft, Play, Video, Clock, Lock, RotateCcw } from 'lucide-react';
 
-/** Premium bo'lmaganlarga beriladigan namuna uzunligi (server: video.ts NAMUNA_SONIYA) */
-const NAMUNA_SONIYA = 30;
 import { api, lessonVideoUrl, lessonPosterUrl, canManageQuestions, hasAdmin, tarifniYangila, type Lesson } from '../api';
-import { tarifTaklif, useTarif, IMKONIYAT_DARAJA } from '../tarif/holat';
+import { tarifTaklif, useTarif, IMKONIYAT_DARAJA, NAMUNA_SONIYA } from '../tarif/holat';
 import '../tarif/tarif.css';
 import { TOIFALAR, TOIFA_IZOH, hajm, sana } from '../lessons';
 import AppSidebar from '../components/AppSidebar';
@@ -35,8 +33,8 @@ export default function Lessons() {
   // Ilovada admin paneli yo'q — "Video joylash" tugmasi ham ko'rinmaydi
   const admin = !mobilIlova() && (canManageQuestions() || hasAdmin());
   // Avtodrom amaliy mashg'ulotlari — Premium tarifda. 2026-11-30 (@Hisobchi: "oddiy tarifda berk bo'lishi
-  // kerak, 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak"): Premium bo'lmaganlarga server har
-  // darsning 30 soniyalik namunasini beradi; tugagach — tarif taklifi. Avval toifaning birinchi darsi to'liq bepul edi.
+  // kerak, 30 sekund ko'rsatib keyin tarif sotib olishni taklif qilsak"; 2026-12-01 — "20 sekunda bepul"):
+  // Premium bo'lmaganlarga server har darsning 20 soniyalik namunasini beradi; tugagach — tarif taklifi.
   const tarif = useTarif();
   const premium = tarif.daraja >= IMKONIYAT_DARAJA.avtodrom;
   useEffect(() => { tarifniYangila(); }, []);
@@ -87,7 +85,7 @@ export default function Lessons() {
             autoPlay
             playsInline
             preload="metadata"
-            // Namuna: 30 soniyadan keyin to'xtaydi (server baribir faqat shuncha beradi)
+            // Namuna: 20 soniyadan keyin to'xtaydi (server baribir faqat shuncha beradi)
             onTimeUpdate={(e) => {
               if (!premium && e.currentTarget.currentTime >= NAMUNA_SONIYA) { e.currentTarget.pause(); setTugadi(l.id); }
             }}

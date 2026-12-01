@@ -15,10 +15,27 @@ const TEZLIKLAR = [1, 1.25, 1.5, 2, 0.75];
  * pastda yashil progress, ⏸/▶, 10 soniya orqaga/oldinga, vaqt,
  * tezlik va to'liq ekran.
  */
-/** onTugadi — video oxirigacha ko'rildi (coin: shablon sharhlari to'liq ko'rilsa +20) */
-export default function VideoTushuncha({ src, onTugadi }: { src: string; onTugadi?: () => void }) {
+/**
+ * onTugadi — video oxirigacha ko'rildi (coin: shablon sharhlari to'liq ko'rilsa +20).
+ * namuna — tarifi yetmaganga bepul namuna (soniya, 2026-12-01): server faqat shuncha beradi; tugagach coin
+ * berilmaydi, onNamunaTugadi chaqiriladi (tarif taklifi).
+ */
+export default function VideoTushuncha({ src, onTugadi, namuna, onNamunaTugadi }: {
+  src: string;
+  onTugadi?: () => void;
+  namuna?: number;
+  onNamunaTugadi?: () => void;
+}) {
   const v = useRef<HTMLVideoElement>(null);
   const quti = useRef<HTMLDivElement>(null);
+  const namunaTugadi = useRef(false);
+  const namunaniYop = () => {
+    if (!namuna || namunaTugadi.current) return;
+    namunaTugadi.current = true;
+    v.current?.pause();
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* ignore */ }
+    onNamunaTugadi?.();
+  };
   const [boshlandi, setBoshlandi] = useState(false);
   const [oynayapti, setOynayapti] = useState(false);
   const [joriy, setJoriy] = useState(0);
@@ -64,11 +81,15 @@ export default function VideoTushuncha({ src, onTugadi }: { src: string; onTugad
         playsInline
         onPlay={() => setOynayapti(true)}
         onPause={() => setOynayapti(false)}
-        onEnded={() => { setOynayapti(false); onTugadi?.(); }}
-        onTimeUpdate={(e) => setJoriy(e.currentTarget.currentTime)}
+        onEnded={() => { setOynayapti(false); if (namuna) namunaniYop(); else onTugadi?.(); }}
+        onTimeUpdate={(e) => {
+          setJoriy(e.currentTarget.currentTime);
+          if (namuna && e.currentTarget.currentTime >= namuna) namunaniYop();
+        }}
         onLoadedMetadata={(e) => setDavom(e.currentTarget.duration)}
         onClick={boshlandi ? almash : boshla}
       />
+      {namuna ? <span className="tvp-namuna">{namuna} soniyalik bepul namuna</span> : null}
       {!boshlandi && (
         <button className="tvp-play" onClick={boshla} aria-label="Videoni ko‘rish">
           <Play size={30} fill="currentColor" />

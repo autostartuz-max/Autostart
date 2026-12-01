@@ -8,8 +8,17 @@ export interface Hudud {
   nom: string;
   /** Viloyatga bo'ysunuvchi shaharlar */
   shaharlar: string[];
+  /** Chet el uchun — davlatlar */
   tumanlar: string[];
+  /** "Chet el": tuman o'rnida davlat tanlanadi */
+  chetEl?: boolean;
 }
+
+/**
+ * Chet el (2026-12-01, @Hisobchi: reyting "Dunyo, Uzb, viloyatim, tumanim"). Saqlanadi: viloyat = 'Chet el',
+ * tuman = davlat. Reytingda Dunyoga kiradi, O'zbekistonga — yo'q (server: CHET_EL).
+ */
+export const CHET_EL = 'Chet el';
 
 const t = (...nomlar: string[]) => nomlar.map((n) => n + ' tumani');
 const sh = (...nomlar: string[]) => nomlar.map((n) => n + ' shahri');
@@ -94,6 +103,14 @@ export const HUDUDLAR: Hudud[] = [
     nom: 'Xorazm viloyati',
     shaharlar: sh('Urganch', 'Xiva'),
     tumanlar: t('Bog‘ot', 'Gurlan', 'Hazorasp', 'Qo‘shko‘pir', 'Shovot', 'Tuproqqal‘a', 'Urganch', 'Xiva', 'Xonqa', 'Yangiariq', 'Yangibozor'),
+  },
+  {
+    nom: CHET_EL,
+    chetEl: true,
+    shaharlar: [],
+    // O'zbekistonliklar ko'p yashaydigan davlatlar; qolgani — "Boshqa davlat"
+    tumanlar: ['Rossiya', 'Qozog‘iston', 'Qirg‘iziston', 'Tojikiston', 'Turkmaniston', 'Turkiya', 'Janubiy Koreya', 'AQSH',
+      'Germaniya', 'Buyuk Britaniya', 'Polsha', 'BAA', 'Yaponiya', 'Boshqa davlat'],
   },
 ];
 

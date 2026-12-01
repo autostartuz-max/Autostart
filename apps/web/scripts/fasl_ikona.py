@@ -1,5 +1,5 @@
 # Ishga tushirish: python apps/web/scripts/fasl_ikona.py  (PIL, numpy). Natija: res/mipmap-*/ic_launcher_{qish,kuz,bahor}*.
-# Fasliy ilova belgilari (qish / kuz / bahor) вЂ” Android adaptive icon qatlamlari va eski (API<26) PNG belgilar.
+# Fasliy ilova belgilari (qish / kuz / bahor) — Android adaptive icon qatlamlari va eski (API<26) PNG belgilar.
 # Asos: res/mipmap-*/ic_launcher_{foreground,background}.png; bezak 4x o'lchamda chiziladi va kichraytiriladi.
 import math, os, sys
 import numpy as np
@@ -14,6 +14,27 @@ N = 432
 fg0 = Image.open(os.path.join(RES, 'mipmap-xxxhdpi', 'ic_launcher_foreground.png')).convert('RGBA')
 bg0 = Image.open(os.path.join(RES, 'mipmap-xxxhdpi', 'ic_launcher_background.png')).convert('RGBA')
 alfa = np.array(fg0)[:, :, 3]
+
+# Bezak koordinatalari ESKI joylashuvdagi old qatlam (432×432) bo'yicha yozilgan (2026-11-30): logotip burilmagan,
+# emblema.png 239/515 masshtabda (110, 106) da. 2026-12-01 dan logotip burilgan va markazlangan (scripts/ikonkalar.cjs
+# → assets/ikonka-joylashuv.json) — har bir nuqta T() bilan yangi joyga o'tadi, o'lchamlar SK ga, burchaklar BUR ga.
+import json
+ESKI_S, ESKI_CHAP, ESKI_TEPA = 239 / 515, 110, 106
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'ikonka-joylashuv.json'), encoding='utf-8') as _fh:
+    JOY = json.load(_fh)
+_m, _j = JOY['manba'], JOY['joy']
+_TH = math.radians(JOY['burilish'])
+_K = _j['boyi'] / _m['kesimBoyi']
+SK = _K / ESKI_S
+BUR = JOY['burilish']
+
+def T(x, y):
+    """Eski old qatlamdagi nuqta → yangi old qatlamdagi o'sha nuqta (emblema orqali)"""
+    u, v = (x - ESKI_CHAP) / ESKI_S, (y - ESKI_TEPA) / ESKI_S
+    dx, dy = u - _m['eni'] / 2, v - _m['boyi'] / 2
+    xr = _m['burilganEni'] / 2 + dx * math.cos(_TH) - dy * math.sin(_TH)
+    yr = _m['burilganBoyi'] / 2 + dx * math.sin(_TH) + dy * math.cos(_TH)
+    return _j['chap'] + (xr - _m['kesimChap']) * _K, _j['tepa'] + (yr - _m['kesimTepa']) * _K
 
 def yangi():
     return Image.new('RGBA', (N * S, N * S), (0, 0, 0, 0))
@@ -107,7 +128,7 @@ def qor_qalpoq(d):
             ust.append(p(x, sil[x] - t))
             ost.append(p(x, sil[x] + 2.8))
         d.polygon(ust + ost[::-1], fill=(255, 255, 255, 255))
-        # yuqori chetida juda och ko'k chiziq вЂ” qor hajmi seziladi
+        # yuqori chetida juda och ko'k chiziq — qor hajmi seziladi
         d.line(ust, fill=(214, 230, 245, 255), width=int(1.2 * S))
 
 # ---------- fasllar ----------
@@ -117,18 +138,21 @@ def qish():
     fon = yangi(); f = ImageDraw.Draw(fon)
     for cx, cy, r in [(122, 112, 10), (296, 102, 13), (350, 262, 8), (294, 320, 11), (148, 328, 9), (94, 232, 11),
                       (228, 230, 9), (198, 88, 8), (244, 354, 8), (352, 180, 7)]:
-        qor_parcha(f, cx, cy, r, w=max(1.8, r * 0.2))
+        x, y = T(cx, cy)
+        qor_parcha(f, x, y, r * SK, w=max(1.8, r * SK * 0.2))
     for cx, cy, r in [(178, 100, 2.6), (332, 298, 2.4), (108, 282, 2.6), (262, 334, 2.2), (90, 180, 2.4), (318, 132, 2.2), (166, 352, 2.2)]:
-        nuqta(f, cx, cy, r)
-    return old, fon, 'Autostartвќ„пёЏ'
+        nuqta(f, *T(cx, cy), r * SK)
+    return old, fon, 'Autostart❄️'
 
 def kuz():
     old = yangi(); d = ImageDraw.Draw(old)
-    # yuqori qirradagi y вЂ” barg logotip ustida "yotsin"
-    yt = lambda x: float(np.where(alfa[:, x] > 140)[0][0])
-    barg(d, 262, yt(262) - 7, 58, -18, (240, 138, 36, 255), (150, 72, 14, 255))
-    barg(d, 150, 330, 46, 38, (217, 83, 43, 255), (128, 40, 18, 255))
-    barg(d, 336, 252, 40, -62, (224, 165, 38, 255), (140, 96, 10, 255))
+    # yuqori qirradagi y — barg logotip ustida "yotsin"
+    yt = lambda x: float(np.where(alfa[:, int(round(x))] > 140)[0][0])
+    # eski joylashuvda x=262 dagi yuqori qirra (y=128) ustida yotgan barg — yangi joyda ham qirra ustida
+    bx, _ = T(262, 128)
+    barg(d, bx, yt(bx) - 7 * SK, 58 * SK, -18 + BUR, (240, 138, 36, 255), (150, 72, 14, 255))
+    barg(d, *T(150, 330), 46 * SK, 38 + BUR, (217, 83, 43, 255), (128, 40, 18, 255))
+    barg(d, *T(336, 252), 40 * SK, -62 + BUR, (224, 165, 38, 255), (140, 96, 10, 255))
     fon = yangi(); f = ImageDraw.Draw(fon)
     for cx, cy, l, a, rg, tm in [(118, 112, 26, 25, (181, 86, 42, 255), (110, 48, 20, 255)),
                                   (300, 100, 30, -35, (201, 162, 39, 255), (120, 90, 12, 255)),
@@ -136,23 +160,23 @@ def kuz():
                                   (232, 232, 20, 10, (201, 120, 40, 255), (120, 66, 18, 255)),
                                   (292, 322, 26, -10, (181, 86, 42, 255), (110, 48, 20, 255)),
                                   (200, 90, 18, 60, (224, 165, 38, 255), (140, 96, 10, 255))]:
-        barg(f, cx, cy, l, a, rg, tm)
-    return old, fon, 'AutostartрџЌ‚'
+        barg(f, *T(cx, cy), l * SK, a + BUR, rg, tm)
+    return old, fon, 'Autostart🍂'
 
 def bahor():
     old = yangi(); d = ImageDraw.Draw(old)
-    yaproq(d, 312, 300, 30, -30)
-    yaproq(d, 276, 326, 26, 20)
-    gul(d, 298, 292, 23, (244, 114, 182, 255))
-    gul(d, 330, 260, 16, (249, 168, 212, 255))
-    gul(d, 268, 320, 14, (253, 226, 239, 255))
-    gul(d, 132, 128, 15, (249, 168, 212, 255))
+    yaproq(d, *T(312, 300), 30 * SK, -30 + BUR)
+    yaproq(d, *T(276, 326), 26 * SK, 20 + BUR)
+    gul(d, *T(298, 292), 23 * SK, (244, 114, 182, 255))
+    gul(d, *T(330, 260), 16 * SK, (249, 168, 212, 255))
+    gul(d, *T(268, 320), 14 * SK, (253, 226, 239, 255))
+    gul(d, *T(132, 128), 15 * SK, (249, 168, 212, 255))
     fon = yangi(); f = ImageDraw.Draw(fon)
     for cx, cy, r, rg in [(118, 102, 9, (249, 168, 212, 230)), (300, 100, 11, (244, 114, 182, 230)), (94, 236, 8, (253, 226, 239, 230)),
                           (228, 230, 8, (249, 168, 212, 230)), (156, 334, 9, (244, 114, 182, 230)), (352, 196, 7, (253, 226, 239, 230)),
                           (200, 88, 7, (244, 114, 182, 230))]:
-        gul(f, cx, cy, r, rg)
-    return old, fon, 'AutostartрџЊё'
+        gul(f, *T(cx, cy), r * SK, rg)
+    return old, fon, 'Autostart🌸'
 
 def saqla(nom, old_bezak, fon_bezak):
     oldingi = Image.alpha_composite(fg0, kichrayt(old_bezak))
@@ -172,7 +196,7 @@ def saqla(nom, old_bezak, fon_bezak):
     for qoshimcha in ('', '_round'):
         with open(os.path.join(RES, 'mipmap-anydpi-v26', f'ic_launcher_{nom}{qoshimcha}.xml'), 'w', encoding='utf-8', newline='\n') as fh:
             fh.write('<?xml version="1.0" encoding="utf-8"?>\n'
-                     f'<!-- Fasliy belgi ({nom}) вЂ” apps/web/scripts/fasl_ikona.py bilan yasalgan -->\n'
+                     f'<!-- Fasliy belgi ({nom}) — apps/web/scripts/fasl_ikona.py bilan yasalgan -->\n'
                      '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
                      f'    <background android:drawable="@mipmap/ic_launcher_{nom}_background" />\n'
                      f'    <foreground android:drawable="@mipmap/ic_launcher_{nom}_foreground" />\n'
@@ -187,7 +211,7 @@ if __name__ == '__main__':
     for nom, fn in [('qish', qish), ('kuz', kuz), ('bahor', bahor)]:
         o, f, _ = fn()
         natija.append((nom, saqla(nom, o, f)))
-    # Ko'rinish: launcher kabi doira (66dp xavfsiz zona emas вЂ” 72dp ko'rinadigan qism) va katta nusxa
+    # Ko'rinish: launcher kabi doira (66dp xavfsiz zona emas — 72dp ko'rinadigan qism) va katta nusxa
     varaq = Image.new('RGBA', (4 * 260 + 20, 560), (40, 44, 52, 255))
     for i, (nom, im) in enumerate(natija):
         ko = im.crop((72, 72, 360, 360)).resize((240, 240), Image.LANCZOS)

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
 import {
-  ChevronLeft, Menu, ShieldCheck, ClipboardList, GraduationCap,
+  ChevronLeft, Menu, ClipboardList,
   CircleCheck, CircleX, PieChart, CircleHelp, FileText, MessageSquare,
   User, Phone, Mail, CalendarDays, CalendarCheck, Bookmark, Trash2, TriangleAlert, Languages, MapPin, Pencil, Crown, LogOut,
 } from 'lucide-react';
@@ -27,9 +27,29 @@ const roleOf = (r?: string): Role => (r === 'owner' || r === 'admin' ? r : 'user
  * true qiling (kod va server DELETE /me tayyor).
  */
 const AKKAUNT_OCHIRISH = false;
-const ROLE_IC: Record<Role, typeof ShieldCheck> = {
-  owner: ShieldCheck, admin: ClipboardList, user: GraduationCap,
-};
+
+/**
+ * Odam shaklidagi avatar (2026-12-01, @Hisobchi: "«o'rganish» ikonkasi bo'lib qolyapti, uni o'rniga odam
+ * shaklidagi avatar qo'yilsa"): yashil doira, ichida bosh va yelkalar. Rol yonidagi yorliqda ko'rinadi.
+ */
+function OdamAvatar() {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="pf-av-fon" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#6ee69a" />
+          <stop offset="1" stopColor="#11924f" />
+        </linearGradient>
+        <clipPath id="pf-av-doira"><circle cx="32" cy="32" r="32" /></clipPath>
+      </defs>
+      <circle cx="32" cy="32" r="32" fill="url(#pf-av-fon)" />
+      <g clipPath="url(#pf-av-doira)">
+        <path d="M8 66c0-14 10.7-24 24-24s24 10 24 24z" fill="#ffffff" opacity=".96" />
+        <circle cx="32" cy="25" r="12" fill="#ffffff" />
+      </g>
+    </svg>
+  );
+}
 const sana = (s?: string | null) => {
   if (!s) return '—';
   try { return new Date(s).toLocaleDateString('uz-UZ'); } catch { return '—'; }
@@ -90,7 +110,6 @@ export default function Profile() {
   const u = me?.user;
   const s = me?.stats;
   const r = roleOf(u?.role);
-  const Ic = ROLE_IC[r];
   const toifa = toifaTop(u?.category)?.kod ?? null; // eski (olib tashlangan) toifalar yangisiga o'giriladi
   const sanaK = sanaKaliti(u?.examDate);
   const qoldi = sanaK ? qolganKun(sanaK) : -1;
@@ -111,7 +130,7 @@ export default function Profile() {
             <>
               <div className="adm-head ud-head">
                 <div className="ud-id">
-                  <span className={'ud-ava ' + r}><Ic size={26} /></span>
+                  <span className="ud-ava odam"><OdamAvatar /></span>
                   <div className="ud-id-t">
                     <div className="ud-nom">
                       <h1>{u.firstName || 'Foydalanuvchi'}</h1>

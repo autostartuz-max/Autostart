@@ -119,6 +119,22 @@ export default function TestPlayer() {
     if (finished && mobil) api.ballMen().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);
+  // Haqiqiy imtihon natijasi (2026-12-04, Avtomaktab): ustoz o'quvchi sahifasida "imtihondan o'tgan 2/5" ko'radi.
+  // imtihonBosh — shu urinishdagi birinchi javob vaqti; imtihonSessiya — urinish kaliti (natija oynasi qayta
+  // ochilsa yoki keyin yana javob berilsa ham bitta urinish bir marta yoziladi; "Qayta boshlash" — yangi urinish).
+  // O'tdi/o'tmadi serverda javoblardan hisoblanadi; oxirgi javob yetib borishi uchun biroz kutiladi.
+  const imtihonBosh = useRef(0);
+  const imtihonSessiya = useRef(Date.now());
+  useEffect(() => {
+    if (!finished || !haqiqiyImtihon || !imtihonBosh.current || !questions?.length) return;
+    const bosh = imtihonBosh.current;
+    const idlar = questions.map((x) => x.id);
+    const kalit = 'imt-' + imtihonSessiya.current;
+    imtihonBosh.current = 0;
+    // Taymer bekor qilinmaydi: natija oynasi darrov yopilsa yoki sahifadan chiqilsa ham natija yuboriladi
+    setTimeout(() => { api.imtihonNatija(idlar, bosh, kalit).catch(() => {}); }, 1500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished]);
   const [fabOpen, setFabOpen] = useState(false); // "O'rganish" menyusi ochiqmi
   const [showVideo, setShowVideo] = useState(false); // "Video" oynasi
   // Shablon video darslari (2026-12-03): shablon raqami → versiya. Savolning o'z videosi bo'lmasa shu ochiladi;
@@ -339,6 +355,8 @@ export default function TestPlayer() {
     setQuestions(null);
     setIdx(0);
     setFinished(false);
+    imtihonBosh.current = 0;
+    imtihonSessiya.current = Date.now();
     setTugashSabab('');
     setAnswers({});
     answersRef.current = {};
@@ -741,6 +759,8 @@ export default function TestPlayer() {
 
   const retry = () => {
     setFinished(false);
+    imtihonBosh.current = 0;
+    imtihonSessiya.current = Date.now();
     setTugashSabab('');
     setCoinJami(0);
     setIdx(0);
@@ -794,6 +814,7 @@ export default function TestPlayer() {
     if (locked) return;
     haptic();
     const timeMs = Date.now() - startRef.current;
+    if (haqiqiyImtihon && !imtihonBosh.current) imtihonBosh.current = Date.now() - timeMs;
     try {
       const r = await api.answer({ questionId: q.id, chosen: [optId], timeMs, imtihon: haqiqiyImtihon });
       if (r.coin) setCoinJami((c) => c + r.coin!);
@@ -966,6 +987,7 @@ export default function TestPlayer() {
     setSel(optId);
     haptic();
     const timeMs = Date.now() - startRef.current;
+    if (haqiqiyImtihon && !imtihonBosh.current) imtihonBosh.current = Date.now() - timeMs;
     let r: { isCorrect: boolean };
     try {
       r = await api.answer({ questionId: q.id, chosen: [optId], timeMs, imtihon: haqiqiyImtihon });

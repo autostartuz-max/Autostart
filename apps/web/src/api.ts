@@ -480,6 +480,28 @@ export const api = {
     req('/me/dars-jadvali', { method: 'PUT', body: JSON.stringify({ jadval }) }),
   /** Savollar ichidan qidiruv (matn va variantlar bo'yicha, 2026-12-03) */
   qidiruv: (q: string): Promise<{ list: QidiruvNatija[] }> => req('/qidiruv?q=' + encodeURIComponent(q), {}, false),
+  /* Avtomaktab (2026-12-04): ustoz arizasi, guruhlar, o'quvchi sahifasi */
+  avtomaktab: (): Promise<AvtomaktabHolat> => req('/avtomaktab'),
+  ustozAriza: (ism: string, maktab: string): Promise<{ ariza: AvtomaktabHolat['ariza'] }> =>
+    req('/avtomaktab/ariza', { method: 'POST', body: JSON.stringify({ ism, maktab }) }),
+  guruhim: (): Promise<Guruhim> => req('/guruhim'),
+  /** Boshqa guruhda bo'lsa — 409 (xato matnida joriy guruh nomi), almashtir: true bilan qayta yuboriladi */
+  guruhgaQoshil: (kod: string, almashtir = false): Promise<{ guruh: { id: number; nom: string } }> =>
+    req('/guruhim/qoshil', { method: 'POST', body: JSON.stringify({ kod, almashtir }) }),
+  guruhdanChiq: () => req('/guruhim/chiq', { method: 'POST' }),
+  guruhlar: (): Promise<{ list: GuruhQisqa[] }> => req('/guruhlar'),
+  guruhOch: (nom: string, imtihon: string | null): Promise<GuruhQisqa> =>
+    req('/guruhlar', { method: 'POST', body: JSON.stringify({ nom, imtihon }) }),
+  guruh: (id: number): Promise<GuruhBatafsil> => req('/guruhlar/' + id),
+  guruhTahrir: (id: number, data: { nom?: string; imtihon?: string | null; yangiKod?: boolean }): Promise<{ id: number; nom: string; kod: string; imtihon: string | null }> =>
+    req('/guruhlar/' + id, { method: 'PATCH', body: JSON.stringify(data) }),
+  guruhOchir: (id: number) => req('/guruhlar/' + id, { method: 'DELETE' }),
+  guruhOquvchi: (id: number, oid: number): Promise<{ guruh: { id: number; nom: string; soni: number }; qoshilgan: string; orin: number; oquvchi: OquvchiBatafsil }> =>
+    req(`/guruhlar/${id}/oquvchi/${oid}`),
+  guruhdanOchir: (id: number, oid: number) => req(`/guruhlar/${id}/oquvchi/${oid}`, { method: 'DELETE' }),
+  /** Haqiqiy imtihon tugadi — natija (o'tdi/o'tmadi) server tomonidan javoblardan hisoblanadi */
+  imtihonNatija: (savollar: number[], boshlandi: number, kalit: string) =>
+    req('/imtihon/natija', { method: 'POST', body: JSON.stringify({ savollar, boshlandi, kalit }) }),
   /** imtihon: true — haqiqiy imtihon rejimi (coin berilmaydi). Javobda coin — shu javob uchun berilgan coin */
   answer: async (asl: { questionId: number; chosen: number[]; timeMs: number; imtihon?: boolean }): Promise<{
     isCorrect: boolean; correctOptionIds: number[]; coin?: number; offline?: boolean;
@@ -778,6 +800,10 @@ export const adminApi = {
   ustozQosh: (phone: string, ism: string): Promise<UstozQator> =>
     areq('/admin/tarif/ustozlar', { method: 'POST', body: JSON.stringify({ phone, ism }) }),
   ustozOchir: (id: number) => areq('/admin/tarif/ustozlar/' + id, { method: 'DELETE' }),
+  /** "Ustoz bo'lish" arizalari (ilovadan, 2026-12-04). Tasdiqlansa raqam ustozlar ro'yxatiga qo'shiladi */
+  ustozArizalar: (): Promise<{ list: UstozArizaQator[] }> => areq('/admin/avtomaktab/arizalar'),
+  ustozArizaHolat: (id: number, holat: 'tasdiqlandi' | 'rad') =>
+    areq('/admin/avtomaktab/arizalar/' + id, { method: 'POST', body: JSON.stringify({ holat }) }),
   /** Tarif yoqish uchun foydalanuvchi qidiruvi (Admin ham ishlata oladi; /admin/users — faqat Owner) */
   tarifFoydalanuvchilar: (q: string): Promise<{ users: { id: number; firstName: string; phone: string | null; email: string | null }[] }> =>
     areq('/admin/tarif/foydalanuvchilar?q=' + encodeURIComponent(q)),
@@ -1059,6 +1085,49 @@ export interface SmartDarsToliq extends SmartDarsQisqa { testlar?: SmartTest[]; 
 export interface AdminSmartDars extends SmartDarsQisqa { testlar: SmartTest[]; status: 'draft' | 'published'; order: number; sizeBytes?: number; tayyor?: boolean }
 export interface AdminShablonVideo { shablon: number; fileName: string; sizeBytes: number; createdAt: string; updatedAt: string; tayyor: boolean }
 export interface DarsJadvali { darslar: { tur: 'nazariy' | 'amaliy'; kunlar: number[]; soat: string }[]; oldin: number }
+
+/* Avtomaktab (2026-12-04) */
+export interface AvtomaktabHolat {
+  ustoz: boolean;
+  ariza: { holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; maktab: string; ism: string } | null;
+  /** Hisobda telefon bor (ariza uchun shart) */
+  telefon: boolean;
+  guruhim: { id: number; nom: string } | null;
+  guruhlarSoni: number;
+}
+/** O'quvchi sahifasi: tayyorlik, savollar holati va natijalar */
+export interface OquvchiBatafsil {
+  id: number;
+  ism: string;
+  av: string | null;
+  tayyorlik: number;
+  daraja: string;
+  /** Joriy tarif nomi; null — bepul */
+  tarif: string | null;
+  /** Oxirgi javob vaqti */
+  oxirgi: string | null;
+  savollar: { jami: number; ozl: number; takror: number; organ: number; korilmagan: number };
+  yechgan: number;
+  imtihon: { otdi: number; jami: number };
+  bilet: { yechilgan: number; jami: number };
+  ochiqXato: number;
+}
+export interface Guruhim {
+  guruh: { id: number; nom: string; imtihon: string | null; ustoz: string; soni: number } | null;
+  qoshilgan?: string;
+  orin?: number;
+  men?: OquvchiBatafsil;
+}
+export interface GuruhQisqa { id: number; nom: string; kod: string; imtihon: string | null; soni: number; ortacha: number }
+export interface GuruhBatafsil {
+  id: number; nom: string; kod: string; imtihon: string | null;
+  ortacha: number; tayyor: number; yaqin: number;
+  oquvchilar: { id: number; ism: string; av: string | null; tayyorlik: number; yechgan: number; oxirgi: string | null }[];
+}
+export interface UstozArizaQator {
+  id: number; userId: number; ism: string; maktab: string; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; createdAt: string;
+  user: { id: number; firstName: string; phone: string | null };
+}
 /** Shablon / Smart dars videosi va muqovasi (kalit bilan; tarifi yetmaganga server 20 soniyalik namuna beradi) */
 export const shablonVideoUrl = (n: number, v: number) => mediaUrl(kalitli(`/api/shablon-video/${n}/video?v=${v}`))!;
 export const shablonPosterUrl = (n: number, v: number) => mediaUrl(`/api/shablon-video/${n}/poster?v=${v}`)!;

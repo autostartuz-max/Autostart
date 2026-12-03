@@ -1,0 +1,119 @@
+import { useEffect } from 'react';
+import { DARAJALAR } from '../darajalar';
+import { Avatar } from '../avatarlar';
+import { raqam } from '../Tanga';
+import type { OquvchiBatafsil } from '../../api';
+import './avtomaktab.css';
+
+/**
+ * Avtomaktab ekranlarining umumiy bo'laklari (2026-12-04): o'quvchi sahifasi (ustoz ko'radi) va "Guruhim"
+ * (o'quvchi o'zinikini ko'radi) bir xil ko'rinishda — maket 1-rasm.
+ */
+
+/** Tayyorlik chegaralari — server bilan bir xil (routes/avtomaktab.ts) */
+export const TAYYOR_FOIZ = 95;
+export const YAQIN_FOIZ = 70;
+export const tayyorlikToifa = (f: number) => (f >= TAYYOR_FOIZ ? 'tayyor' : f >= YAQIN_FOIZ ? 'yaqin' : 'qolgan');
+
+const OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+/** Toshkent vaqti bo'yicha kun kaliti "YYYY-MM-DD" */
+const tkKun = (d: Date) => new Date(d.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+
+/** "29-oktabrdan beri" */
+export function qachondanBeri(iso?: string | null) {
+  if (!iso) return '';
+  const [, oy, kun] = tkKun(new Date(iso)).split('-').map(Number);
+  return `${kun}-${OYLAR[oy - 1]}dan beri`;
+}
+
+/** Oxirgi faollik: "bugun" / "kecha" / "3 kun oldin" / "hali yo'q" */
+export function faollikMatn(iso?: string | null) {
+  if (!iso) return 'hali yo‘q';
+  const a = Date.parse(tkKun(new Date()));
+  const b = Date.parse(tkKun(new Date(iso)));
+  const kun = Math.round((a - b) / 86400_000);
+  if (kun <= 0) return 'bugun';
+  if (kun === 1) return 'kecha';
+  return `${kun} kun oldin`;
+}
+
+/** Ilovaning yashil ichki ekranlari kabi: o'z skrolli, telefonning "orqaga" tugmasi umumiy (useOrqaga) */
+export function AvtEkran({ children }: { children: React.ReactNode }) {
+  useEffect(() => { document.querySelector('.avt')?.scrollTo(0, 0); }, []);
+  return <div className="ilv avt">{children}</div>;
+}
+
+/** Tayyorlik halqasi (maket: 73% sariq halqa) */
+export function Halqa({ foiz, size = 132 }: { foiz: number; size?: number }) {
+  const r = 52;
+  const l = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(100, foiz));
+  return (
+    <div className={'avt-halqa ' + tayyorlikToifa(f)} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r={r} className="avt-halqa-iz" />
+        <circle cx="60" cy="60" r={r} className="avt-halqa-yoy" strokeDasharray={`${(l * f) / 100} ${l}`} transform="rotate(-90 60 60)" />
+      </svg>
+      <div className="avt-halqa-matn">
+        <b>{f}%</b>
+        <span>tayyorlik</span>
+      </div>
+    </div>
+  );
+}
+
+/** O'quvchi sahifasining tanasi: ism va chiplar, tayyorlik kartasi, savollar holati, to'rtta ko'rsatkich */
+export function OquvchiTana({ o, chiplar }: { o: OquvchiBatafsil; chiplar: React.ReactNode }) {
+  const d = DARAJALAR.find((x) => x.nom === o.daraja);
+  const s = o.savollar;
+  const ulush = (n: number) => (s.jami ? (n / s.jami) * 100 : 0);
+  return (
+    <>
+      <div className="avt-kim">
+        <Avatar url={o.av} ism={o.ism} className="avt-kim-av" />
+        <div className="avt-kim-t">
+          <b className="avt-kim-ism">{o.ism}</b>
+          <div className="avt-chiplar">{chiplar}</div>
+        </div>
+      </div>
+
+      <section className="avt-karta avt-tayyor">
+        <Halqa foiz={o.tayyorlik} />
+        <div className="avt-tayyor-t">
+          <b className="avt-daraja">
+            <i style={{ background: d?.rang[1] || '#7c8a99' }} aria-hidden="true" />
+            {o.daraja}
+          </b>
+          <span>{o.tarif ? `${o.tarif} tarifi` : 'Bepul tarif'}</span>
+          <span>Faollik: {faollikMatn(o.oxirgi)}</span>
+        </div>
+      </section>
+
+      <section className="avt-karta">
+        <div className="avt-karta-bosh">
+          <h2>Savollar holati</h2>
+          <span>{raqam(s.jami)} savol</span>
+        </div>
+        <div className="avt-chiziq" role="img"
+          aria-label={`O‘zlashtirilgan ${s.ozl}, takrorlashda ${s.takror}, o‘rganilmoqda ${s.organ}, ko‘rilmagan ${s.korilmagan}`}>
+          <i className="ozl" style={{ width: ulush(s.ozl) + '%' }} />
+          <i className="takror" style={{ width: ulush(s.takror) + '%' }} />
+          <i className="organ" style={{ width: ulush(s.organ) + '%' }} />
+        </div>
+        <ul className="avt-izoh">
+          <li><i className="ozl" /><span>o‘zlashtirilgan</span><b>{raqam(s.ozl)}</b></li>
+          <li><i className="takror" /><span>takrorlashda</span><b>{raqam(s.takror)}</b></li>
+          <li><i className="organ" /><span>o‘rganilmoqda</span><b>{raqam(s.organ)}</b></li>
+          <li><i className="korilmagan" /><span>ko‘rilmagan</span><b>{raqam(s.korilmagan)}</b></li>
+        </ul>
+      </section>
+
+      <div className="avt-sonlar">
+        <div className="avt-son"><b>{raqam(o.yechgan)}</b><span>savol yechgan</span></div>
+        <div className="avt-son"><b>{o.imtihon.otdi}<small>/{o.imtihon.jami}</small></b><span>imtihondan o‘tgan</span></div>
+        <div className="avt-son"><b>{o.bilet.yechilgan}<small>/{o.bilet.jami}</small></b><span>bilet yechilgan</span></div>
+        <div className="avt-son"><b className={o.ochiqXato > 0 ? 'qizil' : undefined}>{raqam(o.ochiqXato)}</b><span>ochiq xato</span></div>
+      </div>
+    </>
+  );
+}

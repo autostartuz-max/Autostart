@@ -10,6 +10,7 @@ import { oktagonRouter } from './routes/oktagon';
 import { ballRouter } from './routes/ball';
 import { adminRouter } from './routes/admin';
 import { darslarRouter, darslarAdminRouter } from './routes/darslar';
+import { avtomaktabRouter, avtomaktabAdminRouter } from './routes/avtomaktab';
 import { simRouter, simAdminRouter } from './routes/sim';
 import { tarifRouter, tarifAdminRouter } from './routes/tarif';
 import { requireAdmin } from './auth';
@@ -66,6 +67,9 @@ app.use('/api/ball', ballRouter);
 // Shablon videolari, Smart darslar, avatar, dars jadvali (2026-12-03)
 app.use('/api/admin/darslar', requireAdmin, darslarAdminRouter);
 app.use('/api', darslarRouter);
+// Avtomaktab: ustoz arizasi, guruhlar, o'quvchi sahifasi, imtihon natijalari (2026-12-04)
+app.use('/api/admin/avtomaktab', requireAdmin, avtomaktabAdminRouter);
+app.use('/api', avtomaktabRouter);
 app.use('/api', userRouter);
 app.use('/api/admin', adminRouter);
 

@@ -1,0 +1,197 @@
+/* ===== Ilova: Avtomaktab ekranlari (2026-12-04) — Guruhim, Guruhlarim, guruh va o'quvchi sahifasi =====
+   Tuzilishi egasi yuborgan maketdan (o'quvchi sahifasi, guruh reytingi); ranglari ilovaning boshqa ichki
+   ekranlaridek och yashil (test oynasi uslubi, yashil-mavzu.css). Pastki oynalar (PastkiOyna) Profil ichida ham
+   ochiladi — shuning uchun hamma rang aniq yozilgan (o'zgaruvchiga bog'lanmagan). Faqat ilovada ishlatiladi. */
+
+/* Butun ekran: o'zi aylanadi, planshetda kontent 560px */
+.ilv.avt {
+  position: fixed; inset: 0; z-index: 1; overflow-y: auto; overscroll-behavior-y: contain; box-sizing: border-box;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, calc((100% - 560px) / 2)) calc(28px + env(safe-area-inset-bottom));
+  background: #d4f2db; color: #1f2d3d;
+}
+.avt-tepa { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+.avt-tepa-tugma {
+  flex: none; width: 46px; height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 14px; border: 1px solid #c4e5cd; border-bottom: 3px solid #a9d6b5; background: #ffffff; color: #3b4b5c; cursor: pointer;
+}
+.avt-tepa-tugma svg { width: 22px; height: 22px; }
+.avt-tepa-tugma.yashil { background: #2f9e44; border-color: #2f9e44; border-bottom-color: #237a34; color: #ffffff; }
+.avt-tepa-tugma.yashil svg { stroke-width: 2.8; }
+.avt-tepa-tugma.qizil { color: #e03131; }
+.avt-tepa-tugma:active { transform: translateY(1px); }
+.avt-sarlavha { margin: 14px 2px; color: #1f2d3d; font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+
+.avt-karta {
+  display: block; width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 16px; border-radius: 20px;
+  background: #ffffff; border: 1px solid #c4e5cd; border-bottom: 4px solid #a9d6b5; color: #1f2d3d;
+  font-family: inherit; font-size: 15px; text-align: left;
+}
+button.avt-karta { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.avt-karta:active { transform: translateY(1px); }
+.avt-xira { color: #5b6b7c; font-size: 13.5px; font-weight: 600; }
+.avt-xato { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: #ffe3e3; color: #c92a2a; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.avt-xabar { margin-top: 10px; color: #2f9e44; font-size: 13.5px; font-weight: 700; }
+.avt-yuklanmoqda { padding: 30px 0; text-align: center; color: #5b6b7c; font-weight: 700; }
+.avt-bosh { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px 10px 20px; text-align: center; color: #5b6b7c; }
+.avt-bosh > svg { width: 46px; height: 46px; color: #2f9e44; }
+.avt-bosh p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
+
+/* Tugmalar (ekran va pastki oynalarda) */
+.avt-tugma {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; box-sizing: border-box;
+  margin: 8px 0 0; padding: 0 18px; border: 0; border-bottom: 4px solid #237a34; border-radius: 16px;
+  background: #2f9e44; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.avt-tugma svg { width: 19px; height: 19px; }
+.avt-tugma:active { transform: translateY(2px); border-bottom-width: 2px; }
+.avt-tugma:disabled { background: #b7c9bd; border-bottom-color: #a2b5a8; color: #ffffff; cursor: default; transform: none; }
+.avt-tugma.ikkinchi { background: #ffffff; color: #3b4b5c; border: 1px solid #c4e5cd; border-bottom: 4px solid #a9d6b5; }
+.avt-tugma.xavfli { background: #e03131; border-bottom-color: #a51d1d; }
+.avt-tugma.kichik { width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: 15px; border-bottom-width: 3px; }
+
+/* Maydonlar (pastki oynalar va "Guruhim" kodi) */
+.avt-maydon { display: grid; gap: 6px; margin: 0 0 12px; }
+.avt-maydon > span { color: #5b6b7c; font-size: 13.5px; font-weight: 700; }
+.avt-maydon input {
+  width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 14px; border-radius: 14px;
+  border: 1px solid #c4e5cd; border-bottom: 3px solid #a9d6b5; background: #ffffff; color: #1f2d3d;
+  font-family: inherit; font-size: 16px; font-weight: 700; outline: 0;
+}
+.avt-maydon input:focus { border-color: #2f9e44; }
+.avt-maydon input::placeholder { color: #a3b1bf; font-weight: 600; }
+.avt-kod-input { text-align: center; letter-spacing: .3em; font-size: 22px !important; text-transform: uppercase; }
+
+/* Pastki oynalar ichidagi matnlar */
+.avt-oyna-matn { margin: 0 0 12px; color: #3b4b5c; font-size: 15px; font-weight: 600; line-height: 1.45; text-align: center; }
+.avt-afzal { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.avt-afzal li { position: relative; padding: 10px 12px 10px 38px; border-radius: 14px; background: #ffffff; border: 1px solid #c4e5cd;
+  color: #1f2d3d; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.avt-afzal li::before { content: '✓'; position: absolute; left: 12px; top: 9px; width: 18px; height: 18px; border-radius: 50%;
+  background: #2f9e44; color: #ffffff; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; }
+.avt-ogoh { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4cc; color: #7a5b00; font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.avt-ogoh.qizil { background: #ffe3e3; color: #c92a2a; }
+.avt-menyu { display: grid; gap: 8px; }
+.avt-menyu-band {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; box-sizing: border-box;
+  border-radius: 16px; border: 1px solid #c4e5cd; border-bottom: 3px solid #a9d6b5; background: #ffffff; color: #1f2d3d;
+  font-family: inherit; text-align: left; cursor: pointer;
+}
+.avt-menyu-band > svg { flex: none; width: 21px; height: 21px; color: #2f9e44; }
+.avt-menyu-band > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.avt-menyu-band b { font-size: 15.5px; font-weight: 800; }
+.avt-menyu-band small { color: #5b6b7c; font-size: 12.5px; font-weight: 600; }
+.avt-menyu-band.xavfli, .avt-menyu-band.xavfli > svg { color: #e03131; }
+/* Izohsiz (subtitle yo'q) oynalarda sarlavha va birinchi qator orasida joy */
+.avt-oyna .ie-sh-title + .avt-menyu,
+.avt-oyna .ie-sh-title + .avt-oyna-matn,
+.avt-oyna .ie-sh-title + .avt-maydon { margin-top: 16px; }
+
+/* ---------- Ro'yxatlar: guruhlar va o'quvchilar ---------- */
+.avt-royxat { display: grid; gap: 10px; }
+.avt-royxat .avt-karta { margin: 0; }
+.avt-guruh-qator, .avt-oquvchi-qator { display: flex !important; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; }
+.avt-guruh-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.avt-guruh-t b { overflow: hidden; color: #1f2d3d; font-size: 16.5px; font-weight: 800; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.avt-guruh-t small { color: #5b6b7c; font-size: 13px; font-weight: 600; }
+.avt-strelka { flex: none; width: 20px; height: 20px; color: #8a99a8; }
+.avt-orin { flex: none; width: 22px; color: #5b6b7c; font-size: 17px; font-weight: 800; text-align: center; }
+.avt-qator-av { width: 44px; height: 44px; background: #e9f8ed; color: #2f9e44; font-size: 18px; font-weight: 800; box-shadow: inset 0 0 0 1.5px #c4e5cd; }
+/* Foiz nishoni: tayyor — yashil, yaqin — sariq, qolgan — kulrang */
+.avt-foiz { flex: none; min-width: 56px; padding: 6px 10px; box-sizing: border-box; border-radius: 999px; text-align: center;
+  background: #eef2f5; color: #4a5a6b; font-size: 15px; font-weight: 800; }
+.avt-foiz.yaqin { background: #fff1bf; color: #8a6300; }
+.avt-foiz.tayyor { background: #d3f9d8; color: #237a34; }
+.avt-bolim { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 18px 2px 10px; }
+.avt-bolim b { color: #3b4b5c; font-size: 13.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.avt-bolim span { color: #5b6b7c; font-size: 12.5px; font-weight: 600; }
+
+/* ---------- Guruh sahifasi: umumiy karta ---------- */
+.avt-umumiy-bosh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.avt-umumiy-bosh > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.avt-katta-foiz { color: #1f2d3d; font-size: 44px; font-weight: 800; line-height: 1; }
+.avt-kun {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 92px; min-height: 76px;
+  box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 16px; background: #e7f5fe; color: #1c7ed6; font-family: inherit; cursor: pointer;
+}
+.avt-kun b { font-size: 28px; font-weight: 800; line-height: 1; }
+.avt-kun span { margin-top: 4px; font-size: 12.5px; font-weight: 800; }
+.avt-kun.bosh { min-height: 56px; background: #f1faf3; color: #2f9e44; }
+div.avt-kun { cursor: default; }
+.avt-izoh.qator { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+.avt-izoh.qator li { display: inline-flex; gap: 6px; }
+
+/* Guruh kodi */
+.avt-kod-karta { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
+.avt-kod-t { display: flex; flex-direction: column; gap: 4px; }
+.avt-kod { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: #1f2d3d;
+  font-family: inherit; font-size: 26px; font-weight: 800; letter-spacing: .14em; cursor: pointer; }
+.avt-kod svg { width: 18px; height: 18px; color: #8a99a8; }
+.avt-kod-izoh { flex-basis: 100%; margin: 0; color: #5b6b7c; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.avt-kod-izoh.markaz { margin: 4px 0 6px; text-align: center; }
+.avt-kod-karta .avt-xabar { flex-basis: 100%; margin: 0; }
+
+/* "Guruhim": guruh kartasi */
+.avt-guruhim { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; }
+.avt-guruhim > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.avt-guruhim > div:first-child b { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.avt-qoshil { padding-bottom: 14px; }
+
+/* ---------- O'quvchi sahifasi (maket 1-rasm) ---------- */
+.avt-kim { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
+.avt-kim-av { width: 68px; height: 68px; background: #ffffff; color: #2f9e44; font-size: 28px; font-weight: 800; box-shadow: inset 0 0 0 2px #c4e5cd; }
+.avt-kim-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.avt-kim-ism { color: #1f2d3d; font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.avt-chiplar { display: flex; flex-wrap: wrap; gap: 6px; }
+.avt-chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; border-radius: 10px; background: #ffffff;
+  box-shadow: inset 0 0 0 1px #c4e5cd; color: #3b4b5c; font-size: 13px; font-weight: 700; }
+.avt-chip.kok { background: #e7f5fe; box-shadow: none; color: #1c7ed6; }
+
+/* Tayyorlik kartasi: halqa va yonida daraja, tarif, faollik */
+.avt-tayyor { display: flex !important; align-items: center; gap: 18px; }
+.avt-tayyor-t { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.avt-tayyor-t span { color: #5b6b7c; font-size: 15px; font-weight: 700; }
+.avt-daraja { display: inline-flex; align-items: center; gap: 8px; color: #1f2d3d; font-size: 18px; font-weight: 800; }
+.avt-daraja i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.avt-halqa { position: relative; flex: none; }
+.avt-halqa svg { display: block; width: 100%; height: 100%; }
+.avt-halqa circle { fill: none; stroke-width: 12; }
+.avt-halqa-iz { stroke: #e6efe8; }
+.avt-halqa-yoy { stroke: #8a99a8; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.avt-halqa.yaqin .avt-halqa-yoy { stroke: #f0a500; }
+.avt-halqa.tayyor .avt-halqa-yoy { stroke: #2f9e44; }
+.avt-halqa-matn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.avt-halqa-matn b { color: #1f2d3d; font-size: 32px; font-weight: 800; line-height: 1; }
+.avt-halqa-matn span { margin-top: 4px; color: #5b6b7c; font-size: 12.5px; font-weight: 700; }
+
+/* Savollar holati: chiziq va izoh */
+.avt-karta-bosh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.avt-karta-bosh h2 { margin: 0; color: #1f2d3d; font-size: 18px; font-weight: 800; }
+.avt-karta-bosh span { color: #5b6b7c; font-size: 13.5px; font-weight: 700; }
+.avt-chiziq { display: flex; height: 14px; overflow: hidden; border-radius: 999px; background: #dde5ea; }
+.avt-chiziq.kichik { height: 12px; }
+.avt-chiziq i { display: block; height: 100%; }
+.avt-chiziq i + i { box-shadow: -2px 0 0 #ffffff; }
+.avt-izoh { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.avt-izoh li { display: flex; align-items: center; gap: 8px; min-width: 0; color: #3b4b5c; font-size: 14px; font-weight: 600; }
+.avt-izoh li span { flex: 1; min-width: 0; }
+.avt-izoh li b { flex: none; color: #1f2d3d; font-size: 15px; font-weight: 800; }
+.avt-izoh i, .avt-chiziq i { border-radius: 0; }
+.avt-izoh i { flex: none; width: 11px; height: 11px; border-radius: 50%; }
+.avt-chiziq .ozl, .avt-izoh .ozl { background: #40c057; }
+.avt-chiziq .takror, .avt-izoh .takror { background: #2b8a3e; }
+.avt-chiziq .organ, .avt-izoh .organ { background: #fab005; }
+.avt-chiziq .korilmagan, .avt-izoh .korilmagan { background: #c9d3dc; }
+
+/* To'rtta ko'rsatkich */
+.avt-sonlar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.avt-son { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 20px; background: #ffffff;
+  border: 1px solid #c4e5cd; border-bottom: 4px solid #a9d6b5; }
+.avt-son b { color: #1f2d3d; font-size: 28px; font-weight: 800; line-height: 1.1; }
+.avt-son b small { color: #8a99a8; font-size: 18px; font-weight: 800; }
+.avt-son b.qizil { color: #e03131; }
+.avt-son span { color: #5b6b7c; font-size: 13.5px; font-weight: 700; }
+
+@media (max-width: 360px) {
+  .avt-tayyor { gap: 12px; }
+  .avt-izoh { grid-template-columns: 1fr; }
+}

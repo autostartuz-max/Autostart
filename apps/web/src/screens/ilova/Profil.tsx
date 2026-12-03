@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { CalendarClock, ChevronRight, Crown, MapPin, Pencil, Receipt, Share2, Trophy, Zap } from 'lucide-react';
+import { CalendarClock, ChevronRight, Crown, GraduationCap, MapPin, Pencil, Presentation, Receipt, Share2, Trophy, Zap } from 'lucide-react';
 import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import ReytingOyna from '../../ilova/ReytingOyna';
 import CoinOyna, { COIN_SABABLAR } from '../../ilova/CoinOyna';
@@ -12,7 +12,8 @@ import { Tanga, raqam } from '../../ilova/Tanga';
 import { CHET_EL } from '../../hudud/hududlar';
 import TolovlarOyna from '../../ilova/TolovlarOyna';
 import TaklifRaqamlari from '../../ilova/TaklifRaqamlari';
-import { api, oxirgiJavob, type BallMen } from '../../api';
+import { api, oxirgiJavob, type AvtomaktabHolat, type BallMen } from '../../api';
+import { UstozArizaOyna } from '../../ilova/avtomaktab/oynalar';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../../components/ImtihonSanasi';
 import ToifaTanlash from '../../toifa/ToifaTanlash';
 import { ToifaIkonka, toifaTop } from '../../toifa/toifalar';
@@ -73,7 +74,9 @@ export default function ProfilIlova() {
   const [ballXato, setBallXato] = useState<'' | 'tarmoq' | 'yoq'>('');
   const [xabar, setXabar] = useState('');
   // Profil oynalari: imtihon sanasi, toifa, hudud, reyting (hudud bo'yicha), to'lovlarim, coinlar nima evaziga
-  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin' | 'avatar' | 'jadval'>('');
+  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin' | 'avatar' | 'jadval' | 'ustoz'>('');
+  // Avtomaktab (2026-12-04): guruhim, ustoz bo'lish / guruhlarim
+  const [avt, setAvt] = useState<AvtomaktabHolat | null>(null);
   const tarif = useTarif();
   // Saqlangandan keyin: javobdagi foydalanuvchini qo'yamiz va /me ni yangilaymiz (Bosh sahifa ham shundan oladi)
   const saqla = async (data: Record<string, unknown>) => {
@@ -93,6 +96,7 @@ export default function ProfilIlova() {
 
   useEffect(() => {
     api.me().then(setMe).catch(() => {});
+    api.avtomaktab().then(setAvt).catch(() => {});
     ballYukla();
     import('@capacitor/app')
       .then(({ App }) => App.getInfo())
@@ -248,6 +252,39 @@ export default function ProfilIlova() {
         <ChevronRight aria-hidden="true" className="ilv-pr-sozlama-strelka" />
       </button>
 
+      {/* Avtomaktab (2026-12-04, egasining maketi): o'quvchi — ustoz guruhiga qo'shiladi; ustoz — guruhlari */}
+      {avt && (
+        <section className="ilv-pr-avt" aria-labelledby="ilv-pr-avt">
+          <h2 id="ilv-pr-avt" className="ilv-pr-avt-sarlavha">Avtomaktab</h2>
+          <div className="ilv-pr-avt-karta">
+            <button type="button" className="ilv-pr-avt-qator" onClick={() => nav('/guruhim')}>
+              <span className="ilv-pr-avt-ik"><GraduationCap aria-hidden="true" /></span>
+              <span className="ilv-pr-avt-t"><b>Guruhim</b></span>
+              <span className="ilv-pr-avt-qiymat">{avt.guruhim ? avt.guruhim.nom : 'Qo‘shilish'}</span>
+              <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
+            </button>
+            {avt.ustoz ? (
+              <button type="button" className="ilv-pr-avt-qator" onClick={() => nav('/guruhlar')}>
+                <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
+                <span className="ilv-pr-avt-t"><b>Guruhlarim</b><small>Ustoz sifatida</small></span>
+                <span className="ilv-pr-avt-qiymat">{avt.guruhlarSoni || ''}</span>
+                <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
+              </button>
+            ) : (
+              <button type="button" className="ilv-pr-avt-qator" onClick={() => setOyna('ustoz')}>
+                <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
+                <span className="ilv-pr-avt-t">
+                  <b>Ustoz bo‘lish {avt.ariza?.holat !== 'kutilmoqda' && <em className="ilv-pr-avt-yangi">Yangi</em>}</b>
+                  <small>Avtomaktabda dars beruvchi ustozlar uchun maxsus imkoniyat</small>
+                </span>
+                {avt.ariza?.holat === 'kutilmoqda' && <span className="ilv-pr-avt-qiymat kutish">Ko‘rib chiqilmoqda</span>}
+                <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Oxirgi ma'lumot bor bo'lsa xato ko'rsatilmaydi — o'sha ko'rinib turadi */}
       {ballXato === 'tarmoq' && !ball && (
         <div className="ilv-pr-xato" role="status">
@@ -357,6 +394,14 @@ export default function ProfilIlova() {
         />
       )}
       {oyna === 'jadval' && <DarsJadvaliOyna onClose={() => setOyna('')} />}
+      {oyna === 'ustoz' && avt && (
+        <UstozArizaOyna
+          holat={avt}
+          ism={ism}
+          onClose={() => setOyna('')}
+          onYuborildi={(ariza) => { setAvt((a) => (a ? { ...a, ariza } : a)); setOyna(''); }}
+        />
+      )}
     </Ekran>
   );
 }

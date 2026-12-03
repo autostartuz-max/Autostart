@@ -210,6 +210,41 @@
 .ilv .ilv-pr-sozlama > .ilv-pr-sozlama-ik { color: var(--ilv-sariq); }
 .ilv .ilv-pr-sozlama > .ilv-pr-sozlama-strelka { color: var(--ilv-matn2); }
 
+/* ---------- Avtomaktab (2026-12-04, egasining maketi): Guruhim, Ustoz bo'lish / Guruhlarim ---------- */
+.ilv .ilv-pr-avt-sarlavha {
+  margin: 6px 4px 8px; color: var(--ilv-matn2); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+}
+.ilv .ilv-pr-avt-karta { overflow: hidden; border-radius: var(--ilv-karta-radius); background: var(--ilv-karta); }
+.ilv .ilv-pr-avt-qator {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 0; padding: 10px 14px;
+  border: 0; background: none; color: var(--ilv-oq); font-family: var(--ilv-shrift); text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ilv .ilv-pr-avt-qator:active { background: rgba(127, 127, 127, .1); }
+.ilv .ilv-pr-avt-qator + .ilv-pr-avt-qator { border-top: 1px solid rgba(255, 255, 255, .08); }
+.ilv .ilv-pr-avt-ik {
+  flex: none; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(255, 238, 0, .14); color: var(--ilv-sariq);
+}
+.ilv .ilv-pr-avt-ik svg { width: 22px; height: 22px; }
+.ilv .ilv-pr-avt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ilv .ilv-pr-avt-t b { display: flex; align-items: center; gap: 8px; font-size: var(--ilv-shr-sarlavha); font-weight: 700; line-height: 1.2; }
+.ilv .ilv-pr-avt-t small { color: var(--ilv-matn2); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.ilv .ilv-pr-avt-qiymat {
+  flex: none; max-width: 42%; overflow: hidden; color: var(--ilv-matn2); font-size: 14px; font-weight: 700;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.ilv .ilv-pr-avt-qiymat.kutish { color: var(--ilv-sariq); font-size: 12.5px; }
+.ilv .ilv-pr-avt-strelka { flex: none; width: 20px; height: 20px; color: var(--ilv-matn2); }
+.ilv .ilv-pr-avt-yangi {
+  padding: 2px 7px; border-radius: 999px; background: var(--ilv-sariq); color: var(--ilv-toq);
+  font-size: 10.5px; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+}
+:root[data-theme="light"] .ilv .ilv-pr-avt-karta { box-shadow: var(--ilv-soya); }
+:root[data-theme="light"] .ilv .ilv-pr-avt-qator + .ilv-pr-avt-qator { border-top-color: rgba(31, 30, 29, .08); }
+:root[data-theme="light"] .ilv .ilv-pr-avt-ik { background: rgba(230, 167, 0, .14); color: var(--ilv-oltin); }
+:root[data-theme="light"] .ilv .ilv-pr-avt-qiymat.kutish { color: var(--ilv-oltin); }
+
 /* LangTheme (sayt komponenti, .lt-*) ilova ranglarida: to'q blok, faol tugma sariq, har tugma 44px.
    `.lt` bilan — saytdagi `:root[data-theme="light"] .lt-seg` qoidasidan kuchliroq bo'lsin */
 .ilv .ilv-pr-til .lt { gap: var(--ilv-tor); padding: 0; }

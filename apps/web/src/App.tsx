@@ -20,6 +20,11 @@ import KomponentKorik from './ilova/komponentlar/KomponentKorik';
 import TestlarIlova from './screens/ilova/Testlar';
 import OrganishIlova from './screens/ilova/Organish';
 import ProfilIlova from './screens/ilova/Profil';
+// Avtomaktab (2026-12-04): o'quvchining guruhi, ustozning guruhlari va o'quvchi sahifasi
+import Guruhim from './screens/ilova/Guruhim';
+import Guruhlar from './screens/ilova/Guruhlar';
+import Guruh from './screens/ilova/Guruh';
+import Oquvchi from './screens/ilova/Oquvchi';
 // Admin sahifalari alohida JS bo'lakda (talabalar ularni yuklamaydi) — sahifa ochilganda yuklanadi
 const AdminPromo = lazy(() => import('./screens/AdminPromo'));
 import RandomTests from './screens/RandomTests';
@@ -111,7 +116,7 @@ export default function App() {
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
     // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart)(\/|$)/.test(loc.pathname)) return;
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart|guruhim|guruhlar)(\/|$)/.test(loc.pathname)) return;
     testEkrani(true);
     return () => testEkrani(false);
   }, [loc.pathname, authed]);
@@ -244,6 +249,10 @@ export default function App() {
         {mobilIlova() && <Route path="/testlar" element={<TestlarIlova />} />}
         {mobilIlova() && <Route path="/organish" element={<OrganishIlova />} />}
         {mobilIlova() && <Route path="/men" element={<ProfilIlova />} />}
+        {mobilIlova() && <Route path="/guruhim" element={<Guruhim />} />}
+        {mobilIlova() && <Route path="/guruhlar" element={<Guruhlar />} />}
+        {mobilIlova() && <Route path="/guruhlar/:id" element={<Guruh />} />}
+        {mobilIlova() && <Route path="/guruhlar/:id/oquvchi/:uid" element={<Oquvchi />} />}
         <Route path="/reyting" element={<Rating />} />
         <Route path="/qidiruv" element={<Qidiruv />} />
         {/* Smart darslar (2026-12-03) va boshqaruvi; shablon videolari boshqaruvi — faqat saytda */}

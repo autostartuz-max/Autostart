@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Menu, BadgeCheck, Plus, Trash2, Save, RotateCcw, Search, Users, X, GraduationCap } from 'lucide-react';
 import {
   adminApi, hasAdmin, canManageQuestions, ensureAdminAuto, clearAdmin,
-  type IlovaMatnlar, type ObunaQator, type TarifSorovQator, type KutilayotganQator, type UstozQator,
+  type IlovaMatnlar, type ObunaQator, type TarifSorovQator, type KutilayotganQator, type UstozQator, type UstozArizaQator,
 } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
@@ -96,6 +96,9 @@ export default function AdminTariflar() {
   // Do'st hali ro'yxatdan o'tmagan — kutilayotgan obunalar; ustozlar (bepul doimiy Premium)
   const [kutilayotgan, setKutilayotgan] = useState<KutilayotganQator[]>([]);
   const [ustozlar, setUstozlar] = useState<UstozQator[]>([]);
+  // "Ustoz bo'lish" arizalari — ilovadan (2026-12-04, Avtomaktab)
+  const [arizalar, setArizalar] = useState<UstozArizaQator[]>([]);
+  const kutilayotganAriza = arizalar.filter((a) => a.holat === 'kutilmoqda').length;
   const [ustozRaqam, setUstozRaqam] = useState('');
   const [ustozIsm, setUstozIsm] = useState('');
   // Push-xabarnoma
@@ -136,6 +139,7 @@ export default function AdminTariflar() {
       })
       .catch((e) => xato(e, 'Ma’lumotni yuklab bo‘lmadi'));
     adminApi.ustozlar().then((r) => setUstozlar(r.ustozlar || [])).catch(() => { /* eski server */ });
+    adminApi.ustozArizalar().then((r) => setArizalar(r.list || [])).catch(() => { /* eski server */ });
     adminApi.xabarnomaHolat().then(setPush).catch(() => { /* eski server */ });
   };
   const xabarnomaYubor = async () => {
@@ -158,6 +162,21 @@ export default function AdminTariflar() {
       xabar('Ustoz qo‘shildi — shu raqamli foydalanuvchiga Premium bepul va muddatsiz ochildi');
       yukla();
     } catch (e) { xato(e, 'Qo‘shib bo‘lmadi'); }
+    setBand(false);
+  };
+  const arizaHal = async (a: UstozArizaQator, holat: 'tasdiqlandi' | 'rad') => {
+    const savol = holat === 'tasdiqlandi'
+      ? `${a.ism} (${a.maktab}) ustoz sifatida tasdiqlansinmi?
+
+Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochiladi.`
+      : `${a.ism} arizasi rad etilsinmi?`;
+    if (!window.confirm(savol)) return;
+    setBand(true); setErr('');
+    try {
+      await adminApi.ustozArizaHolat(a.id, holat);
+      xabar(holat === 'tasdiqlandi' ? 'Tasdiqlandi — ustozga xabar yuborildi' : 'Ariza rad etildi');
+      yukla();
+    } catch (e) { xato(e, 'Bajarib bo‘lmadi'); }
     setBand(false);
   };
   const ustozOchir = async (u: UstozQator) => {
@@ -309,6 +328,7 @@ export default function AdminTariflar() {
                 {BOLIMLAR.map((b) => (
                   <button key={b.id} className={bolim === b.id ? 'faol' : ''} onClick={() => setBolim(b.id)}>
                     {b.nom}{b.id === 'sorovlar' && yangiSoni > 0 ? ` (${yangiSoni})` : ''}
+                    {b.id === 'ustozlar' && kutilayotganAriza > 0 ? ` (${kutilayotganAriza} ariza)` : ''}
                   </button>
                 ))}
               </div>
@@ -445,6 +465,40 @@ export default function AdminTariflar() {
                   <button className="adm-btn primary" disabled={band || !tanlangan} onClick={qolda}>
                     <BadgeCheck size={16} /> Tarifni yoqish
                   </button>
+                </div>
+              )}
+
+              {bolim === 'ustozlar' && arizalar.length > 0 && (
+                <div className="atf-karta atf-forma">
+                  <h3>Ustoz bo‘lish arizalari</h3>
+                  <p className="atf-izoh">
+                    Ilovada Profil → Avtomaktab → «Ustoz bo‘lish» orqali yuboriladi. Tasdiqlansa raqam pastdagi ustozlar ro‘yxatiga
+                    qo‘shiladi: foydalanuvchi guruh ochib, o‘quvchilarining tayyorligini kuzatadi va Premium bepul ochiladi.
+                  </p>
+                  <div className="atf-jadval-joy">
+                    <table className="atf-jadval">
+                      <thead><tr><th>Ism</th><th>Avtomaktab</th><th>Hisob</th><th>Sana</th><th>Holat</th><th /></tr></thead>
+                      <tbody>
+                        {arizalar.map((a) => (
+                          <tr key={a.id}>
+                            <td>{a.ism}</td>
+                            <td>{a.maktab}</td>
+                            <td className="atf-kim"><b>{a.user.firstName}</b><small>ID {a.user.id}{a.user.phone ? ' · ' + raqamKorinish(a.user.phone) : ''}</small></td>
+                            <td>{vaqt(a.createdAt)}</td>
+                            <td>{a.holat === 'kutilmoqda' ? 'Kutilmoqda' : a.holat === 'tasdiqlandi' ? 'Tasdiqlangan' : 'Rad etilgan'}</td>
+                            <td className="atf-amal">
+                              {a.holat !== 'tasdiqlandi' && (
+                                <button className="adm-mini" disabled={band} onClick={() => arizaHal(a, 'tasdiqlandi')}>Tasdiqlash</button>
+                              )}
+                              {a.holat === 'kutilmoqda' && (
+                                <button className="adm-mini danger" disabled={band} onClick={() => arizaHal(a, 'rad')}>Rad etish</button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 

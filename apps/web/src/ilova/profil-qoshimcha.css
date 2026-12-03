@@ -70,8 +70,12 @@
 .pq-matn { margin: 0 2px 10px; color: #b8c4d6; font-size: 14px; font-weight: 600; line-height: 1.45; }
 /* Darajalar zinapoyasi: o'tilganlari xira, joriysi sariq hoshiyada */
 .pq-zina { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.pq-zina > li { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: #1d2a3d;
-  border: 1.5px solid #2d3c4e; }
+.pq-zina > li { border-radius: 14px; background: #1d2a3d; border: 1.5px solid #2d3c4e; overflow: hidden; }
+/* Qator — tugma: bosilsa o'sha daraja tabrigining namunasi ochiladi (2026-12-04) */
+.pq-zina-tugma { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 10px 0 12px; border: 0;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pq-zina-tugma:active { background: rgba(127, 127, 127, .12); }
+.pq-zina-play { flex: none; width: 16px; height: 16px; margin-left: 2px; color: #94a4be; fill: currentColor; opacity: .8; }
 .pq-zina > li.otilgan { opacity: .55; }
 .pq-zina > li.joriy { border-color: #ffee00; background: rgba(255, 238, 0, .08); }
 .pq-zina-ik { flex: none; width: 28px; font-size: 22px; line-height: 1; text-align: center; }

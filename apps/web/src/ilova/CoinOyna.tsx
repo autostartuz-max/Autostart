@@ -1,6 +1,7 @@
 import PastkiOyna from '../components/PastkiOyna';
 import type { BallMen } from '../api';
-import { DARAJALAR, darajaIndeksi } from './darajalar';
+import { Play } from 'lucide-react';
+import { DARAJALAR, DARAJA_OSHDI, darajaIndeksi } from './darajalar';
 import { Tanga, raqam } from './Tanga';
 import './profil-qoshimcha.css';
 
@@ -80,12 +81,22 @@ export default function CoinOyna({ ball, onClose }: { ball: BallMen; onClose: ()
       <ol className="pq-zina">
         {DARAJALAR.map((d, i) => (
           <li key={d.nom} className={i < joriy ? 'otilgan' : i === joriy ? 'joriy' : undefined}>
-            <span className="pq-zina-ik" aria-hidden="true">{d.qahramon}</span>
-            <span className="pq-zina-nom">{d.nom}{i === joriy ? ' — siz' : ''}</span>
-            <b>{d.dan === 0 ? 'boshlanish' : `${raqam(d.dan)} coin`}</b>
+            {/* Bosilsa — shu darajaga chiqqandagi tabrik namunasi (ilova/DarajaTabrik.tsx) */}
+            <button
+              type="button"
+              className="pq-zina-tugma"
+              onClick={() => window.dispatchEvent(new CustomEvent(DARAJA_OSHDI, { detail: { nom: d.nom, namuna: true } }))}
+              aria-label={`${d.nom} darajasi tabrigini ko‘rish`}
+            >
+              <span className="pq-zina-ik" aria-hidden="true">{d.qahramon}</span>
+              <span className="pq-zina-nom">{d.nom}{i === joriy ? ' — siz' : ''}</span>
+              <b>{d.dan === 0 ? 'boshlanish' : `${raqam(d.dan)} coin`}</b>
+              <Play className="pq-zina-play" aria-hidden="true" />
+            </button>
           </li>
         ))}
       </ol>
+      <p className="pq-izoh">Darajani bosing — unga chiqqaningizda chiqadigan tabrikni oldindan ko‘ring.</p>
 
       <h3 className="pq-bolim">Coin nima uchun beriladi</h3>
       <ul className="pq-sabablar">

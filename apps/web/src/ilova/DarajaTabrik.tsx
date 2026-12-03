@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DARAJALAR, DARAJA_OSHDI, darajaIndeksi } from './darajalar';
 import { Tanga } from './Tanga';
 import DarajaLogo from './DarajaLogo';
@@ -14,20 +14,35 @@ const TANGA_SONI = 26;
  */
 export default function DarajaTabrik() {
   const [nom, setNom] = useState<string | null>(null);
+  // Namuna — "Coinlar nima evaziga" oynasida daraja bosilganda oldindan ko'rish (2026-12-04, @Hisobchi:
+  // "tabriklash grafikalarini ko'rish imkoni bo'lmadi, ma'lum darajaga yetmadim")
+  const [namuna, setNamuna] = useState(false);
 
   useEffect(() => {
-    const ochil = (e: Event) => setNom((e as CustomEvent).detail?.nom || null);
+    const ochil = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      setNom(d?.nom || null);
+      setNamuna(!!d?.namuna);
+    };
     window.addEventListener(DARAJA_OSHDI, ochil);
     return () => window.removeEventListener(DARAJA_OSHDI, ochil);
   }, []);
 
-  // Telefonning "orqaga" tugmasi — avval tabrik yopiladi
+  // Telefonning "orqaga" tugmasi — faqat tabrik yopiladi. Namuna pastki oyna ichidan ochiladi: tinglovchi ilova
+  // ochilganda BIR MARTA ro'yxatga olinadi, shunda oynalarnikidan oldin ishlaydi va ularni to'xtatadi (window'da
+  // capture ham ro'yxat tartibida ishlaydi — sinab ko'rildi), aks holda oyna ham birga yopilardi.
+  const ochiq = useRef(false);
+  ochiq.current = !!nom;
   useEffect(() => {
-    if (!nom) return;
-    const orqaga = (e: Event) => { e.preventDefault(); setNom(null); };
+    const orqaga = (e: Event) => {
+      if (!ochiq.current) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setNom(null);
+    };
     window.addEventListener('ilova:orqaga', orqaga);
     return () => window.removeEventListener('ilova:orqaga', orqaga);
-  }, [nom]);
+  }, []);
 
   // Har tanganing yo'nalishi (har ochilishda yangi)
   const tangalar = useMemo(
@@ -76,6 +91,8 @@ export default function DarajaTabrik() {
           ))}
         </div>
 
+        {namuna && <div className="dt-namuna">Namuna: {d.nom} darajasiga chiqqaningizda shunday tabrik chiqadi</div>}
+
         <div className="dt-matn">
           <DarajaLogo nom={d.nom} size={84} className="dt-logo" />
           <div className="dt-tabrik">Tabriklaymiz!</div>
@@ -89,7 +106,7 @@ export default function DarajaTabrik() {
               Keyingi daraja: {keyingi.nom} — {keyingi.dan} coin{keyingi.nom === 'Pilot' ? ' va barcha savollarga to‘g‘ri javob' : ''}
             </div>
           )}
-          <button type="button" className="dt-tugma" onClick={() => setNom(null)}>Davom etish</button>
+          <button type="button" className="dt-tugma" onClick={() => setNom(null)}>{namuna ? 'Yopish' : 'Davom etish'}</button>
         </div>
       </div>
     </div>

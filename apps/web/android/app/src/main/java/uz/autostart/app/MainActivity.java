@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
     registerPlugin(FaslIkonaPlugin.class); // fasliy ilova belgisi
+    registerPlugin(XavfsizEkranPlugin.class); // video paytida ekran yozuvi/skrinshot taqiqi
     super.onCreate(savedInstanceState);
   }
 

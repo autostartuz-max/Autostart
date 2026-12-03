@@ -122,9 +122,13 @@ export default function TestPlayer() {
   const [fabOpen, setFabOpen] = useState(false); // "O'rganish" menyusi ochiqmi
   const [showVideo, setShowVideo] = useState(false); // "Video" oynasi
   // Shablon video darslari (2026-12-03): shablon raqami → versiya. Savolning o'z videosi bo'lmasa shu ochiladi;
-  // natija oynasidagi "Shablon video darsi" tugmasi — savolnikidan qat'i nazar shablon videosi (shablonDarsi)
+  // natija oynasidagi "Shablon video darsi" tugmasi va test paytidagi tavsiya — savolnikidan qat'i nazar shu shablon
+  // videosi (majburShablon). 2026-12-03 (#37, @Hisobchi: "test yechayotganda ushbu videoni ko'rishni tavsiya etish"):
+  // shablonda video bo'lsa birinchi xato javobdan keyin pastda taklif chiqadi (bir testda bir marta)
   const [shablonVid, setShablonVid] = useState<Map<number, number>>(new Map());
-  const [shablonDarsi, setShablonDarsi] = useState(false);
+  const [majburShablon, setMajburShablon] = useState<number | null>(null);
+  const [tavsiya, setTavsiya] = useState<number | null>(null);
+  const tavsiyaBoldi = useRef(false);
   useEffect(() => {
     api.shablonVideolar().then((r) => setShablonVid(new Map((r.list || []).map((x) => [x.shablon, x.v])))).catch(() => {});
   }, []);
@@ -795,6 +799,10 @@ export default function TestPlayer() {
       if (r.coin) setCoinJami((c) => c + r.coin!);
       haptic(r.isCorrect ? 'success' : 'error');
       setAnswers((a) => ({ ...a, [q.id]: { chosen: [optId], isCorrect: r.isCorrect } }));
+      if (!r.isCorrect && mobil && !haqiqiyImtihon && q.shablon != null && shablonVid.has(q.shablon) && !tavsiyaBoldi.current) {
+        tavsiyaBoldi.current = true;
+        setTavsiya(q.shablon);
+      }
       // Sozlamaga qarab keyingi savolga avtomatik o'tish
       const auto = r.isCorrect ? settings.autoNextCorrect : settings.autoNextWrong;
       if (auto) {
@@ -829,9 +837,10 @@ export default function TestPlayer() {
   // Video dars — Silver tarifdan; 1-bilet namuna. Tarifi yetmaganga 20 soniyalik namuna, keyin tarif taklifi
   // (2026-12-01; avval oyna darhol chiqardi). Video yo'q savolda oyna "hali qo'shilmagan" deydi
   const videoNamuna = !!q.videoUrl && !ruxsat('video') && q.shablon !== 1;
-  const videoniOch = () => { setShablonDarsi(false); setShowVideo(true); };
+  const videoniOch = () => { setMajburShablon(null); setShowVideo(true); };
+  const shablonVideosiniOch = (n: number) => { setTavsiya(null); setMajburShablon(n); setShowVideo(true); };
   // Oynada qaysi shablon videosi: natijadan ochilsa — test shabloni, aks holda savolning o'z videosi yo'q bo'lsa — uning shabloni
-  const oynaShablon = shablonDarsi ? Number(shablon) || null : !q.videoUrl ? q.shablon ?? null : null;
+  const oynaShablon = majburShablon != null ? majburShablon : !q.videoUrl ? q.shablon ?? null : null;
   const oynaShablonV = oynaShablon != null ? shablonVid.get(oynaShablon) : undefined;
 
   const closeRule = () => setShowRule(false);
@@ -968,6 +977,11 @@ export default function TestPlayer() {
     haptic(r.isCorrect ? 'success' : 'error');
     const yangi = { ...answers, [q.id]: { chosen: [optId], isCorrect: r.isCorrect } };
     setAnswers(yangi);
+    // Video sharh tavsiyasi (#37): shablonda video bo'lsa — birinchi xatodan keyin, bir testda bir marta
+    if (!r.isCorrect && mobil && !haqiqiyImtihon && q.shablon != null && shablonVid.has(q.shablon) && !tavsiyaBoldi.current) {
+      tavsiyaBoldi.current = true;
+      setTavsiya(q.shablon);
+    }
 
     // IMTIHON QOIDASI: xatolar chegarasidan oshsa — test shu yerda tugaydi
     const xatolar = questions.filter((qq) => yangi[qq.id] && !yangi[qq.id].isCorrect).length;
@@ -1235,6 +1249,15 @@ export default function TestPlayer() {
 
       {/* ===== Ilova: "O'rganish" menyusi — pastda chapdan bir qator: "O'rganish"/"Yopish",
            ochilganda uning o'ng tomonida Qoida, Video, Ovoz (javoblarni yopmaydi) ===== */}
+      {/* Video sharh tavsiyasi (#37): birinchi xatodan keyin, shablonda video bo'lsa */}
+      {mobil && tavsiya != null && !showVideo && !finished && (
+        <div className="tpm-tavsiya" role="status">
+          <span className="tpm-tavsiya-ik" aria-hidden="true"><Play size={16} fill="currentColor" /></span>
+          <span className="tpm-tavsiya-t"><b>{tavsiya}-shablon video sharhi</b> xatoni tushunib olishga yordam beradi</span>
+          <button type="button" className="tpm-tavsiya-ha" onClick={() => shablonVideosiniOch(tavsiya)}>Ko‘rish</button>
+          <button type="button" className="tpm-tavsiya-x" onClick={() => setTavsiya(null)} aria-label="Yopish"><X size={16} /></button>
+        </div>
+      )}
       {mobil && (
         <div ref={fabRef} className={'tpm-fab' + (fabOpen ? ' open' : '')}>
           <button
@@ -1561,7 +1584,7 @@ export default function TestPlayer() {
             </div>
             {/* Shablon video darsi (2026-12-03, @Hisobchi: "har 20 ta testga raqamlangan videolar — shularni tavsiya qilsa") */}
             {mobil && shablon && shablonVid.has(Number(shablon)) && (
-              <button className="rbtn rvideo" onClick={() => { setFinished(false); setShablonDarsi(true); setShowVideo(true); }}>
+              <button className="rbtn rvideo" onClick={() => { setFinished(false); shablonVideosiniOch(Number(shablon)); }}>
                 ▶ {shablon}-shablon video darsini ko‘rish
               </button>
             )}

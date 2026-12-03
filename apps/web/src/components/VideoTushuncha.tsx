@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, RotateCw, Settings, Maximize } from 'lucide-react';
+import { useXavfsizEkran } from '../ilova/xavfsizEkran';
 
 /** 70.4 -> "1:10" */
 const vaqt = (s: number) => {
@@ -29,6 +30,8 @@ export default function VideoTushuncha({ src, onTugadi, namuna, onNamunaTugadi }
   const v = useRef<HTMLVideoElement>(null);
   const quti = useRef<HTMLDivElement>(null);
   const namunaTugadi = useRef(false);
+  // Video ochiq turganda ekran yozuvi va skrinshot taqiqlanadi (2026-12-03, "ko'chirib bo'lmas qilib")
+  useXavfsizEkran();
   const namunaniYop = () => {
     if (!namuna || namunaTugadi.current) return;
     namunaTugadi.current = true;

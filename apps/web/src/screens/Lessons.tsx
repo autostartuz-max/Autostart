@@ -10,6 +10,7 @@ import '../tarif/tarif.css';
 import { TOIFALAR, TOIFA_IZOH, hajm, sana } from '../lessons';
 import AppSidebar from '../components/AppSidebar';
 import { mobilIlova } from '../native';
+import { useXavfsizEkran } from '../ilova/xavfsizEkran';
 import '../dashboard.css';
 
 /** Bo'sh qiymat — "Hammasi", ya'ni barcha toifadagi darslar bir sahifada. */
@@ -28,6 +29,8 @@ export default function Lessons() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [toifa, setToifa] = useState<string>(HAMMASI);
   const [ochilgan, setOchilgan] = useState<number | null>(null); // qaysi video ijro etilyapti
+  // Dars videosi ochiq turganda ekran yozuvi va skrinshot taqiqlanadi (2026-12-03)
+  useXavfsizEkran(ochilgan !== null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   // Ilovada admin paneli yo'q — "Video joylash" tugmasi ham ko'rinmaydi

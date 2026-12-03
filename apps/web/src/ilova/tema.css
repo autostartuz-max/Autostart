@@ -121,6 +121,11 @@
   box-shadow: 0 3px 10px rgba(31, 30, 29, .16);
   object-position: center;
 }
+/* Bellashuv kartasi yorug' mavzuda ham to'q (2026-12-03, @Hisobchi: "Bellashuv fonini qarab qo'yish kerakmikan?"):
+   rasmning foni to'q (#3b3937, to'q mavzu kartasi rangi) — oq kartada tepasi kulrang dog' bo'lib qolardi.
+   "Test yechish" kartasi kabi to'q turadi: rasm va karta foni bir xil, chok ko'rinmaydi */
+:root[data-theme="light"] .ilv .ilv-karta.ilv-karta-fonli { background: #3b3937; box-shadow: 0 4px 16px rgba(31, 30, 29, .18); }
+:root[data-theme="light"] .ilv .ilv-karta.ilv-karta-fonli .ilv-karta-sarlavha { color: #ffffff; }
 /* Oq kartochkalar och fondan ajralib tursin */
 :root[data-theme="light"] .ilv .ilv-karta,
 :root[data-theme="light"] .ilv .ilv-pr-karta,

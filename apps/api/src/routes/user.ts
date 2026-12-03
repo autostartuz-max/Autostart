@@ -19,6 +19,7 @@ import { keshla } from '../kesh';
 import { BELGI_TANLOV, belgiJson, belgiTartibi } from '../belgilar';
 import { AKSIYA_TANLOV, AKSIYA_TARTIBI, aksiyaJson } from '../aksiyalar';
 import { rasmVariant } from '../savolRasm';
+import { savolQidir } from '../qidiruv';
 
 // Telefon raqamni +998XXXXXXXXX ko'rinishiga keltiradi
 function normPhone(raw: any): string | null {
@@ -280,7 +281,7 @@ userRouter.get(
     ]);
     if (!a) return res.status(404).json({ error: 'Ovoz yoʻq' });
     // Audio sharh — Standart tarifdan (1-bilet namunasi hammaga ochiq). 2026-12-01 (@Hisobchi: "10–15 sekund izoh
-    // berib turib keyin [tarif oynasini] qo'ysak"): tarifsizlarga boshidagi 15 soniyasi, keyin ilova tarif taklif qiladi
+    // berib turib keyin [tarif oynasini] qo'ysak"): tarifsizlarga boshidagi 10 soniyasi (2026-12-03 gacha 15), keyin ilova tarif taklif qiladi
     if (q?.shablon !== 1 && kalitDarajasi(req.query.k) < IMKONIYAT_DARAJA.audio) {
       const namuna = await audioNamuna(id, a.data);
       if (!namuna) return res.status(403).json({ error: 'Audio sharh Standart tarifida', tarif: 'standart' });
@@ -554,6 +555,25 @@ userRouter.get(
   })
 );
 
+/* ---------- Savollar ichidan qidiruv (2026-12-03): ro'yxat uchun qisqa javob ---------- */
+userRouter.get(
+  '/qidiruv',
+  requireUser,
+  ah(async (req, res) => {
+    const idlar = await savolQidir(String(req.query.q || ''), 60);
+    if (!idlar.length) return res.json({ list: [] });
+    const qs = await prisma.question.findMany({
+      where: { id: { in: idlar } },
+      select: { id: true, shablon: true, order: true, textLat: true, imageUrl: true },
+    });
+    const tartib = new Map(idlar.map((id, i) => [id, i]));
+    qs.sort((a, b) => (tartib.get(a.id) ?? 0) - (tartib.get(b.id) ?? 0));
+    res.json({
+      list: qs.map((q) => ({ id: q.id, shablon: q.shablon, tartib: q.order > 0 ? q.order : null, matn: q.textLat, rasm: q.imageUrl })),
+    });
+  })
+);
+
 /* ---------- Savollar ---------- */
 userRouter.get(
   '/questions',
@@ -582,6 +602,15 @@ userRouter.get(
       const tartib = new Map(idlar.map((id, i) => [id, i]));
       topilgan.sort((a, b) => (tartib.get(a.id) ?? 0) - (tartib.get(b.id) ?? 0));
       return res.json(topilgan);
+    }
+
+    // Qidiruv natijalari test sifatida (2026-12-03): ?mode=qidiruv&q=so'z — topilgan savollar, topilish tartibida
+    if (mode === 'qidiruv') {
+      const idlar = await savolQidir(String(req.query.q || ''), 60);
+      if (!idlar.length) return res.json([]);
+      const topilgan = await prisma.question.findMany({ where: { status: 'published', id: { in: idlar } }, include: questionInclude });
+      const tartib = new Map(idlar.map((id, i) => [id, i]));
+      return res.json(topilgan.sort((a, b) => (tartib.get(a.id) ?? 0) - (tartib.get(b.id) ?? 0)));
     }
 
     const base: any = { status: 'published' };

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { ChevronRight, Crown, MapPin, Receipt, Share2, Trophy, Zap } from 'lucide-react';
+import { CalendarClock, ChevronRight, Crown, MapPin, Pencil, Receipt, Share2, Trophy, Zap } from 'lucide-react';
 import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import ReytingOyna from '../../ilova/ReytingOyna';
 import CoinOyna, { COIN_SABABLAR } from '../../ilova/CoinOyna';
+import { Avatar } from '../../ilova/avatarlar';
+import AvatarTanlash from '../../ilova/AvatarTanlash';
+import DarsJadvaliOyna from '../../ilova/DarsJadvaliOyna';
 import { Tanga, raqam } from '../../ilova/Tanga';
 import { CHET_EL } from '../../hudud/hududlar';
 import TolovlarOyna from '../../ilova/TolovlarOyna';
@@ -34,7 +37,7 @@ import '../../ilova/profil.css';
 // api.me() javobining kerakli qismi (types.ts dagi Me da createdAt va streak yo'q)
 interface MeQisqa {
   user: {
-    id: number; firstName: string; createdAt?: string;
+    id: number; firstName: string; createdAt?: string; avatarUrl?: string | null;
     category?: string; examDate?: string | null; viloyat?: string | null; tuman?: string | null;
   };
   stats?: { streak?: number };
@@ -70,7 +73,7 @@ export default function ProfilIlova() {
   const [ballXato, setBallXato] = useState<'' | 'tarmoq' | 'yoq'>('');
   const [xabar, setXabar] = useState('');
   // Profil oynalari: imtihon sanasi, toifa, hudud, reyting (hudud bo'yicha), to'lovlarim, coinlar nima evaziga
-  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin'>('');
+  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin' | 'avatar' | 'jadval'>('');
   const tarif = useTarif();
   // Saqlangandan keyin: javobdagi foydalanuvchini qo'yamiz va /me ni yangilaymiz (Bosh sahifa ham shundan oladi)
   const saqla = async (data: Record<string, unknown>) => {
@@ -156,7 +159,11 @@ export default function ProfilIlova() {
       <section className={'ilv-pr-daraja' + (ball && d ? '' : ' ilv-pr-daraja-qisqa')}>
         <span className="ilv-asosiy-chiziq ilv-ani" aria-hidden="true" />
         <div className="ilv-pr-kim">
-          <span className="ilv-pr-avatar" aria-hidden="true">{harf}</span>
+          {/* Avatar (2026-12-03): bosilsa — o'z rasmi yoki tayyor avatar tanlash */}
+          <button type="button" className="ilv-pr-avatar-tugma" onClick={() => me && setOyna('avatar')} aria-label="Avatarni o‘zgartirish">
+            <Avatar url={me?.user.avatarUrl} ism={ism} className="ilv-pr-avatar" />
+            <span className="ilv-pr-avatar-qalam" aria-hidden="true"><Pencil /></span>
+          </button>
           <div className="ilv-pr-kim-t">
             <b className="ilv-pr-ism">{ism}</b>
             {id != null && (
@@ -225,6 +232,13 @@ export default function ProfilIlova() {
           </small>
         </span>
         <ChevronRight aria-hidden="true" />
+      </button>
+
+      {/* Dars jadvalim (2026-12-03, @Hisobchi): nazariy/amaliy dars kunlari — darsdan oldin eslatma keladi */}
+      <button type="button" className="ilv-pr-sozlama" onClick={() => setOyna('jadval')}>
+        <CalendarClock aria-hidden="true" className="ilv-pr-sozlama-ik" />
+        <span>Dars jadvalim</span>
+        <ChevronRight aria-hidden="true" className="ilv-pr-sozlama-strelka" />
       </button>
 
       {/* To'lovlarim (2026-11-30, @Hisobchi) — qabul qilingan to'lovlar va kutilayotgan so'rovlar */}
@@ -334,6 +348,15 @@ export default function ProfilIlova() {
       )}
       {oyna === 'tolovlar' && <TolovlarOyna onClose={() => setOyna('')} onTariflar={() => nav('/tariflar')} />}
       {oyna === 'coin' && ball && <CoinOyna ball={ball} onClose={() => setOyna('')} />}
+      {oyna === 'avatar' && me && (
+        <AvatarTanlash
+          joriy={me.user.avatarUrl}
+          ism={ism}
+          onClose={() => setOyna('')}
+          onSaqla={(avatarUrl) => { setMe((m) => (m ? { ...m, user: { ...m.user, avatarUrl } } : m)); api.me().then(setMe).catch(() => {}); }}
+        />
+      )}
+      {oyna === 'jadval' && <DarsJadvaliOyna onClose={() => setOyna('')} />}
     </Ekran>
   );
 }

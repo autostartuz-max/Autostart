@@ -17,7 +17,7 @@ export const COIN_SABABLAR: [keyof BallMen['qiymatlar'], string, boolean?][] = [
   ['seriya', '15 kun uzluksiz faollik'],
   ['shablon', 'Shablonni yiqilmasdan tugatish (3 tadan kam xato)'],
   ['sharh', 'Testlar video sharhlarini ko‘rish (har 20 talik shablon)'],
-  ['nazariy', 'Nazariy video darsliklarni ko‘rish (har mashg‘ulot)', true],
+  ['nazariy', 'Smart darslar videosini ko‘rish (har dars)'],
   ['video', 'Avtodromda amaliy mashg‘ulotlarni kuzatish (har bir video)'],
   ['oktagonJang', 'Bellashuvda jang'],
   ['oktagonGalaba', 'Bellashuvda g‘alaba (qo‘shimcha)'],
@@ -38,6 +38,7 @@ const SABAB_NOMI: Record<string, string> = {
   'oktagon-galaba': 'Bellashuvda g‘alaba',
   taklif: 'Do‘stingiz ro‘yxatdan o‘tdi',
   maktab: 'Do‘stingiz maktabga yozildi',
+  nazariy: 'Smart dars ko‘rildi',
 };
 
 const OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];

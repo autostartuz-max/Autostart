@@ -23,7 +23,7 @@ export default function TestlarIlova() {
 
   return (
     <Ekran faol="testlar">
-      <TepaQator ong={<QidiruvTugma onClick={() => nav('/mavzular')} />} />
+      <TepaQator ong={<QidiruvTugma onClick={() => nav('/qidiruv')} />} />
       <h1 className="ilv-ekran-sarlavha">Testlar</h1>
       <div className="ilv-karta-tor">
         <IlovaKarta tur="test" sarlavha="Barcha testlar" ikonka={<Hujjat />} onClick={() => nav('/test?mode=all')} />

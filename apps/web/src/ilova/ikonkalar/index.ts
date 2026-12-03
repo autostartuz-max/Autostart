@@ -15,3 +15,4 @@ export { default as Shapka } from './Shapka';
 export { default as SavolPufak } from './SavolPufak';
 export { default as Kitoblar } from './Kitoblar';
 export { default as Yulduz } from './Yulduz';
+export { default as SmartEkran } from './SmartEkran';

@@ -117,7 +117,11 @@ model User {
   // PATCH /me bu maydonni QABUL QILMAYDI (huquq oshirishning oldini olish uchun);
   // faqat /admin/users/:id/role orqali, FAQAT owner tomonidan o'zgartiriladi.
   role             String            @default("user")
+  // Avatar (2026-12-03): "preset:<kalit>" — tayyor chizilgan avatar, "/api/avatar/<id>?v=…" — o'zi yuklagan rasm
   avatarUrl        String?
+  // Dars jadvali (2026-12-03): { darslar: [{ tur: nazariy|amaliy, kunlar: [1..7], soat: "09:00" }], oldin: daqiqa }
+  // Push-eslatma: "Bugun soat 9:00 da amaliy mashg'ulot — avtomaktabga boring" (darsEslatma.ts)
+  darsJadvali      Json?
   lang             String            @default("uz")
   alphabet         String            @default("lat") // lat | cyr
   category         String            @default("B")
@@ -497,4 +501,34 @@ model IlovaSozlama {
   id        Int      @id @default(1)
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+/// Shablon (bilet) video darsi — har 20 talik shablonga bitta (2026-12-03, @Hisobchi: "har 20 ta testga o'ziga moslab
+/// raqamlangan videolar bo'ladi"). Test oynasidagi "Video" savolning o'z videosi bo'lmasa shu videoni ochadi.
+/// Fayl amaliy darslar papkasida (uploads/lessons): siqilgan nusxa, muqova va namuna o'sha yo'l bilan yasaladi.
+model ShablonVideo {
+  shablon   Int      @id
+  fileName  String
+  sizeBytes Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Smart darslar (2026-12-03, @Hisobchi: "AI orqali ishlangan eng zarur darslar va testlar") — muhim mavzu bo'yicha
+/// video va undan keyin 4–5 ta test, Premium tarifida. Video fayli uploads/lessons da (amaliy darslar kabi).
+model SmartDars {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String   @default("")
+  fileName    String?
+  sizeBytes   Float    @default(0)
+  order       Int      @default(0)
+  /// draft — faqat admin ko'radi, published — hammaga
+  status      String   @default("draft")
+  /// Testlar: [{ savol, variantlar: [{ matn, togri }], izoh?, savolId? }] — savolId: bankdan olingan (rasmi o'sha savolniki)
+  testlar     Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, order])
 }

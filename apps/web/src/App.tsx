@@ -27,6 +27,11 @@ import Topics from './screens/Topics';
 import Tickets from './screens/Tickets';
 import Mistakes from './screens/Mistakes';
 import Rating from './screens/Rating';
+import Qidiruv from './screens/Qidiruv';
+import SmartDarslar from './screens/SmartDarslar';
+import SmartDars from './screens/SmartDars';
+import AdminSmart from './screens/AdminSmart';
+import AdminShablonVideo from './screens/AdminShablonVideo';
 import Solved from './screens/Solved';
 import Legal from './screens/Legal';
 import Contact from './screens/Contact';
@@ -106,7 +111,7 @@ export default function App() {
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
     // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon)(\/|$)/.test(loc.pathname)) return;
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart)(\/|$)/.test(loc.pathname)) return;
     testEkrani(true);
     return () => testEkrani(false);
   }, [loc.pathname, authed]);
@@ -240,6 +245,12 @@ export default function App() {
         {mobilIlova() && <Route path="/organish" element={<OrganishIlova />} />}
         {mobilIlova() && <Route path="/men" element={<ProfilIlova />} />}
         <Route path="/reyting" element={<Rating />} />
+        <Route path="/qidiruv" element={<Qidiruv />} />
+        {/* Smart darslar (2026-12-03) va boshqaruvi; shablon videolari boshqaruvi — faqat saytda */}
+        <Route path="/smart" element={<SmartDarslar />} />
+        <Route path="/smart/:id" element={<SmartDars />} />
+        {!mobilIlova() && <Route path="/smart/boshqaruv" element={<AdminSmart />} />}
+        {!mobilIlova() && <Route path="/shablon-video/boshqaruv" element={<AdminShablonVideo />} />}
         {/* Faqat ishlab chiqishda: ilova ikonkalari ko'rigi (production build'da yo'q) */}
         {(import.meta as any).env?.DEV && <Route path="/ilv-korik" element={<IkonkaKorik />} />}
         {(import.meta as any).env?.DEV && <Route path="/ilv-komponent" element={<KomponentKorik />} />}

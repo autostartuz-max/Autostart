@@ -4,6 +4,7 @@ import PastkiOyna from '../components/PastkiOyna';
 import { api, type BallMen, type ReytingDoira, type ReytingJavob } from '../api';
 import { CHET_EL } from '../hudud/hududlar';
 import { Tanga, raqam } from './Tanga';
+import { Avatar } from './avatarlar';
 import './profil-qoshimcha.css';
 
 /**
@@ -116,7 +117,9 @@ export default function ReytingOyna({ orinlar, hudud, onHudud, onClose }: {
             {qatorlar.map((x, i) => (
               <li key={i} className={x.men ? 'men' : undefined}>
                 <span className={'pq-n' + (x.orin <= 3 ? ' medal m' + x.orin : '')}>{x.orin}</span>
-                <span className={'pq-av r' + (x.r ?? 0)} aria-hidden="true">{harf(x.ism)}</span>
+                {x.av
+                  ? <Avatar url={x.av} ism={x.ism} className="pq-av" />
+                  : <span className={'pq-av r' + (x.r ?? 0)} aria-hidden="true">{harf(x.ism)}</span>}
                 <span className="pq-ism">{x.ism}{x.men ? ' (siz)' : ''}</span>
                 <b className="pq-ball">{raqam(x.ball)}<Tanga className="pq-tanga" /></b>
               </li>

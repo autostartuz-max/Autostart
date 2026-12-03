@@ -1,0 +1,27 @@
+/* ===== Avatar (ilova/avatarlar.tsx, AvatarTanlash.tsx), 2026-12-03 ===== */
+.avatar { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; flex: none; }
+.avatar > svg, .avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Tanlash oynasi (PastkiOyna ichida; ilovada och yashil — pastki-oyna.css) */
+.av-joriy { display: flex; justify-content: center; margin: 0 0 14px; }
+.av-katta { width: 96px; height: 96px; font-size: 38px; font-weight: 800; background: #ffee00; color: #1f1e1d;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 6px 18px rgba(0, 0, 0, .18); }
+.av-yukla { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: 16px;
+  background: #2f9e44; color: #ffffff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.av-yukla svg { width: 20px; height: 20px; }
+.av-yukla:disabled { opacity: .6; cursor: default; }
+.av-izoh { margin: 8px 0 14px; text-align: center; font-size: 12.5px; font-weight: 600; opacity: .7; }
+.av-xato { margin: 0 0 12px; text-align: center; color: #e03131; font-size: 14px; font-weight: 700; }
+.av-tor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.av-katak { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px; border-radius: 16px;
+  background: rgba(255, 255, 255, .8); border: 2px solid transparent; font: inherit; color: inherit; cursor: pointer; }
+.av-katak.on { border-color: #2f9e44; }
+.av-katak small { max-width: 100%; overflow: hidden; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; text-overflow: ellipsis; }
+.av-orta { width: 58px; height: 58px; }
+.av-belgi { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: #2f9e44; color: #fff;
+  display: flex; align-items: center; justify-content: center; }
+.av-belgi svg { width: 13px; height: 13px; stroke-width: 3; }
+.av-olib { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 14px; min-height: 44px; border: 0;
+  border-radius: 14px; background: transparent; color: #e03131; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.av-olib svg { width: 17px; height: 17px; }
+@media (max-width: 360px) { .av-tor { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

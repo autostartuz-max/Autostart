@@ -5,9 +5,11 @@ import fs from 'fs';
 import { PORT, HOST, DEV_AUTH } from './env';
 import { userRouter, keshlarniIsit } from './routes/user';
 import { eslatmaPushniBoshla } from './eslatmaPush';
+import { darsEslatmasiniBoshla } from './darsEslatma';
 import { oktagonRouter } from './routes/oktagon';
 import { ballRouter } from './routes/ball';
 import { adminRouter } from './routes/admin';
+import { darslarRouter, darslarAdminRouter } from './routes/darslar';
 import { simRouter, simAdminRouter } from './routes/sim';
 import { tarifRouter, tarifAdminRouter } from './routes/tarif';
 import { requireAdmin } from './auth';
@@ -46,7 +48,7 @@ app.use('/api', (req, res, next) => {
   // Amaliy mashg'ulot videosi chegaradan tashqarida: bitta darsni ko'rish
   // o'nlab Range so'rovi qiladi va bitta sinf bitta IP dan kirsa, hammasi
   // 429 bilan to'xtab qolardi. Fayl statik kontent — cheklash foyda bermaydi.
-  if (/^\/lessons\/\d+\/video$/.test(req.path)) return next();
+  if (/^\/(lessons|smart|shablon-video)\/\d+\/video$/.test(req.path)) return next();
   // Oktagon jang holati va raqib qidirish soniyasiga bir marta so'raladi —
   // bitta sinf bitta IP dan o'ynasa ham umumiy chegaraga urilmasin (so'rov yengil)
   if (req.method === 'GET' && /^\/oktagon\/(qidir|taklif|jang\/\d+(\/qasos)?)$/.test(req.path)) return next();
@@ -61,6 +63,9 @@ app.use('/api/admin/sim', requireAdmin, simAdminRouter);
 app.use('/api/tarif', tarifRouter);
 app.use('/api/admin/tarif', requireAdmin, tarifAdminRouter);
 app.use('/api/ball', ballRouter);
+// Shablon videolari, Smart darslar, avatar, dars jadvali (2026-12-03)
+app.use('/api/admin/darslar', requireAdmin, darslarAdminRouter);
+app.use('/api', darslarRouter);
 app.use('/api', userRouter);
 app.use('/api/admin', adminRouter);
 
@@ -103,6 +108,8 @@ app.listen(PORT, HOST, () => {
   setTimeout(keshlarniIsit, 5000);
   // Qoldirilgan kunlar uchun push-eslatma — har kuni 19:00 da (eslatmaPush.ts)
   eslatmaPushniBoshla();
+  // Dars jadvali bo'yicha push — darsdan oldin (darsEslatma.ts)
+  darsEslatmasiniBoshla();
   console.log(`✅ Autostart API ishga tushdi: http://${HOST}:${PORT}  (DEV_AUTH=${DEV_AUTH})`);
   if (fs.existsSync(webDist)) console.log('   Frontend (web + admin) shu serverdan xizmat qilinmoqda.');
 });

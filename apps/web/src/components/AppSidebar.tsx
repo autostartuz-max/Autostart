@@ -6,7 +6,7 @@ import { mobilIlova } from '../native';
 import {
   Home, FileText, BookOpen, CircleAlert, HeartCrack, Heart, TriangleAlert, SignpostBig,
   Video, Info, ChartBar, TrendingUp, Trophy, Settings, MessageCircle, Moon,
-  ClipboardList, Shuffle, ShieldCheck, ScrollText, TicketPercent, BadgePercent, Car, BadgeCheck, Crown,
+  ClipboardList, Shuffle, ShieldCheck, ScrollText, TicketPercent, BadgePercent, Car, BadgeCheck, Crown, Sparkles, Clapperboard,
 } from 'lucide-react';
 import '../dashboard.css';
 
@@ -110,6 +110,10 @@ export default function AppSidebar({ active, open = false, onClose, wrong = 0 }:
         <button className={'db-navi' + (active === '/amaliy' ? ' active' : '')} onClick={() => go('/amaliy')}>
           <Video size={18} /> <span>Amaliy mashg‘ulotlar</span>
         </button>
+        {/* Smart darslar (2026-12-03): muhim mavzular — video + test, Premium */}
+        <button className={'db-navi' + (active === '/smart' ? ' active' : '')} onClick={() => go('/smart')}>
+          <Sparkles size={18} /> <span>Smart darslar</span>
+        </button>
         {/* Tariflar: Standart, Silver, Premium — sotib olish so'rovi */}
         <button className={'db-navi db-navi-tarif' + (active === '/tariflar' ? ' active' : '')} onClick={() => go('/tariflar')}>
           <Crown size={18} /> <span>Tariflar</span>
@@ -127,6 +131,12 @@ export default function AppSidebar({ active, open = false, onClose, wrong = 0 }:
             </button>
             <button className={'db-navi' + (active === '/amaliy/boshqaruv' ? ' active' : '')} onClick={() => go('/amaliy/boshqaruv')}>
               <Video size={18} /> <span>Video joylash</span>
+            </button>
+            <button className={'db-navi' + (active === '/shablon-video/boshqaruv' ? ' active' : '')} onClick={() => go('/shablon-video/boshqaruv')}>
+              <Clapperboard size={18} /> <span>Shablon videolari</span>
+            </button>
+            <button className={'db-navi' + (active === '/smart/boshqaruv' ? ' active' : '')} onClick={() => go('/smart/boshqaruv')}>
+              <Sparkles size={18} /> <span>Smart darslar</span>
             </button>
             <button className={'db-navi' + (active === '/belgilar/boshqaruv' ? ' active' : '')} onClick={() => go('/belgilar/boshqaruv')}>
               <SignpostBig size={18} /> <span>Yo‘l belgilari</span>

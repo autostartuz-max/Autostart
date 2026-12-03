@@ -110,5 +110,21 @@ export async function initNative() {
   // Fasliy ilova belgisi (qish/kuz/bahor) — ilova fonga o'tganda almashadi (faslIkona.ts)
   faslIkonasiniYangila();
 
+  // Video to'liq ekranga o'tganda — albom (yotiq) holat (2026-12-03, @Hisobchi: "videolar albomni katta ekran
+  // bo'lmayapti"): telefon tik turganda yotiq video ekranning o'rtasida kichkina qolardi. Hamma video uchun bitta
+  // tinglovchi: amaliy mashg'ulot, savol va shablon videolari, Smart darslar. Chiqqanda burilish yana erkin.
+  const toliqEkran = async () => {
+    const el: any = document.fullscreenElement || (document as any).webkitFullscreenElement;
+    const video: HTMLVideoElement | null = !el ? null : el.tagName === 'VIDEO' ? el : el.querySelector?.('video');
+    try {
+      const { ScreenOrientation } = await import('@capacitor/screen-orientation');
+      // Tik video (bo'yi enidan katta) tik qoladi
+      if (video && !(video.videoHeight > video.videoWidth)) await ScreenOrientation.lock({ orientation: 'landscape' });
+      else if (!el) await ScreenOrientation.unlock();
+    } catch { /* plagin yo'q (eski APK) */ }
+  };
+  document.addEventListener('fullscreenchange', toliqEkran);
+  document.addEventListener('webkitfullscreenchange', toliqEkran);
+
   SplashScreen.hide().catch(() => {});
 }

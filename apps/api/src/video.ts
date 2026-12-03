@@ -121,7 +121,7 @@ export function savolVideoNamuna(fileName: string): Promise<boolean> {
 }
 
 /**
- * Audio sharh namunasi (2026-12-01): ovoz bazada saqlanadi — vaqtinchalik faylga yozilib, boshidagi 15 soniyasi
+ * Audio sharh namunasi (2026-12-01): ovoz bazada saqlanadi — vaqtinchalik faylga yozilib, boshidagi AUDIO_NAMUNA_SONIYA (10) soniyasi
  * MP3 ga kesiladi. Nomida ovozning xeshi bor: admin ovozni almashtirsa namuna ham yangidan yasaladi (eskisi o'chadi).
  * Namunani yasab bo'lmasa (ffmpeg yo'q) — null, server avvalgidek 403 qaytaradi.
  */

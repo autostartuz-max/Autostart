@@ -1,0 +1,34 @@
+/* ===== Dars jadvalim (DarsJadvaliOyna.tsx, 2026-12-03) — PastkiOyna ichida, ilovada och yashil ===== */
+.dj-bosh { padding: 20px 0; text-align: center; opacity: .7; font-weight: 700; }
+.dj-dars { margin-bottom: 10px; padding: 12px; border-radius: 16px; background: #ffffff; border: 1px solid #c4e5cd; border-bottom: 3px solid #a9d6b5;
+  color: #1f2d3d; }
+.dj-qator { display: flex; align-items: center; gap: 8px; }
+.dj-tur { flex: 1; display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: #eef7f0; }
+.dj-tur button { flex: 1; min-height: 36px; border: 0; border-radius: 10px; background: none; color: #5b6b7c; font: inherit; font-size: 14px;
+  font-weight: 800; cursor: pointer; }
+.dj-tur button.on { background: #2f9e44; color: #ffffff; }
+.dj-soat { width: 104px; height: 42px; padding: 0 8px; border-radius: 12px; border: 1px solid #c4e5cd; background: #f6fbf7; color: #1f2d3d;
+  font: inherit; font-size: 16px; font-weight: 800; }
+.dj-ochir { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 0;
+  border-radius: 10px; background: #fff0f0; color: #e03131; cursor: pointer; }
+.dj-ochir svg { width: 17px; height: 17px; }
+.dj-kunlar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+.dj-kunlar button { min-height: 38px; border-radius: 10px; border: 1.5px solid #c4e5cd; background: #ffffff; color: #3b4b5c; font: inherit;
+  font-size: 13px; font-weight: 800; cursor: pointer; }
+.dj-kunlar button.on { border-color: #2f9e44; background: #2f9e44; color: #ffffff; }
+.dj-qosh { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border-radius: 14px;
+  border: 1.5px dashed #8fcc9e; background: transparent; color: #2f9e44; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.dj-qosh svg { width: 17px; height: 17px; }
+.dj-sarlavha { margin: 16px 2px 8px; font-size: 15px; font-weight: 800; }
+.dj-oldin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dj-oldin button { min-height: 44px; border-radius: 12px; border: 1.5px solid #c4e5cd; background: #ffffff; color: #3b4b5c; font: inherit;
+  font-size: 13px; font-weight: 800; cursor: pointer; }
+.dj-oldin button.on { border-color: #2f9e44; color: #2f9e44; background: #e9f8ed; }
+.dj-izoh { margin: 12px 2px; font-size: 13px; font-weight: 600; line-height: 1.4; opacity: .75; }
+.dj-xabar { margin-bottom: 10px; text-align: center; color: #2f9e44; font-size: 14px; font-weight: 800; }
+.dj-xabar.xato { color: #e03131; }
+.dj-saqla { width: 100%; height: 54px; border-radius: 18px; border: 0; border-bottom: 4px solid #237a34; background: #2f9e44; color: #ffffff;
+  font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.dj-saqla:disabled { opacity: .6; cursor: default; }
+.dj-tozala { width: 100%; margin-top: 8px; min-height: 42px; border: 0; background: none; color: #e03131; font: inherit; font-size: 14px;
+  font-weight: 800; cursor: pointer; }

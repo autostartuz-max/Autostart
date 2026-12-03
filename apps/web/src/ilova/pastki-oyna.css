@@ -1,0 +1,105 @@
+/* ===== Ilova: pastdan chiqadigan oynalar (PastkiOyna, .ie-sheet) — test oynasi kabi och yashil (2026-12-03) =====
+   @Hisobchi: "Bu menyu rangini ham test menyusiga o'xshagan rang qilaylik, Osonga o'xshab qolmasin. Kalendar
+   shriftlariga ham qarab qo'yamiz" va "Yo'l belgilari fonini ham testlar fonidek qilsakmi, yashilroq qilib?".
+   Avval to'q ko'k (#192430) va Nunito shrifti edi. Faqat ilovada (html.cap) — sayt o'zgarmaydi.
+   O'zgarmaydi: ro'yxatdan o'tishdagi rozilik oynasi (.rz-oyna, to'q kirish ekranida) va Bellashuv oynalari
+   (oktagon.css — o'zining oq oynasi). Ranglar test oynasidagidek: fon #d4f2db, oq kataklar, yashil urg'u. */
+html.cap .ie-sheet:not(.rz-oyna) {
+  background: #d4f2db;
+  color: #1f2d3d;
+  font-family: 'Exo 2', system-ui, -apple-system, Roboto, sans-serif;
+  box-shadow: 0 -12px 32px rgba(20, 60, 35, .22);
+}
+html.cap .ok-ekran .ie-sheet { background: #ffffff; } /* Bellashuv — avvalgidek oq */
+html.cap .ie-sheet-bg { background: rgba(14, 40, 24, .5); }
+html.cap .ie-sheet:not(.rz-oyna) .ie-handle { background: #a9d6b5; }
+html.cap .ie-sheet:not(.rz-oyna) .ie-sh-sub { color: #5b6b7c; }
+html.cap .ie-sheet:not(.rz-oyna) .ie-sh-x { background: rgba(31, 45, 61, .07); color: #3b4b5c; }
+html.cap .ie-sheet:not(.rz-oyna) .ie-sh-ikonka { background: rgba(47, 158, 68, .14); color: #2f9e44; }
+/* "Savol sonini tanlang" (bosh sahifa) */
+html.cap .ie-sheet:not(.rz-oyna) .ie-sh-opt { background: #ffffff; border-color: #c4e5cd; border-bottom-color: #a9d6b5; color: #1f2d3d; }
+html.cap .ie-sheet:not(.rz-oyna) .ie-sh-opt span { color: #5b6b7c; }
+
+/* ---------- Imtihon sanasi (ImtihonSanasi.tsx, imtihon-sana.css) ---------- */
+html.cap .ie-sheet.is-oyna { --is-yashil: #2f9e44; --is-katak: #ffffff; --is-chet: #c4e5cd; --is-past: #a9d6b5; --is-xira: #5b6b7c; }
+html.cap .ie-sheet .is-maydon { border-bottom-color: #b9e0c3; }
+html.cap .ie-sheet .is-maydon .is-bosh { color: #8a99a8; }
+html.cap .ie-sheet .is-tez button { color: #1f2d3d; }
+html.cap .ie-sheet .is-kal-bosh button { background: #ffffff; border-color: #c4e5cd; color: #1f2d3d; }
+html.cap .ie-sheet .is-kunlar button { color: #1f2d3d; }
+html.cap .ie-sheet .is-kunlar button.otgan span { color: #a3b1bf; }
+html.cap .ie-sheet .is-kunlar button.boshqa span { color: #c3ccd6; }
+html.cap .ie-sheet .is-kunlar button.tanlangan span { color: #ffffff; }
+html.cap .ie-sheet .is-saqla { color: #ffffff; border-bottom-color: #237a34; }
+html.cap .ie-sheet .is-saqla:disabled { color: #8a99a8; border-bottom-color: #a9d6b5; }
+html.cap .ie-sheet .is-xato { color: #d63b30; }
+
+/* ---------- Hudud tanlash (hudud.css) ---------- */
+html.cap .ie-sheet .hd-orqaga { background: #ffffff; color: #3b4b5c; box-shadow: inset 0 0 0 1px #c4e5cd; }
+html.cap .ie-sheet .hd-qidiruv { background: #ffffff; border-color: #c4e5cd; }
+html.cap .ie-sheet .hd-qidiruv svg { color: #5b6b7c; }
+html.cap .ie-sheet .hd-qidiruv input { color: #1f2d3d; }
+html.cap .ie-sheet .hd-qidiruv input::placeholder { color: #8a99a8; }
+html.cap .ie-sheet .hd-qator { background: #ffffff; border-color: #c4e5cd; border-bottom: 3px solid #a9d6b5; color: #1f2d3d; }
+html.cap .ie-sheet .hd-qator small { color: #5b6b7c; }
+html.cap .ie-sheet .hd-qator svg { color: #8a99a8; }
+html.cap .ie-sheet .hd-qator.joriy { border-color: #2f9e44; background: #e9f8ed; }
+html.cap .ie-sheet .hd-qator.joriy svg { color: #2f9e44; }
+html.cap .ie-sheet .hd-yoq { color: #5b6b7c; }
+
+/* ---------- Toifa tanlash (toifa.css) ---------- */
+html.cap .ie-sheet .tk-katak { --tk-fon: #ffffff; background: #ffffff; border-color: #c4e5cd; border-bottom-color: #a9d6b5; color: #3b4b5c; }
+html.cap .ie-sheet .tk-katak .tk-ikonka { color: #4a5a6b; }
+html.cap .ie-sheet .tk-katak b { color: #1f2d3d; }
+html.cap .ie-sheet .tk-katak > span:last-child { color: #5b6b7c; }
+html.cap .ie-sheet .tk-katak.tanlangan { --tk-fon: #e9f8ed; background: #e9f8ed; border-color: #2f9e44; }
+html.cap .ie-sheet .tk-katak.tanlangan .tk-ikonka, html.cap .ie-sheet .tk-katak.tanlangan b { color: #2f9e44; }
+html.cap .ie-sheet .tk-belgi { background: #2f9e44; color: #ffffff; }
+
+/* ---------- Yo'l belgisi oynasi (belgilar.css, .bl-oyna) ---------- */
+html.cap .ie-sheet .bl-oyna figcaption { color: #a88600; }
+
+/* ---------- Reyting, coin, to'lovlarim (profil-qoshimcha.css, pq-*) ---------- */
+html.cap .ie-sheet .pq-orin { background: #ffffff; border-color: #c4e5cd; color: #1f2d3d; }
+html.cap .ie-sheet .pq-orin span { color: #5b6b7c; }
+html.cap .ie-sheet .pq-orin.on { border-color: #2f9e44; background: #e9f8ed; }
+html.cap .ie-sheet .pq-orin.on b { color: #2f9e44; }
+html.cap .ie-sheet .pq-maslahat { background: #e7f5fe; border-color: #a5d8f5; }
+html.cap .ie-sheet .pq-maslahat > svg { color: #1c7ed6; }
+html.cap .ie-sheet .pq-maslahat p { color: #1d4f73; }
+html.cap .ie-sheet .pq-maslahat button { background: #1c7ed6; }
+html.cap .ie-sheet .pq-doira-nom span { color: #1f2d3d; }
+html.cap .ie-sheet .pq-doira-nom small, html.cap .ie-sheet .pq-n, html.cap .ie-sheet .pq-izoh, html.cap .ie-sheet .pq-bosh { color: #5b6b7c; }
+html.cap .ie-sheet .pq-royxat > li { background: rgba(255, 255, 255, .55); }
+html.cap .ie-sheet .pq-royxat > li.men { background: #fff6cc; box-shadow: inset 0 0 0 1.5px #e0b400; }
+html.cap .ie-sheet .pq-royxat > li.pq-alohida { background: #fff1b8; }
+html.cap .ie-sheet .pq-ism { color: #1f2d3d; }
+html.cap .ie-sheet .pq-ball { color: #a88600; }
+html.cap .ie-sheet .pq-yana { background: #ffffff; border-color: #c4e5cd; color: #1f2d3d; }
+html.cap .ie-sheet .pq-tugma { background: #2f9e44; color: #ffffff; }
+html.cap .ie-sheet .pq-coin-balans { background: linear-gradient(135deg, #fff6cc, #ffffff); border-color: #f0d56a; }
+html.cap .ie-sheet .pq-coin-balans b { color: #a88600; }
+html.cap .ie-sheet .pq-coin-balans span { color: #5b6b7c; }
+html.cap .ie-sheet .pq-bolim { color: #1f2d3d; }
+html.cap .ie-sheet .pq-matn { color: #3b4b5c; }
+html.cap .ie-sheet .pq-zina > li { background: #ffffff; border-color: #c4e5cd; }
+html.cap .ie-sheet .pq-zina > li.joriy { border-color: #2f9e44; background: #e9f8ed; }
+html.cap .ie-sheet .pq-zina-nom { color: #1f2d3d; }
+html.cap .ie-sheet .pq-zina > li b { color: #5b6b7c; }
+html.cap .ie-sheet .pq-zina > li.joriy b { color: #2f9e44; }
+html.cap .ie-sheet .pq-sabablar > li { border-top-color: #b9e0c3; }
+html.cap .ie-sheet .pq-sabablar > li > span { color: #1f2d3d; }
+html.cap .ie-sheet .pq-sabablar > li > b { color: #a88600; }
+html.cap .ie-sheet .pq-tarix h4 { color: #5b6b7c; }
+html.cap .ie-sheet .pq-tarix ul { background: #ffffff; }
+html.cap .ie-sheet .pq-tarix li + li { border-top-color: #e3eee6; }
+html.cap .ie-sheet .pq-tarix li span { color: #1f2d3d; }
+html.cap .ie-sheet .pq-tarix li b { color: #2f9e44; }
+html.cap .ie-sheet .pq-ustoz { background: #e9f8ed; border-color: #9fd8ad; color: #1e6b33; }
+html.cap .ie-sheet .pq-tolov { background: #ffffff; border-color: #c4e5cd; }
+html.cap .ie-sheet .pq-tolov-t b, html.cap .ie-sheet .pq-tolov-o b { color: #1f2d3d; }
+html.cap .ie-sheet .pq-tolov-t small { color: #5b6b7c; }
+html.cap .ie-sheet .pq-holat.faol { background: #d3f3dc; color: #237a34; }
+html.cap .ie-sheet .pq-holat.tugagan { background: #e9edf1; color: #5b6b7c; }
+html.cap .ie-sheet .pq-holat.navbat { background: #dbeefc; color: #1864ab; }
+html.cap .ie-sheet .pq-holat.kut { background: #fff1b8; color: #8a6d00; }

@@ -8,7 +8,7 @@ import {
   Play, Pause, X, SkipForward, Zap, Shuffle, Type, Globe, Flag, GraduationCap, Eye, Clapperboard, MessageCircle, Send, Trash2, Ban,
   Mic, Video as VideoKamera, Star, ImageOff, RotateCw,
 } from 'lucide-react';
-import { api, mediaUrl, savolAudioUrl, savolRasmUrl, savolVideoUrl, tarifniYangila, type CommentRow } from '../api';
+import { api, mediaUrl, savolAudioUrl, savolRasmUrl, savolVideoUrl, shablonVideoUrl, tarifniYangila, type CommentRow } from '../api';
 import { ruxsat, tarifTaklif, AUDIO_NAMUNA_SONIYA, NAMUNA_SONIYA } from '../tarif/holat';
 import { Tanga } from '../ilova/Tanga';
 import './testCoin.css';
@@ -79,6 +79,9 @@ export default function TestPlayer() {
   const ticketId = sp.get('ticketId') || undefined;
   const shablon = sp.get('shablon') || undefined;
   const limit = sp.get('limit') || undefined;
+  // Qidiruvdan (2026-12-03): mode=qidiruv&q=so'z — topilgan savollar; savol=<id> — shu savoldan boshlanadi
+  const qidiruvSoz = mode === 'qidiruv' ? sp.get('q') || '' : undefined;
+  const boshSavol = Number(sp.get('savol')) || 0;
   const examMode = sp.get('exam') === '1' || mode === 'exam' || mode === '50' || mode === '100';
   // "Real imtihon" (mode=exam, shablon/bilet emas): coin berilmaydi — o'quvchi faqat imtihonga e'tibor bersin
   // (2026-11 hujjat: "real imtihonda coin berilmaydi"). Random 50/100/200 talik va biletlarda coin beriladi.
@@ -118,6 +121,13 @@ export default function TestPlayer() {
   }, [finished]);
   const [fabOpen, setFabOpen] = useState(false); // "O'rganish" menyusi ochiqmi
   const [showVideo, setShowVideo] = useState(false); // "Video" oynasi
+  // Shablon video darslari (2026-12-03): shablon raqami → versiya. Savolning o'z videosi bo'lmasa shu ochiladi;
+  // natija oynasidagi "Shablon video darsi" tugmasi — savolnikidan qat'i nazar shablon videosi (shablonDarsi)
+  const [shablonVid, setShablonVid] = useState<Map<number, number>>(new Map());
+  const [shablonDarsi, setShablonDarsi] = useState(false);
+  useEffect(() => {
+    api.shablonVideolar().then((r) => setShablonVid(new Map((r.list || []).map((x) => [x.shablon, x.v])))).catch(() => {});
+  }, []);
   // "Mavzuni to'liq ko'rish" — nazariy darslar hali tayyor emas, "tez orada" yoziladi
   const [mavzuTezOrada, setMavzuTezOrada] = useState(false);
   // "Muhokama" — savol bo'yicha izohlar
@@ -186,7 +196,7 @@ export default function TestPlayer() {
 
   // ---- Ovozli pleyer ----
   const voiceRef = useRef<HTMLAudioElement | null>(null);
-  // Audio sharh namunasi brauzer nutqi bilan o'qilganda (fayl ochilmadi) — 15 soniyalik taymer
+  // Audio sharh namunasi brauzer nutqi bilan o'qilganda (fayl ochilmadi) — namuna taymeri
   const namunaTaymer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [playing, setPlaying] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
@@ -338,6 +348,7 @@ export default function TestPlayer() {
     if (ticketId) params.ticketId = ticketId;
     if (shablon) params.shablon = shablon;
     if (limit) params.limit = limit;
+    if (qidiruvSoz !== undefined) params.q = qidiruvSoz;
     // Ilovadagi "Test yechish": tugallanmagan test bo'lsa o'shani, bo'lmasa
     // yangi tasodifiy 20 ta savolni olamiz
     const amaliyot = mobil && mode === 'practice';
@@ -367,6 +378,14 @@ export default function TestPlayer() {
       .questions(soralgan)
       .then(async (qs: Question[]) => {
         setQuestions(qs);
+        // Qidiruvda bosilgan savoldan boshlanadi (avvalgi joyni tiklash yo'q — har qidiruv yangi ro'yxat)
+        if (qidiruvSoz !== undefined) {
+          const i = qs.findIndex((x) => x.id === boshSavol);
+          if (i > 0) setIdx(i);
+          davomTopildi.current = true;
+          tiklanmoqda.current = false;
+          return;
+        }
         if (amaliyot) {
           if (amaliyDavom && amaliyEski) {
             // Tugallanmagan test — javoblar va turgan joy bilan
@@ -517,7 +536,7 @@ export default function TestPlayer() {
     if (sh != null) setS('shuffle', sh === '1');
     return () => { bekor = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, topicId, ticketId, shablon, limit]);
+  }, [mode, topicId, ticketId, shablon, limit, qidiruvSoz, boshSavol]);
 
   useEffect(() => {
     if (!questions || finished) return;
@@ -799,7 +818,7 @@ export default function TestPlayer() {
 
   // Tushuncha — javobni OVOZ bilan tushuntiradi (admin ovozi bo'lsa u, bo'lmasa TTS).
   // Audio sharh — Standart tarifdan; 1-bilet savollari namuna sifatida hammaga ochiq. Qolganlarida tarifsiz
-  // foydalanuvchi boshidagi 15 soniyani eshitadi (server ham faqat shuncha beradi), keyin tarif taklifi.
+  // foydalanuvchi boshidagi 10 soniyani eshitadi (server ham faqat shuncha beradi), keyin tarif taklifi.
   const audioNamuna = !ruxsat('audio') && q.shablon !== 1;
   const learn = () => {
     const namuna = audioNamuna ? AUDIO_NAMUNA_SONIYA : undefined;
@@ -810,7 +829,10 @@ export default function TestPlayer() {
   // Video dars — Silver tarifdan; 1-bilet namuna. Tarifi yetmaganga 20 soniyalik namuna, keyin tarif taklifi
   // (2026-12-01; avval oyna darhol chiqardi). Video yo'q savolda oyna "hali qo'shilmagan" deydi
   const videoNamuna = !!q.videoUrl && !ruxsat('video') && q.shablon !== 1;
-  const videoniOch = () => setShowVideo(true);
+  const videoniOch = () => { setShablonDarsi(false); setShowVideo(true); };
+  // Oynada qaysi shablon videosi: natijadan ochilsa — test shabloni, aks holda savolning o'z videosi yo'q bo'lsa — uning shabloni
+  const oynaShablon = shablonDarsi ? Number(shablon) || null : !q.videoUrl ? q.shablon ?? null : null;
+  const oynaShablonV = oynaShablon != null ? shablonVid.get(oynaShablon) : undefined;
 
   const closeRule = () => setShowRule(false);
 
@@ -1276,8 +1298,20 @@ export default function TestPlayer() {
         <div className="modal" onClick={() => { setShowVideo(false); setMavzuTezOrada(false); }}>
           <div className="sheet tpm-video" onClick={(e) => e.stopPropagation()}>
             <div className="grip" />
-            <div className="tpm-video-q">{tx(q.textLat, q.textCyr, (q as any).textRus)}</div>
-            {q.videoUrl ? (
+            {oynaShablon != null && oynaShablonV ? (
+              <div className="tpm-video-q">{oynaShablon}-shablon video darsi</div>
+            ) : (
+              <div className="tpm-video-q">{tx(q.textLat, q.textCyr, (q as any).textRus)}</div>
+            )}
+            {oynaShablon != null && oynaShablonV ? (
+              <VideoTushuncha
+                key={'sh' + oynaShablon}
+                src={shablonVideoUrl(oynaShablon, oynaShablonV)}
+                namuna={!ruxsat('video') && oynaShablon !== 1 ? NAMUNA_SONIYA : undefined}
+                onNamunaTugadi={() => { setShowVideo(false); setMavzuTezOrada(false); tarifTaklif('video', NAMUNA_SONIYA); }}
+                onTugadi={() => { api.shablonVideoKorildi(oynaShablon).catch(() => {}); }}
+              />
+            ) : q.videoUrl ? (
               <VideoTushuncha
                 key={q.id}
                 src={savolVideoUrl(q.videoUrl)}
@@ -1525,6 +1559,12 @@ export default function TestPlayer() {
                 );
               })}
             </div>
+            {/* Shablon video darsi (2026-12-03, @Hisobchi: "har 20 ta testga raqamlangan videolar — shularni tavsiya qilsa") */}
+            {mobil && shablon && shablonVid.has(Number(shablon)) && (
+              <button className="rbtn rvideo" onClick={() => { setFinished(false); setShablonDarsi(true); setShowVideo(true); }}>
+                ▶ {shablon}-shablon video darsini ko‘rish
+              </button>
+            )}
             <div className="rbtns">
               <button className="rbtn sec" onClick={retry}>↺ Qayta</button>
               <button className="rbtn main" onClick={yakunla}>Yakunlash</button>

@@ -45,7 +45,7 @@ export const TARIFLAR: Tarif[] = [
       'Har bir testga Autostart mutaxassislari tayyorlagan audio sharh',
       'Yo‘l belgilari va ularni qulay qidiruv orqali ma’lumotlardan, sharhlardan foydalanish',
       'Autostart tajribali ustozlari tomonidan har bir testga yozilgan video darslar',
-      'Ustozlarimiz zarur mavzularga tayyorlagan video darslar (tez orada)',
+      'Smart darslar: muhim mavzular bo‘yicha video darslar va testlar',
       'Autostart avtodromida mutaxassislar tomonidan tayyorlangan A, B, BC, D, CE toifalar uchun imtihon amaliy mashg‘ulotlari',
       '“Do‘stlar tarifi” — 3 kishigacha birga foydalanish',
     ],

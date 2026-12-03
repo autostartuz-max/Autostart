@@ -24,7 +24,7 @@ export const BALL = {
   shablon: 20, // shablonni yiqilmasdan (3 tadan kam xato) tugatish
   imtihon: 30, // real imtihondan o'tish
   sharh: 20, // shablondagi barcha savollarning video sharhini ko'rish (har shablon bir marta)
-  nazariy: 20, // nazariy video darslik (har mashg'ulot) — Darslik bo'limi hali yo'q, tez orada
+  nazariy: 20, // Smart darslar videosini oxirigacha ko'rish (har dars bir marta, Premium; 2026-12-03 dan)
   video: 20, // avtodromdagi amaliy mashg'ulot videosini oxirigacha ko'rish (har video)
   oktagonJang: 1,
   oktagonGalaba: 5,

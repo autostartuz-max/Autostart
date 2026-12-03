@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import Ekran from '../../ilova/komponentlar/Ekran';
 import TepaQator, { QidiruvTugma } from '../../ilova/komponentlar/TepaQator';
 import IlovaKarta from '../../ilova/komponentlar/IlovaKarta';
-import { Kitoblar, Mashina, Papka, YolBelgisi } from '../../ilova/ikonkalar';
+import { Kitoblar, Mashina, Papka, SmartEkran, YolBelgisi } from '../../ilova/ikonkalar';
 import '../../ilova/ekranlar.css';
 
 /**
@@ -13,7 +13,7 @@ export default function OrganishIlova() {
   const nav = useNavigate();
   return (
     <Ekran faol="organish">
-      <TepaQator ong={<QidiruvTugma onClick={() => nav('/mavzular')} />} />
+      <TepaQator ong={<QidiruvTugma onClick={() => nav('/qidiruv')} />} />
       <h1 className="ilv-ekran-sarlavha">O‘rganish</h1>
       <div className="ilv-karta-tor">
         {/* Darslik — nazariy darslar (hali tayyor emas); amaliy videolar Avtodrom'da */}
@@ -21,6 +21,8 @@ export default function OrganishIlova() {
         <IlovaKarta tur="test" sarlavha="Mavzular" ikonka={<Papka />} onClick={() => nav('/mavzular')} />
         <IlovaKarta tur="test" sarlavha="Yo‘l belgilari" ikonka={<YolBelgisi />} onClick={() => nav('/belgilar')} />
         <IlovaKarta tur="test" sarlavha="Avtodrom" ikonka={<Mashina />} onClick={() => nav('/amaliy')} />
+        {/* Smart darslar (2026-12-03): muhim mavzular — video va testlar, Premium */}
+        <IlovaKarta tur="test" sarlavha={'Smart\ndarslar'} ikonka={<SmartEkran />} onClick={() => nav('/smart')} />
         {/* 3D simulyator kartalari olib tashlandi (2026-11-24, foydalanuvchi talabi); /simulyator manzili qoldi */}
       </div>
     </Ekran>

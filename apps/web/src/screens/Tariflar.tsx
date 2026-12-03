@@ -153,8 +153,8 @@ export default function Tariflar() {
     { nom: 'Barcha testlar va biletlar', daraja: 0 },
     { nom: 'Har bir testga audio sharh', daraja: imk.audio },
     { nom: 'Yo‘l belgilari va qulay qidiruv', daraja: imk.belgilar },
-    { nom: 'Har bir testga video dars', daraja: imk.video },
-    { nom: 'Mavzular bo‘yicha video darslar', izoh: 'tez orada', daraja: imk.mavzu },
+    { nom: 'Har bir testga video dars', izoh: 'shablon video darslari', daraja: imk.video },
+    { nom: 'Smart darslar', izoh: 'muhim mavzular: video + test', daraja: imk.mavzu },
     { nom: 'Avtodrom amaliy mashg‘ulotlari', izoh: 'A, B, BC, D, CE', daraja: imk.avtodrom },
   ];
 

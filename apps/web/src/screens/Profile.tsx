@@ -15,6 +15,8 @@ import ToifaTanlash from '../toifa/ToifaTanlash';
 import { ToifaIkonka, toifaTop } from '../toifa/toifalar';
 import HududTanlash from '../hudud/HududTanlash';
 import { hududMatn } from '../hudud/hududlar';
+import { Avatar } from '../ilova/avatarlar';
+import AvatarTanlash from '../ilova/AvatarTanlash';
 import { sanaMatn, useTarif } from '../tarif/holat';
 import { useNavigate } from 'react-router-dom';
 import '../dashboard.css';
@@ -78,7 +80,7 @@ export default function Profile() {
     window.location.replace('/');
   };
   // Toifa, imtihon sanasi va hudud — foydalanuvchi o'zi tanlaydi (2026-11)
-  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud'>('');
+  const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'avatar'>('');
   const tarif = useTarif();
   const nav = useNavigate();
   const saqla = async (data: Record<string, unknown>) => {
@@ -130,7 +132,11 @@ export default function Profile() {
             <>
               <div className="adm-head ud-head">
                 <div className="ud-id">
-                  <span className="ud-ava odam"><OdamAvatar /></span>
+                  {/* Avatar (2026-12-03): bosilsa — o'z rasmi yoki tayyor avatar; tanlanmagan bo'lsa odam belgisi */}
+                  <button type="button" className="ud-ava odam ud-ava-tugma" onClick={() => setOyna('avatar')} aria-label="Avatarni o‘zgartirish">
+                    {u.avatarUrl ? <Avatar url={u.avatarUrl} ism={u.firstName} className="ud-ava-ichi" /> : <OdamAvatar />}
+                    <span className="ud-ava-qalam" aria-hidden="true"><Pencil size={12} /></span>
+                  </button>
                   <div className="ud-id-t">
                     <div className="ud-nom">
                       <h1>{u.firstName || 'Foydalanuvchi'}</h1>
@@ -287,6 +293,14 @@ export default function Profile() {
       {oyna === 'toifa' && <ToifaTanlash joriy={toifa} onClose={() => setOyna('')} onSaqla={(k) => saqla({ category: k })} />}
       {oyna === 'hudud' && (
         <HududTanlash viloyat={u?.viloyat ?? null} tuman={u?.tuman ?? null} onClose={() => setOyna('')} onSaqla={(v, t) => saqla({ viloyat: v, tuman: t })} />
+      )}
+      {oyna === 'avatar' && u && (
+        <AvatarTanlash
+          joriy={u.avatarUrl}
+          ism={u.firstName || ''}
+          onClose={() => setOyna('')}
+          onSaqla={(avatarUrl) => { setMe((m: any) => (m ? { ...m, user: { ...m.user, avatarUrl } } : m)); api.me().then(setMe).catch(() => {}); }}
+        />
       )}
     </div>
   );

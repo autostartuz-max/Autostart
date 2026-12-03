@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import '../ilova-ekran.css';
+import '../ilova/pastki-oyna.css';
 
 /**
  * Ilovada pastdan chiqadigan oyna (bottom sheet). Qorong'i fon yoki telefonning

@@ -181,7 +181,7 @@ ballRouter.get(
         orderBy: [{ ball: 'desc' }, { id: 'asc' }],
         skip: dan,
         take: soni,
-        select: { id: true, firstName: true, ball: true },
+        select: { id: true, firstName: true, ball: true, avatarUrl: true },
       }),
       orinim(doira, hudud, u.ball),
       prisma.user.count({ where: { ball: { gt: 0 }, ...filtr } }),
@@ -197,7 +197,7 @@ ballRouter.get(
       men: { orin, ball: u.ball },
       top: top.map((x, i) => {
         if (i > 0 && x.ball !== top[i - 1].ball) joriy = dan + i + 1; // teng coinda — bir xil o'rin
-        return { orin: joriy, ism: x.firstName, ball: x.ball, men: x.id === men, r: x.id % 8 };
+        return { orin: joriy, ism: x.firstName, ball: x.ball, men: x.id === men, r: x.id % 8, av: x.avatarUrl || null };
       }),
     });
   })

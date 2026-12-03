@@ -47,11 +47,11 @@ export function posterFilePath(fileName: string): string {
 
 /**
  * Tarifi yetmaganlarga beriladigan bepul namuna uzunligi (video.ts): amaliy mashg'ulot va savol videosi — 20 s
- * (2026-12-01, @Hisobchi: "20 sekunda bepul, keyin tarif sotib oling"; avval 30 s), audio sharh — 15 s
+ * (2026-12-01, @Hisobchi: "20 sekunda bepul, keyin tarif sotib oling"; avval 30 s), audio sharh — 10 s (2026-12-03: "ovozda ham 10 sek"; avval 15 s)
  * ("10 sekund, 15 sekund izoh berib turib keyin [tarif oynasini] qo'ysak").
  */
 export const NAMUNA_SONIYA = 20;
-export const AUDIO_NAMUNA_SONIYA = 15;
+export const AUDIO_NAMUNA_SONIYA = 10;
 
 /** Dars namunasi (video.ts → namunaYasa): <fayl>.namuna20.mp4 — uzunlik nomda: o'zgarsa yangisi yasaladi */
 export function namunaFilePath(fileName: string): string {

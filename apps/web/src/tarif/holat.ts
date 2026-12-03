@@ -41,7 +41,7 @@ export const IMKONIYAT_NOMI: Record<Imkoniyat, string> = {
   audio: 'Audio sharh',
   belgilar: 'Yo‘l belgilari va qidiruv',
   video: 'Video darslar',
-  mavzu: 'Mavzu bo‘yicha video darslar',
+  mavzu: 'Smart darslar',
   avtodrom: 'Avtodrom amaliy mashg‘ulotlari',
 };
 export const TARIF_NOMI: Record<TarifKod, string> = { standart: 'Standart', silver: 'Silver', premium: 'Premium' };
@@ -72,7 +72,7 @@ export const TARIFLAR_ZAXIRA: Tarif[] = [
       'Har bir testga Autostart mutaxassislari tayyorlagan audio sharh',
       'Yo‘l belgilari va ularni qulay qidiruv orqali ma’lumotlardan, sharhlardan foydalanish',
       'Autostart tajribali ustozlari tomonidan har bir testga yozilgan video darslar',
-      'Ustozlarimiz zarur mavzularga tayyorlagan video darslar (tez orada)',
+      'Smart darslar: muhim mavzular bo‘yicha video darslar va testlar',
       'Autostart avtodromida mutaxassislar tomonidan tayyorlangan A, B, BC, D, CE toifalar uchun imtihon amaliy mashg‘ulotlari',
       '“Do‘stlar tarifi” — 3 kishigacha birga foydalanish',
     ],
@@ -150,10 +150,10 @@ export function useTarif() {
 
 /**
  * Tarifi yetmaganlarga bepul namuna uzunligi, soniya — server bilan bir xil (apps/api/src/uploads.ts).
- * 2026-12-01 (@Hisobchi): amaliy mashg'ulot va savol videosi — 20 s, audio sharh — 15 s; tugagach tarif oynasi.
+ * 2026-12-01 (@Hisobchi): amaliy mashg'ulot va savol videosi — 20 s, audio sharh — 10 s (2026-12-03, avval 15); tugagach tarif oynasi.
  */
 export const NAMUNA_SONIYA = 20;
-export const AUDIO_NAMUNA_SONIYA = 15;
+export const AUDIO_NAMUNA_SONIYA = 10;
 
 /* ── Tarif taklifi oynasi: istalgan joydan chaqiriladi, App ichidagi <TarifTaklif /> ko'rsatadi ── */
 export const TARIF_TAKLIF = 'tarif:taklif';

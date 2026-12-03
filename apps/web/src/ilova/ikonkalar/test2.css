@@ -154,3 +154,11 @@
   from { transform: rotate(-8deg) scale(1); }
   to { transform: rotate(8deg) scale(1.07); }
 }
+
+/* ---------- Smart darslar: binafsha ekran va uchqunlar (2026-12-03) ---------- */
+.ilv .ilv-joy-smart { position: absolute; right: 6px; bottom: 6px; width: 92px; height: 83px; pointer-events: none; }
+.ilv .ilv-joy-smart > svg { display: block; overflow: visible; filter: drop-shadow(0 7px 5.5px rgba(0, 0, 0, .35)); }
+.ilv .ilv-smart-uchqun { transform-origin: 86px 20px; }
+.ilv .ilv-korinadi .ilv-smart-uchqun { animation: ilv-smart-uchqun 2.4s ease-in-out infinite; }
+@keyframes ilv-smart-uchqun { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+@media (prefers-reduced-motion: reduce) { .ilv .ilv-korinadi .ilv-smart-uchqun { animation: none; } }

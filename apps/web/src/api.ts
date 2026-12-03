@@ -253,7 +253,8 @@ async function req(path: string, opts: RequestInit = {}, kesh = true) {
     const res = await fetch(API + path, {
       ...opts,
       headers: {
-        'Content-Type': 'application/json',
+        // FormData (rasm yuklash) — Content-Type'ni brauzer o'zi qo'yadi (boundary bilan)
+        ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(opts.headers || {}),
       },
@@ -315,7 +316,7 @@ export interface ReytingJavob {
   keyingi?: boolean;
   men: { orin: number | null; ball: number };
   /** r — avatar rangi (0–7) */
-  top: { orin: number; ism: string; ball: number; men: boolean; r?: number }[];
+  top: { orin: number; ism: string; ball: number; men: boolean; r?: number; av?: string | null }[];
 }
 export interface TaklifRaqam { id: number; phone: string; holat: 'kutilmoqda' | 'otdi' | 'boshqa' }
 export interface TolovlarJavob {
@@ -457,6 +458,28 @@ export const api = {
   tickets: () => req('/tickets'),
   questions: (params: Record<string, string>) =>
     req('/questions?' + new URLSearchParams(params).toString()),
+  /** Videosi bor shablonlar (test oynasidagi "Video" — savolning o'z videosi bo'lmasa shablon videosi) */
+  shablonVideolar: (): Promise<{ list: { shablon: number; v: number }[] }> => req('/shablon-video', {}, false),
+  /** Shablon videosi oxirigacha ko'rildi — shablon sharhi coini */
+  shablonVideoKorildi: (n: number): Promise<{ ok: boolean; ball: number }> => req(`/shablon-video/${n}/korildi`, { method: 'POST' }, false),
+  /** Smart darslar ro'yxati va bitta dars (testlar faqat Premium'da) */
+  smartRoyxat: (): Promise<{ list: SmartDarsQisqa[] }> => req('/smart', {}, false),
+  smartDars: (id: number): Promise<SmartDarsToliq> => req('/smart/' + id, {}, false),
+  smartKorildi: (id: number): Promise<{ ok: boolean; ball: number }> => req(`/smart/${id}/korildi`, { method: 'POST' }, false),
+  /** Avatar: o'z rasmi (FormData 'rasm') yoki tayyor avatar kaliti (null — olib tashlash) */
+  avatarYukla: (file: File): Promise<{ avatarUrl: string }> => {
+    const fd = new FormData();
+    fd.append('rasm', file);
+    return req('/me/avatar', { method: 'POST', body: fd });
+  },
+  avatarTanla: (kalit: string | null): Promise<{ avatarUrl: string | null }> =>
+    req('/me/avatar', { method: 'PUT', body: JSON.stringify({ kalit }) }),
+  /** Dars jadvali (nazariy/amaliy kunlari va soati) — push-eslatma uchun */
+  darsJadvali: (): Promise<{ jadval: DarsJadvali | null }> => req('/me/dars-jadvali', {}, false),
+  darsJadvaliSaqla: (jadval: DarsJadvali | null): Promise<{ jadval: DarsJadvali | null }> =>
+    req('/me/dars-jadvali', { method: 'PUT', body: JSON.stringify({ jadval }) }),
+  /** Savollar ichidan qidiruv (matn va variantlar bo'yicha, 2026-12-03) */
+  qidiruv: (q: string): Promise<{ list: QidiruvNatija[] }> => req('/qidiruv?q=' + encodeURIComponent(q), {}, false),
   /** imtihon: true — haqiqiy imtihon rejimi (coin berilmaydi). Javobda coin — shu javob uchun berilgan coin */
   answer: async (asl: { questionId: number; chosen: number[]; timeMs: number; imtihon?: boolean }): Promise<{
     isCorrect: boolean; correctOptionIds: number[]; coin?: number; offline?: boolean;
@@ -876,6 +899,37 @@ export const adminApi = {
       xhr.send(fd);
     }),
 
+  /* ---- Shablon videolari va Smart darslar (2026-12-03) ---- */
+  /** Video fayl yuklash (foiz bilan): yol — '/admin/darslar/shablon-video/12' yoki '/admin/darslar/smart/3/video' */
+  videoYukla: (yol: string, file: File, onProgress?: (percent: number) => void): Promise<any> =>
+    new Promise((resolve, reject) => {
+      const fd = new FormData();
+      fd.append('video', file);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API + yol);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + (adminToken() || authToken()));
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
+      xhr.onload = () => {
+        let body: any = {};
+        try { body = JSON.parse(xhr.responseText); } catch { /* javob JSON emas */ }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+        else reject(Object.assign(new Error(body.error || 'Videoni yuklab bo‘lmadi'), { status: xhr.status }));
+      };
+      xhr.onerror = () => reject(new Error('Tarmoq uzildi — yuklash to‘xtadi'));
+      xhr.onabort = () => reject(new Error('Yuklash bekor qilindi'));
+      xhr.send(fd);
+    }),
+  shablonVideolar: (): Promise<{ list: AdminShablonVideo[]; shablonSoni: number; limitMb: number }> => areq('/admin/darslar/shablon-video'),
+  shablonVideoOchir: (n: number) => areq('/admin/darslar/shablon-video/' + n, { method: 'DELETE' }),
+  smartlar: (): Promise<{ list: AdminSmartDars[]; limitMb: number }> => areq('/admin/darslar/smart'),
+  smartYarat: (d: Partial<AdminSmartDars>): Promise<{ dars: AdminSmartDars }> =>
+    areq('/admin/darslar/smart', { method: 'POST', body: JSON.stringify(d) }),
+  smartSaqla: (id: number, d: Partial<AdminSmartDars>): Promise<{ dars: AdminSmartDars }> =>
+    areq('/admin/darslar/smart/' + id, { method: 'PATCH', body: JSON.stringify(d) }),
+  smartOchir: (id: number) => areq('/admin/darslar/smart/' + id, { method: 'DELETE' }),
+  /** Bankdagi savolni Smart dars testiga olish */
+  smartBankSavol: (id: number): Promise<SmartTest> => areq('/admin/darslar/savol/' + id),
+
   /* ---- Promokod: ilovada do'stining kodi bilan ro'yxatdan o'tganlar ---- */
   /** q — ism, telefon, pochta yoki promokod bo'yicha qidiruv (server oxirgi 100 tasini beradi) */
   promolar: (q = ''): Promise<{ list: PromoRow[] }> =>
@@ -998,6 +1052,21 @@ export interface RatingRow {
   accuracy: number;
   rank: number;
 }
+/* ---------- Shablon videolari, Smart darslar, dars jadvali (2026-12-03) ---------- */
+export interface SmartTest { savol: string; variantlar: { matn: string; togri: boolean }[]; izoh?: string; savolId?: number | null; rasm?: string | null }
+export interface SmartDarsQisqa { id: number; title: string; description: string; video: boolean; v: number; testSoni: number }
+export interface SmartDarsToliq extends SmartDarsQisqa { testlar?: SmartTest[]; qulf: boolean }
+export interface AdminSmartDars extends SmartDarsQisqa { testlar: SmartTest[]; status: 'draft' | 'published'; order: number; sizeBytes?: number; tayyor?: boolean }
+export interface AdminShablonVideo { shablon: number; fileName: string; sizeBytes: number; createdAt: string; updatedAt: string; tayyor: boolean }
+export interface DarsJadvali { darslar: { tur: 'nazariy' | 'amaliy'; kunlar: number[]; soat: string }[]; oldin: number }
+/** Shablon / Smart dars videosi va muqovasi (kalit bilan; tarifi yetmaganga server 20 soniyalik namuna beradi) */
+export const shablonVideoUrl = (n: number, v: number) => mediaUrl(kalitli(`/api/shablon-video/${n}/video?v=${v}`))!;
+export const shablonPosterUrl = (n: number, v: number) => mediaUrl(`/api/shablon-video/${n}/poster?v=${v}`)!;
+export const smartVideoUrl = (id: number, v: number) => mediaUrl(kalitli(`/api/smart/${id}/video?v=${v}`))!;
+export const smartPosterUrl = (id: number, v: number) => mediaUrl(`/api/smart/${id}/poster?v=${v}`)!;
+
+/** Qidiruvda topilgan savol: shablon raqami, shablon ichidagi tartibi, matni, rasm manzili (yo'q bo'lsa null) */
+export interface QidiruvNatija { id: number; shablon: number | null; tartib: number | null; matn: string; rasm: string | null }
 export interface RatingSahifa {
   list: RatingRow[];
   meId: number;

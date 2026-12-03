@@ -117,7 +117,14 @@ export default function Dashboard() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
-          <div className="db-search"><Search size={17} /><input placeholder="Qidirish…" /></div>
+          {/* Testlardan qidirish (2026-12-03): Enter — /qidiruv sahifasi (avval bu maydon hech narsa qilmasdi) */}
+          <form className="db-search" role="search" onSubmit={(e) => {
+            e.preventDefault();
+            const q = String(new FormData(e.currentTarget).get('q') || '').trim();
+            nav('/qidiruv' + (q ? '?q=' + encodeURIComponent(q) : ''));
+          }}>
+            <Search size={17} /><input name="q" type="search" placeholder="Testlardan qidirish…" aria-label="Testlardan qidirish" />
+          </form>
           <div className="db-top-right">
             {yangiDars > 0 && (
               <button className="db-newles" onClick={() => nav('/amaliy')} title="Amaliy mashg‘ulotlar">

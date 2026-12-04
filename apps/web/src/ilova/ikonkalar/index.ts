@@ -16,3 +16,5 @@ export { default as SavolPufak } from './SavolPufak';
 export { default as Kitoblar } from './Kitoblar';
 export { default as Yulduz } from './Yulduz';
 export { default as SmartEkran } from './SmartEkran';
+export { default as Klaper } from './Klaper';
+export { default as TestVideo } from './TestVideo';

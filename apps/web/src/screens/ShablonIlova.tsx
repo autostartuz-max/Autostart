@@ -18,6 +18,10 @@ const COUNT = 63;
 // Imtihonda 3 ta xato — yiqilgan hisoblanadi
 const MAX_XATO = 3;
 
+/** Shablon testi manzili: til — ilova sozlamasidan, variantlar aralashmaydi (shuffle=0). Video izohlar ham shu bilan ochadi */
+export const shablonTestManzili = (n: number) =>
+  `/test?mode=exam&exam=1&lang=${testTili()}&shuffle=0&n=${n}&shablon=${n}`;
+
 type Bolim = 'barchasi' | 'yangi' | 'xatolar';
 const BOLIMLAR: [Bolim, string][] = [
   ['barchasi', 'Barchasi'],
@@ -32,9 +36,7 @@ export default function ShablonIlova() {
   const [bolim, setBolim] = useState<Bolim>('barchasi');
   const [progress, setProgress] = useState<Record<number, ShablonProgress>>({});
 
-  // Testni ochish: til — ilova sozlamasidan, variantlar aralashmaydi (shuffle=0)
-  const boshla = (n: number, almashtir = false) =>
-    nav(`/test?mode=exam&exam=1&lang=${testTili()}&shuffle=0&n=${n}&shablon=${n}`, { replace: almashtir });
+  const boshla = (n: number, almashtir = false) => nav(shablonTestManzili(n), { replace: almashtir });
 
   useEffect(() => {
     api.shablonProgress()

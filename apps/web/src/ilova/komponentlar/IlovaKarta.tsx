@@ -15,11 +15,13 @@ export interface IlovaKartaProps {
   fon?: { animatsiya: string; kadr: string };
   /** Balandlik: bosh — 122, test — 112 */
   tur?: 'bosh' | 'test';
+  /** Sarlavha qatorlari chegarasi (odatda 2). 3 — uzun nom uchun ("Testlarga\nvideo\nizohlar"); ikonka pastroq turishi kerak */
+  qator?: 2 | 3;
   ariaLabel?: string;
 }
 
 /** Bo'lim kartochkasi: chap yuqorida sarlavha, o'ng pastda ikonka, chap pastda son belgisi. */
-export default function IlovaKarta({ sarlavha, onClick, ikonka, belgi, fon, tur = 'bosh', ariaLabel }: IlovaKartaProps) {
+export default function IlovaKarta({ sarlavha, onClick, ikonka, belgi, fon, tur = 'bosh', qator = 2, ariaLabel }: IlovaKartaProps) {
   const [ref, korinadi] = useKorinish<HTMLButtonElement>();
   const kamHarakat = useKamHarakat();
   const belgiMatn = belgi && belgi.matn ? belgi.matn : null;
@@ -28,7 +30,7 @@ export default function IlovaKarta({ sarlavha, onClick, ikonka, belgi, fon, tur 
     <button
       ref={ref}
       type="button"
-      className={'ilv-karta ilv-karta-' + tur + (fon ? ' ilv-karta-fonli' : '') + (korinadi ? ' ilv-korinadi' : '')}
+      className={'ilv-karta ilv-karta-' + tur + (qator === 3 ? ' ilv-karta-3qator' : '') + (fon ? ' ilv-karta-fonli' : '') + (korinadi ? ' ilv-korinadi' : '')}
       onClick={onClick}
       // Belgi soni ham o'qilsin: "Xatolarni tuzatish, 27 ta"
       aria-label={ariaLabel || (belgiMatn != null ? `${nom}, ${belgiMatn} ta` : nom)}

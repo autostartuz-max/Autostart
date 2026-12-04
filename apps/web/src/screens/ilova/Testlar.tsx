@@ -10,7 +10,8 @@ import '../../ilova/ekranlar.css';
 
 /**
  * Ilova: Testlar ekrani (pastki menyudagi "Testlar"). Namuna — "variant-6", o'ngdagi telefon.
- * "50/100 talik" va "Sizga savol bor" Bosh sahifada; Darslik va Avtodrom — O'rganish bo'limida.
+ * "50/100 talik" va "Sizga savol bor" Bosh sahifada; video bo'limlar (Smart darslar, Video darsliklar, Testlarga video
+ * izohlar) — O'rganish bo'limida.
  */
 export default function TestlarIlova() {
   const nav = useNavigate();

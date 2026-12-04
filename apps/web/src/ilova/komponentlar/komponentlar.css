@@ -138,6 +138,8 @@
   white-space: pre-line;
   overflow-wrap: break-word;
 }
+/* Uzun nom — 3 qator (O'rganish: "Testlarga / video / izohlar"); ikonkasi 3-qatordan pastda turadi */
+.ilv .ilv-karta-3qator .ilv-karta-sarlavha { -webkit-line-clamp: 3; }
 
 /* Oktagon (Bellashuv): rasm kartaning pastki qismida, tepasi kartaning o'z foniga silliq o'tadi — sarlavha
    boshqa kartalardagidek oddiy yoziladi. 2026-11-30, @Hisobchi: "shriftning orqasida qora fon bo'lib qolgan,

@@ -38,6 +38,8 @@ import SmartDarslar from './screens/SmartDarslar';
 import SmartDars from './screens/SmartDars';
 import DarslikIlova from './screens/ilova/Darslik';
 import DarslikDars from './screens/ilova/DarslikDars';
+import VideoIzohlar from './screens/ilova/VideoIzohlar';
+import VideoIzoh from './screens/ilova/VideoIzoh';
 const AdminDarslik = lazy(() => import('./screens/AdminDarslik'));
 import AdminSmart from './screens/AdminSmart';
 import AdminShablonVideo from './screens/AdminShablonVideo';
@@ -121,7 +123,7 @@ export default function App() {
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
     // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart)(\/|$)/.test(loc.pathname)) return;
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart|video-izohlar)(\/|$)/.test(loc.pathname)) return;
     // guruhim/guruhlar (Avtomaktab) — to'q, maketdagidek: tizim chizig'ini AvtEkran o'zi boshqaradi (native.ts avtEkrani)
     testEkrani(true);
     return () => testEkrani(false);
@@ -256,6 +258,9 @@ export default function App() {
         {mobilIlova() && <Route path="/darslik" element={<DarslikIlova />} />}
         {mobilIlova() && <Route path="/darslik/:id" element={<DarslikDars />} />}
         {!mobilIlova() && <Route path="/darslik/boshqaruv" element={<AdminDarslik />} />}
+        {/* Testlarga video izohlar (2026-12-05): shablon videolari — O'rganish bo'limi, faqat ilovada */}
+        {mobilIlova() && <Route path="/video-izohlar" element={<VideoIzohlar />} />}
+        {mobilIlova() && <Route path="/video-izohlar/:n" element={<VideoIzoh />} />}
         {/* Ilovaning pastki menyusi: Testlar, O'rganish, Profil (Asosiy — "/") */}
         {mobilIlova() && <Route path="/testlar" element={<TestlarIlova />} />}
         {mobilIlova() && <Route path="/organish" element={<OrganishIlova />} />}

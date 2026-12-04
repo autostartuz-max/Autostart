@@ -144,7 +144,8 @@ export default function Lessons() {
           <div className="adm-head">
             <div className="adm-head-l">
               <span className="am-ic"><Video size={20} /></span>
-              <h1 className="adm-title">Amaliy mashg‘ulotlar</h1>
+              {/* Ilovada O'rganish kartasi "Video darsliklar" (2026-12-05) — sahifa ham shu nomda; saytda avvalgidek */}
+              <h1 className="adm-title">{mobilIlova() ? 'Video darsliklar' : 'Amaliy mashg‘ulotlar'}</h1>
             </div>
             {admin && (
               <div className="adm-head-btns">

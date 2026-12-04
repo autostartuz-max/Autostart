@@ -81,20 +81,27 @@ export function Halqa({ foiz, size = 132 }: { foiz: number; size?: number }) {
   );
 }
 
-/** O'quvchi sahifasining tanasi: ism va chiplar, tayyorlik kartasi, savollar holati, to'rtta ko'rsatkich */
-export function OquvchiTana({ o, chiplar }: { o: OquvchiBatafsil; chiplar: React.ReactNode }) {
+/**
+ * O'quvchi sahifasining tanasi: ism va chiplar, tayyorlik kartasi, savollar holati, to'rtta ko'rsatkich.
+ * kimsiz — ism/avatar qatori chiqmaydi ("Mening sahifam"da sahifaning o'z sarlavhasi bor), chiplar alohida qatorda.
+ */
+export function OquvchiTana({ o, chiplar, kimsiz }: { o: OquvchiBatafsil; chiplar: React.ReactNode; kimsiz?: boolean }) {
   const d = DARAJALAR.find((x) => x.nom === o.daraja);
   const s = o.savollar;
   const ulush = (n: number) => (s.jami ? (n / s.jami) * 100 : 0);
   return (
     <>
-      <div className="avt-kim">
-        <Avatar url={o.av} ism={o.ism} className="avt-kim-av" />
-        <div className="avt-kim-t">
-          <b className="avt-kim-ism">{o.ism}</b>
-          <div className="avt-chiplar">{chiplar}</div>
+      {kimsiz ? (
+        <div className="avt-chiplar avt-chiplar-alohida">{chiplar}</div>
+      ) : (
+        <div className="avt-kim">
+          <Avatar url={o.av} ism={o.ism} className="avt-kim-av" />
+          <div className="avt-kim-t">
+            <b className="avt-kim-ism">{o.ism}</b>
+            <div className="avt-chiplar">{chiplar}</div>
+          </div>
         </div>
-      </div>
+      )}
 
       <section className="avt-karta avt-tayyor">
         <Halqa foiz={o.tayyorlik} />
@@ -103,7 +110,7 @@ export function OquvchiTana({ o, chiplar }: { o: OquvchiBatafsil; chiplar: React
             <i style={{ background: d?.rang[1] || '#7c8a99' }} aria-hidden="true" />
             {o.daraja}
           </b>
-          <span>{o.tarif ? `${o.tarif} tarifi` : 'Bepul tarif'}</span>
+          <span>{o.tarif === 'Xodim' ? 'Xodim — hammasi ochiq' : o.tarif ? `${o.tarif} tarifi` : 'Bepul tarif'}</span>
           <span>Faollik: {faollikMatn(o.oxirgi)}</span>
         </div>
       </section>

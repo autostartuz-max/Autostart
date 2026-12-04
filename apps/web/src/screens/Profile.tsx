@@ -17,6 +17,7 @@ import HududTanlash from '../hudud/HududTanlash';
 import { hududMatn } from '../hudud/hududlar';
 import { Avatar } from '../ilova/avatarlar';
 import AvatarTanlash from '../ilova/AvatarTanlash';
+import MeningTafsilot from '../ilova/avtomaktab/MeningTafsilot';
 import { sanaMatn, useTarif } from '../tarif/holat';
 import { useNavigate } from 'react-router-dom';
 import '../dashboard.css';
@@ -81,6 +82,8 @@ export default function Profile() {
   };
   // Toifa, imtihon sanasi va hudud — foydalanuvchi o'zi tanlaydi (2026-11)
   const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'avatar'>('');
+  // Ilova: tafsilot (tayyorlik, guruh) yuklanmasa — avvalgi "Faollik" ko'rsatkichlari
+  const [tafsilotXato, setTafsilotXato] = useState(false);
   const tarif = useTarif();
   const nav = useNavigate();
   const saqla = async (data: Record<string, unknown>) => {
@@ -147,6 +150,11 @@ export default function Profile() {
                 </div>
               </div>
 
+              {/* Ilova (2026-12-04): "Faollik" o'rniga o'quvchi sahifasi maketidagi tafsilot; saytda — avvalgidek */}
+              {mobilIlova() && !tafsilotXato ? (
+                <MeningTafsilot onXato={() => setTafsilotXato(true)} />
+              ) : (
+              <>
               <div className="adm-d-sec">Faollik</div>
               <div className="ud-stats">
                 {[
@@ -164,6 +172,8 @@ export default function Profile() {
                   </div>
                 ))}
               </div>
+              </>
+              )}
 
               <div className="ud-card">
                 <div className="ud-card-h">Hisob ma’lumotlari</div>

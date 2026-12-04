@@ -22,6 +22,7 @@ import OrganishIlova from './screens/ilova/Organish';
 import ProfilIlova from './screens/ilova/Profil';
 // Avtomaktab (2026-12-04): o'quvchining guruhi, ustozning guruhlari va o'quvchi sahifasi
 import Guruhim from './screens/ilova/Guruhim';
+import GuruhimGuruh from './screens/ilova/GuruhimGuruh';
 import Guruhlar from './screens/ilova/Guruhlar';
 import Guruh from './screens/ilova/Guruh';
 import Oquvchi from './screens/ilova/Oquvchi';
@@ -254,6 +255,7 @@ export default function App() {
         {mobilIlova() && <Route path="/organish" element={<OrganishIlova />} />}
         {mobilIlova() && <Route path="/men" element={<ProfilIlova />} />}
         {mobilIlova() && <Route path="/guruhim" element={<Guruhim />} />}
+        {mobilIlova() && <Route path="/guruhim/guruh" element={<GuruhimGuruh />} />}
         {mobilIlova() && <Route path="/guruhlar" element={<Guruhlar />} />}
         {mobilIlova() && <Route path="/guruhlar/:id" element={<Guruh />} />}
         {mobilIlova() && <Route path="/guruhlar/:id/oquvchi/:uid" element={<Oquvchi />} />}

@@ -242,6 +242,41 @@ div.avt-kun { cursor: default; }
 .avt-son b.qizil { color: var(--a-qizil); }
 .avt-son span { color: var(--a-xira); font-size: 14px; font-weight: 700; }
 
+/* ---------- Guruhdoshlar reytingi (o'quvchi ko'radi, ERP guruhi — 2026-12-04) ---------- */
+.avt-oquvchi-qator.men { border-color: var(--a-kok); background: rgba(28, 176, 246, .06); }
+.avt-siz { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #163643; color: var(--a-kok);
+  font-size: 12px; font-style: normal; font-weight: 800; vertical-align: 2px; }
+.avt-guruh-izoh { margin: 14px 0 0; color: var(--a-xira); font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+.avt-guruh-izoh b { color: var(--a-matn2); }
+.avt-kirmagan { display: grid !important; gap: 10px; padding: 14px 16px; }
+.avt-kirmagan-qator { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--a-xira); font-size: 15px; font-weight: 700; }
+.avt-kirmagan-qator span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ilv.avt .avt-qator-av.kichik { width: 34px; height: 34px; font-size: 14px; opacity: .7; }
+.avt-guruhim .avt-strelka { flex: none; }
+
+/* Chip-tugma ("15-guruh (B toifa) ›" — guruh sahifasiga) */
+.avt-chip.tugma { gap: 4px; border: 0; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.avt-chip.tugma svg { width: 16px; height: 16px; margin-right: -4px; }
+.avt-chip.tugma:active { transform: translateY(1px); }
+.avt-chiplar-alohida { margin: 0 0 16px; }
+
+/* ---------- "Mening sahifam" (ilova, /profil) — och yashil sahifa ichida (2026-12-04) ----------
+   Maketdagi o'quvchi sahifasi tuzilishi, ranglari sahifaning o'zi kabi (to'q blok Profilda rad etilgan) */
+.avt-och {
+  --a-fon: #ffffff; --a-katak: #f1faf3; --a-chet: #c4e5cd;
+  --a-matn: #1f2d3d; --a-matn2: #3b4b5c; --a-xira: #5b6b7c; --a-jim: #8a99a8;
+  --a-yashil: #2f9e44; --a-qizil: #d63b30; --a-sariq: #e8a600; --a-kok: #1971c2;
+  margin: 0 0 22px; color: var(--a-matn);
+}
+.avt-och .avt-karta, .avt-och .avt-son { background: #ffffff; border: 1px solid #c4e5cd; border-bottom: 4px solid #a9d6b5; }
+.avt-och .avt-halqa-iz { stroke: #e3efe6; }
+.avt-och .avt-chiziq { background: #e6efe8; }
+.avt-och .avt-chiziq .takror, .avt-och .avt-izoh .takror { background: #8fd19e; }
+.avt-och .avt-chiziq .korilmagan, .avt-och .avt-izoh .korilmagan { background: #d5dde3; }
+.avt-och .avt-chip { background: #ffffff; border: 1px solid #c4e5cd; color: #3b4b5c; }
+.avt-och .avt-chip.kok { background: #e7f3fd; border-color: #b3d7f5; color: #1971c2; }
+.avt-och-yuklanmoqda { padding: 28px 0; text-align: center; color: #5b6b7c; font-weight: 700; }
+
 @media (max-width: 360px) {
   .avt-tayyor { gap: 14px; }
   .avt-izoh { grid-template-columns: 1fr; }

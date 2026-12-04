@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, GraduationCap } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import { api, type Guruhim as GuruhimJavob } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
@@ -10,9 +10,11 @@ import { TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 /**
  * Ilova: "Guruhim" (/guruhim, 2026-12-04) — o'quvchi ustozining guruhiga kod bilan qo'shiladi va o'z natijasini,
  * guruhdagi o'rnini ko'radi (egasining qarori: boshqalarning foizi faqat ustozga). ?kod=ABC123 — kod oldindan yoziladi.
+ * Autostart o'quvchisi (telefoni ERP'da) — guruhi ERP'dan, kod kerak emas; guruh kartasi guruhdoshlar reytingini ochadi.
  */
 export default function Guruhim() {
   const [sp] = useSearchParams();
+  const nav = useNavigate();
   const orqaga = useOrqaga('/men');
   const [d, setD] = useState<GuruhimJavob | null>(null);
   const [xato, setXato] = useState('');
@@ -44,6 +46,7 @@ export default function Guruhim() {
   };
 
   const g = d?.guruh;
+  const erp = d?.manba === 'erp';
   const k = sanaKaliti(g?.imtihon);
   const qoldi = k ? qolganKun(k) : -1;
 
@@ -87,17 +90,28 @@ export default function Guruhim() {
 
       {d && g && d.men && (
         <>
-          <section className="avt-karta avt-guruhim">
-            <div>
-              <b>{g.nom}</b>
-              <span className="avt-xira">Ustoz: {g.ustoz} · {g.soni} o‘quvchi</span>
-            </div>
-            {qoldi >= 0 && (
-              <div className="avt-kun">
-                <b>{qoldi}</b><span>{qoldi === 0 ? 'imtihon bugun' : 'kun qoldi'}</span>
+          {erp ? (
+            // Avtomaktab (ERP) guruhi: bosilsa — guruhdoshlar reytingi (maket 3-rasm)
+            <button type="button" className="avt-karta avt-guruhim" onClick={() => nav('/guruhim/guruh')}>
+              <div>
+                <b>{g.nom}</b>
+                <span className="avt-xira">Ustoz: {g.ustoz} · {g.soni} o‘quvchi</span>
               </div>
-            )}
-          </section>
+              <ChevronRight aria-hidden="true" className="avt-strelka" />
+            </button>
+          ) : (
+            <section className="avt-karta avt-guruhim">
+              <div>
+                <b>{g.nom}</b>
+                <span className="avt-xira">Ustoz: {g.ustoz} · {g.soni} o‘quvchi</span>
+              </div>
+              {qoldi >= 0 && (
+                <div className="avt-kun">
+                  <b>{qoldi}</b><span>{qoldi === 0 ? 'imtihon bugun' : 'kun qoldi'}</span>
+                </div>
+              )}
+            </section>
+          )}
           <OquvchiTana
             o={d.men}
             chiplar={
@@ -107,8 +121,15 @@ export default function Guruhim() {
               </>
             }
           />
-          <p className="avt-kod-izoh markaz">Boshqa o‘quvchilarning natijasini faqat ustoz ko‘radi.</p>
-          <button type="button" className="avt-tugma ikkinchi" onClick={() => setChiq(true)}>Guruhdan chiqish</button>
+          {erp ? (
+            // ERP guruhidan ilovada chiqib bo'lmaydi — ro'yxatni avtomaktab yuritadi
+            <p className="avt-kod-izoh markaz">Guruhingiz Autostart avtomaktabi tizimidan olinadi.</p>
+          ) : (
+            <>
+              <p className="avt-kod-izoh markaz">Boshqa o‘quvchilarning natijasini faqat ustoz ko‘radi.</p>
+              <button type="button" className="avt-tugma ikkinchi" onClick={() => setChiq(true)}>Guruhdan chiqish</button>
+            </>
+          )}
         </>
       )}
 

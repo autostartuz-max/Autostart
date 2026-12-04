@@ -485,6 +485,8 @@ export const api = {
   ustozAriza: (ism: string, maktab: string): Promise<{ ariza: AvtomaktabHolat['ariza'] }> =>
     req('/avtomaktab/ariza', { method: 'POST', body: JSON.stringify({ ism, maktab }) }),
   guruhim: (): Promise<Guruhim> => req('/guruhim'),
+  /** Avtomaktab (ERP) guruhi sahifasi — guruhdoshlar reytingi */
+  guruhimGuruh: (): Promise<ErpGuruhSahifa> => req('/guruhim/guruh'),
   /** Boshqa guruhda bo'lsa — 409 (xato matnida joriy guruh nomi), almashtir: true bilan qayta yuboriladi */
   guruhgaQoshil: (kod: string, almashtir = false): Promise<{ guruh: { id: number; nom: string } }> =>
     req('/guruhim/qoshil', { method: 'POST', body: JSON.stringify({ kod, almashtir }) }),
@@ -1105,7 +1107,7 @@ export interface OquvchiBatafsil {
   av: string | null;
   tayyorlik: number;
   daraja: string;
-  /** Joriy tarif nomi; null — bepul */
+  /** Joriy tarif nomi; 'Xodim' — owner/admin (hammasi ochiq); null — bepul */
   tarif: string | null;
   /** Oxirgi javob vaqti */
   oxirgi: string | null;
@@ -1116,10 +1118,20 @@ export interface OquvchiBatafsil {
   ochiqXato: number;
 }
 export interface Guruhim {
-  guruh: { id: number; nom: string; imtihon: string | null; ustoz: string; soni: number } | null;
+  /** erp — Autostart avtomaktabi guruhi (erpautostart.uz, telefon bo'yicha); ilova — ustoz kodi bilan qo'shilgan */
+  manba?: 'erp' | 'ilova';
+  guruh: { id: number; nom: string; imtihon: string | null; ustoz: string; soni: number; tugash?: string; filial?: string | null } | null;
   qoshilgan?: string;
   orin?: number;
+  /** O'z natijasi — guruh bo'lmasa ham ("Mening sahifam") */
   men?: OquvchiBatafsil;
+}
+/** ERP guruhi sahifasi (o'quvchi ko'radi): ilovadagi guruhdoshlar tayyorlik bo'yicha, qolganlari — ilovaga kirmagan */
+export interface ErpGuruhSahifa {
+  nom: string; ustoz: string | null; filial: string | null; boshlanish: string; tugash: string;
+  ortacha: number; tayyor: number; yaqin: number;
+  oquvchilar: { id: number; ism: string; av: string | null; tayyorlik: number; yechgan: number; oxirgi: string | null; men: boolean }[];
+  ilovadaYoq: { ism: string }[];
 }
 export interface GuruhQisqa { id: number; nom: string; kod: string; imtihon: string | null; soni: number; ortacha: number }
 export interface GuruhBatafsil {

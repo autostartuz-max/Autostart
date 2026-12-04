@@ -7,6 +7,7 @@ import { daraja } from '../ball';
 import { nashrSavollari } from './user';
 import { telegramgaYubor, esc } from '../notify';
 import { pushSozlangan, pushYubor } from '../push';
+import { erpGuruh, erpGuruhNomi, erpQisqaIsm, type ErpGuruh } from '../erp';
 
 /**
  * Avtomaktab (2026-12-04, egasi: "Foydalanuvchi oynasi shunaqa bo'lishi kerak" — maket: Profil → AVTOMAKTAB →
@@ -142,6 +143,45 @@ async function guruhReytingi(guruhId: number) {
     .sort((a, b) => b.tayyorlik - a.tayyorlik || b.yechgan - a.yechgan || a.ism.localeCompare(b.ism));
 }
 
+/**
+ * ERP guruhi (Autostart avtomaktabi, 2026-12-04): guruhdoshlar telefon raqami bo'yicha ilovadagi hisobga bog'lanadi.
+ * Ilovada hisobi borlar tayyorlik bo'yicha; hisobi yo'qlar alohida ("ilovaga hali kirmagan"). Ism — ERP'dagi
+ * (avtomaktab ro'yxatidagi) qisqa ism; telefonlar javobga chiqmaydi.
+ */
+async function erpReytingi(erp: ErpGuruh) {
+  const telefonlar = [...new Set(erp.azolar.map((a) => a.telefon).filter((t): t is string => !!t))];
+  const users = telefonlar.length
+    ? await prisma.user.findMany({
+        where: { phone: { in: telefonlar.map((t) => '+998' + t) } },
+        select: { id: true, phone: true, avatarUrl: true },
+      })
+    : [];
+  const telUser = new Map(users.map((u) => [u.phone!.slice(-9), u]));
+  const [{ jami }, h] = await Promise.all([bankOlchami(), holatlar(users.map((u) => u.id))]);
+  const korilgan = new Set<number>();
+  const ilovada: { id: number; ism: string; av: string | null; tayyorlik: number; yechgan: number; oxirgi: Date | null }[] = [];
+  const ilovadaYoq: { ism: string }[] = [];
+  for (const a of erp.azolar) {
+    const u = a.telefon ? telUser.get(a.telefon) : undefined;
+    if (!u) {
+      ilovadaYoq.push({ ism: erpQisqaIsm(a.ism) });
+      continue;
+    }
+    if (korilgan.has(u.id)) continue; // bir raqam bilan ikki o'quvchi (ota-ona raqami) — hisob bitta
+    korilgan.add(u.id);
+    const x = h.get(u.id) || BOSH_HOLAT;
+    ilovada.push({ id: u.id, ism: erpQisqaIsm(a.ism), av: u.avatarUrl, tayyorlik: tayyorlikFoiz(x, jami), yechgan: x.yechgan, oxirgi: x.oxirgi });
+  }
+  ilovada.sort((a, b) => b.tayyorlik - a.tayyorlik || b.yechgan - a.yechgan || a.ism.localeCompare(b.ism));
+  return { ilovada, ilovadaYoq };
+}
+
+/** Joriy foydalanuvchining ERP guruhi (telefoni bo'yicha); ERP o'chiq yoki topilmasa — null */
+async function menErp(userId: number) {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true } });
+  return u?.phone ? erpGuruh(u.phone) : null;
+}
+
 /** O'quvchi sahifasi (maket 1-rasm): tayyorlik, daraja, tarif, savollar holati, imtihon, biletlar, ochiq xato */
 async function oquvchiBatafsil(userId: number) {
   const [u, bank, hm, tarifH, imtihonlar, shablonlar] = await Promise.all([
@@ -173,7 +213,8 @@ async function oquvchiBatafsil(userId: number) {
     imtihonSana: u.examDate,
     tayyorlik: tayyorlikFoiz(h, bank.jami),
     daraja: d.nom,
-    tarif: tarifH.joriy ? tarifH.joriy.nom : null,
+    // Xodim (owner/admin) obunasiz ham hammasi ochiq — "Bepul tarif" deb chiqmasin
+    tarif: tarifH.joriy ? tarifH.joriy.nom : tarifH.daraja >= 3 ? 'Xodim' : null,
     oxirgi: h.oxirgi,
     savollar: {
       jami: bank.jami,
@@ -202,7 +243,10 @@ avtomaktabRouter.get(
       prisma.user.findUnique({ where: { id: men }, select: { phone: true } }),
       prisma.guruh.count({ where: { ustozId: men } }),
     ]);
-    res.json({ ustoz, ariza, telefon: !!u?.phone, guruhim: azo?.guruh ?? null, guruhlarSoni });
+    // Autostart o'quvchisi — guruhi ERP'dan (ilovadagi kod bilan qo'shilgan guruhdan ustun)
+    const erp = u?.phone ? await erpGuruh(u.phone) : null;
+    const guruhim = erp ? { id: 0, nom: erpGuruhNomi(erp.guruh) } : azo?.guruh ?? null;
+    res.json({ ustoz, ariza, telefon: !!u?.phone, guruhim, guruhlarSoni });
   })
 );
 
@@ -239,6 +283,26 @@ avtomaktabRouter.get(
   requireUser,
   ah(async (req, res) => {
     const men = uid(req);
+    // "Mening sahifam" ham shu javobni ishlatadi (2026-12-04): o'z natijasi guruh bo'lmasa ham qaytadi
+    const erp = await menErp(men);
+    if (erp) {
+      const [r, batafsil] = await Promise.all([erpReytingi(erp), oquvchiBatafsil(men)]);
+      return res.json({
+        manba: 'erp',
+        guruh: {
+          id: 0,
+          nom: erpGuruhNomi(erp.guruh),
+          imtihon: null,
+          ustoz: erp.guruh.ustoz || '—',
+          soni: r.ilovada.length + r.ilovadaYoq.length,
+          tugash: erp.guruh.tugash,
+          filial: erp.guruh.filial,
+        },
+        qoshilgan: erp.oquvchi.shartnomaSana,
+        orin: r.ilovada.findIndex((x) => x.id === men) + 1,
+        men: batafsil,
+      });
+    }
     const azo = await prisma.guruhAzo.findUnique({
       where: { userId: men },
       select: {
@@ -246,14 +310,44 @@ avtomaktabRouter.get(
         guruh: { select: { id: true, nom: true, imtihon: true, ustoz: { select: { firstName: true } } } },
       },
     });
-    if (!azo) return res.json({ guruh: null });
+    if (!azo) return res.json({ guruh: null, men: await oquvchiBatafsil(men) });
     const [reyting, batafsil] = await Promise.all([guruhReytingi(azo.guruh.id), oquvchiBatafsil(men)]);
     const orin = reyting.findIndex((x) => x.id === men) + 1;
     res.json({
+      manba: 'ilova',
       guruh: { id: azo.guruh.id, nom: azo.guruh.nom, imtihon: azo.guruh.imtihon, ustoz: azo.guruh.ustoz.firstName, soni: reyting.length },
       qoshilgan: azo.createdAt,
       orin,
       men: batafsil,
+    });
+  })
+);
+
+/**
+ * ERP guruhi sahifasi (maket 3-rasm, egasi: "1-rasmdagi guruhga bosgandagi holati"): o'quvchi guruhdoshlari
+ * reytingini ko'radi — o'rtacha tayyorlik, tayyor/yaqin/qolgan, o'quvchilar foizi. Faqat ERP guruhi uchun:
+ * ilovadagi kod bilan ochilgan guruhlarda boshqalarning foizi avvalgidek faqat ustozga.
+ */
+avtomaktabRouter.get(
+  '/guruhim/guruh',
+  requireUser,
+  ah(async (req, res) => {
+    const men = uid(req);
+    const erp = await menErp(men);
+    if (!erp) return res.status(404).json({ error: 'Siz avtomaktab guruhiga biriktirilmagansiz' });
+    const { ilovada, ilovadaYoq } = await erpReytingi(erp);
+    const n = ilovada.length;
+    res.json({
+      nom: erpGuruhNomi(erp.guruh),
+      ustoz: erp.guruh.ustoz,
+      filial: erp.guruh.filial,
+      boshlanish: erp.guruh.boshlanish,
+      tugash: erp.guruh.tugash,
+      ortacha: n ? Math.round(ilovada.reduce((s, x) => s + x.tayyorlik, 0) / n) : 0,
+      tayyor: ilovada.filter((x) => x.tayyorlik >= TAYYOR_FOIZ).length,
+      yaqin: ilovada.filter((x) => x.tayyorlik >= YAQIN_FOIZ && x.tayyorlik < TAYYOR_FOIZ).length,
+      oquvchilar: ilovada.map((x) => ({ ...x, men: x.id === men })),
+      ilovadaYoq,
     });
   })
 );

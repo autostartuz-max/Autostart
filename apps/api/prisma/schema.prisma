@@ -16,10 +16,12 @@ model Category {
 }
 
 model Topic {
-  id        Int        @id @default(autoincrement())
-  name      String
-  order     Int        @default(0)
-  questions Question[]
+  id         Int           @id @default(autoincrement())
+  name       String
+  order      Int           @default(0)
+  questions  Question[]
+  /// Darslik darslari ("Shu mavzu bo'yicha test" tugmasi)
+  darsliklar DarslikDars[]
 }
 
 model Ticket {
@@ -536,6 +538,61 @@ model SmartDars {
   updatedAt   DateTime @updatedAt
 
   @@index([status, order])
+}
+
+/// Darslik — nazariy darslar (2026-12-04, egasi: "darslik oynasiga darsliklarni qo'yadigan oyna kerak"). Boblar va
+/// ularning darslari; admin saytda boshqaradi (/darslik/boshqaruv), ilova "O'rganish → Darslik"da ko'rsatadi.
+model DarslikBob {
+  id        Int           @id @default(autoincrement())
+  nom       String
+  /// Kichigi yuqorida
+  tartib    Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  darslar   DarslikDars[]
+
+  @@index([tartib])
+}
+
+model DarslikDars {
+  id        Int           @id @default(autoincrement())
+  bobId     Int
+  bob       DarslikBob    @relation(fields: [bobId], references: [id], onDelete: Cascade)
+  nom       String
+  /// Ro'yxatdagi qisqa izoh (ixtiyoriy)
+  tavsif    String        @default("")
+  /// Dars matni bloklardan: [{ tur: sarlavha|matn|rasm|eslatma|royxat|belgilar, ... }] — routes/darslik.ts bloklarniTozala
+  bloklar   Json          @default("[]")
+  /// draft — faqat admin ko'radi, published — ilovada
+  status    String        @default("draft")
+  /// Bob ichidagi tartib — kichigi yuqorida
+  tartib    Int           @default(0)
+  /// Kimga ochiq: 0 — hammaga (bepul), 1 — Standart, 2 — Silver, 3 — Premium tarifidan
+  daraja    Int           @default(0)
+  /// "Shu mavzu bo'yicha test" — savollar bankidagi mavzu
+  mavzuId   Int?
+  mavzu     Topic?        @relation(fields: [mavzuId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  rasmlar   DarslikRasm[]
+
+  @@index([bobId, tartib])
+  @@index([status])
+}
+
+/// Darslik rasmlari — WebP (eni 1280 px gacha), bazada (zaxira nusxasiga ham tushadi). Darsga bog'langan: dars
+/// o'chsa rasmlari ham o'chadi; darsdan olib tashlangan rasm keyingi saqlashda o'chiriladi
+model DarslikRasm {
+  id        Int         @id @default(autoincrement())
+  darsId    Int
+  dars      DarslikDars @relation(fields: [darsId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mime      String      @default("image/webp")
+  eni       Int         @default(0)
+  boyi      Int         @default(0)
+  createdAt DateTime    @default(now())
+
+  @@index([darsId])
 }
 
 /// Avtomaktab (2026-12-04, egasi: ustoz guruhi va o'quvchi sahifasi). "Ustoz bo'lish" arizasi — ilovadan yuboriladi,

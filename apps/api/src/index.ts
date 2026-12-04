@@ -10,6 +10,7 @@ import { oktagonRouter } from './routes/oktagon';
 import { ballRouter } from './routes/ball';
 import { adminRouter } from './routes/admin';
 import { darslarRouter, darslarAdminRouter } from './routes/darslar';
+import { darslikRouter, darslikAdminRouter } from './routes/darslik';
 import { avtomaktabRouter, avtomaktabAdminRouter } from './routes/avtomaktab';
 import { simRouter, simAdminRouter } from './routes/sim';
 import { tarifRouter, tarifAdminRouter } from './routes/tarif';
@@ -55,6 +56,8 @@ app.use('/api', (req, res, next) => {
   if (req.method === 'GET' && /^\/oktagon\/(qidir|taklif|jang\/\d+(\/qasos)?)$/.test(req.path)) return next();
   // Savol rasmlari o'z chegarasida (yuqorida) — umumiy chegarani yemasin
   if (req.method === 'GET' && /^\/questions\/\d+\/image$/.test(req.path)) return next();
+  // Darslik rasmlari ham rasm chegarasida: bitta darsda o'nlab rasm bo'ladi
+  if (req.method === 'GET' && /^\/darslik\/rasm\/\d+$/.test(req.path)) return rasmLimit(req, res, next);
   umumiyLimit(req, res, next);
 });
 
@@ -67,6 +70,9 @@ app.use('/api/ball', ballRouter);
 // Shablon videolari, Smart darslar, avatar, dars jadvali (2026-12-03)
 app.use('/api/admin/darslar', requireAdmin, darslarAdminRouter);
 app.use('/api', darslarRouter);
+// Darslik — nazariy darslar: admin saytda yozadi, ilova ko'rsatadi (2026-12-04)
+app.use('/api/admin/darslik', requireAdmin, darslikAdminRouter);
+app.use('/api', darslikRouter);
 // Avtomaktab: ustoz arizasi, guruhlar, o'quvchi sahifasi, imtihon natijalari (2026-12-04)
 app.use('/api/admin/avtomaktab', requireAdmin, avtomaktabAdminRouter);
 app.use('/api', avtomaktabRouter);

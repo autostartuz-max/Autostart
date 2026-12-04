@@ -16,7 +16,7 @@ export default function OrganishIlova() {
       <TepaQator ong={<QidiruvTugma onClick={() => nav('/qidiruv')} />} />
       <h1 className="ilv-ekran-sarlavha">O‘rganish</h1>
       <div className="ilv-karta-tor">
-        {/* Darslik — nazariy darslar (hali tayyor emas); amaliy videolar Avtodrom'da */}
+        {/* Darslik — nazariy darslar (2026-12-04: admin saytda /darslik/boshqaruv da yozadi); amaliy videolar Avtodrom'da */}
         <IlovaKarta tur="test" sarlavha="Darslik" ikonka={<Kitoblar />} onClick={() => nav('/darslik')} />
         <IlovaKarta tur="test" sarlavha="Mavzular" ikonka={<Papka />} onClick={() => nav('/mavzular')} />
         <IlovaKarta tur="test" sarlavha="Yo‘l belgilari" ikonka={<YolBelgisi />} onClick={() => nav('/belgilar')} />

@@ -36,6 +36,9 @@ import Rating from './screens/Rating';
 import Qidiruv from './screens/Qidiruv';
 import SmartDarslar from './screens/SmartDarslar';
 import SmartDars from './screens/SmartDars';
+import DarslikIlova from './screens/ilova/Darslik';
+import DarslikDars from './screens/ilova/DarslikDars';
+const AdminDarslik = lazy(() => import('./screens/AdminDarslik'));
 import AdminSmart from './screens/AdminSmart';
 import AdminShablonVideo from './screens/AdminShablonVideo';
 import Solved from './screens/Solved';
@@ -247,9 +250,12 @@ export default function App() {
         {mobilIlova() && <Route path="/oktagon/jang/:id" element={<OktagonJangSahifa />} />}
         {mobilIlova() && <Route path="/oktagon/reyting" element={<OktagonRoyxat tur="reyting" />} />}
         {mobilIlova() && <Route path="/oktagon/janglarim" element={<OktagonRoyxat tur="janglarim" />} />}
-        {/* Ilovada Avtodrom = amaliy mashg'ulot videolari (/amaliy); Darslik — nazariy darslar, hali tayyor emas */}
+        {/* Ilovada Avtodrom = amaliy mashg'ulot videolari (/amaliy) */}
         {mobilIlova() && <Route path="/avtodrom" element={<Navigate to="/amaliy" replace />} />}
-        {mobilIlova() && <Route path="/darslik" element={<Placeholder title="Darslik" emoji="📘" text="Nazariy darslar tez orada qo‘shiladi." />} />}
+        {/* Darslik — nazariy darslar (2026-12-04): o'qish faqat ilovada, yozish (boshqaruv) — faqat admin, faqat saytda */}
+        {mobilIlova() && <Route path="/darslik" element={<DarslikIlova />} />}
+        {mobilIlova() && <Route path="/darslik/:id" element={<DarslikDars />} />}
+        {!mobilIlova() && <Route path="/darslik/boshqaruv" element={<AdminDarslik />} />}
         {/* Ilovaning pastki menyusi: Testlar, O'rganish, Profil (Asosiy — "/") */}
         {mobilIlova() && <Route path="/testlar" element={<TestlarIlova />} />}
         {mobilIlova() && <Route path="/organish" element={<OrganishIlova />} />}

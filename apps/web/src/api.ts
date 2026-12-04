@@ -466,6 +466,9 @@ export const api = {
   smartRoyxat: (): Promise<{ list: SmartDarsQisqa[] }> => req('/smart', {}, false),
   smartDars: (id: number): Promise<SmartDarsToliq> => req('/smart/' + id, {}, false),
   smartKorildi: (id: number): Promise<{ ok: boolean; ball: number }> => req(`/smart/${id}/korildi`, { method: 'POST' }, false),
+  /** Darslik (nazariy darslar): boblar va e'lon qilingan darslar; qulf — tarif yetmaydi. Internet yo'qda oxirgi nusxa */
+  darslik: (): Promise<{ boblar: DarslikBobQisqa[] }> => req('/darslik'),
+  darslikDars: (id: number): Promise<DarslikDars> => req('/darslik/' + id),
   /** Avatar: o'z rasmi (FormData 'rasm') yoki tayyor avatar kaliti (null — olib tashlash) */
   avatarYukla: (file: File): Promise<{ avatarUrl: string }> => {
     const fd = new FormData();
@@ -961,6 +964,29 @@ export const adminApi = {
   /** Bankdagi savolni Smart dars testiga olish */
   smartBankSavol: (id: number): Promise<SmartTest> => areq('/admin/darslar/savol/' + id),
 
+  /* ---- Darslik — nazariy darslar (2026-12-04) ---- */
+  darslik: (): Promise<{ boblar: AdminDarslikBob[]; mavzular: { id: number; nom: string }[] }> => areq('/admin/darslik'),
+  darslikDars: (id: number): Promise<{ dars: AdminDarslikDarsToliq; belgilar: DarslikBelgilar }> => areq('/admin/darslik/dars/' + id),
+  /** Oldindan ko'rish uchun: raqamlar bo'yicha katalogdagi belgilar */
+  darslikBelgilar: (raqamlar: string[]): Promise<{ belgilar: DarslikBelgilar }> =>
+    areq('/admin/darslik/belgilar?r=' + encodeURIComponent(raqamlar.join(','))),
+  darslikBobYarat: (nom: string): Promise<{ bob: { id: number; nom: string; tartib: number } }> =>
+    areq('/admin/darslik/bob', { method: 'POST', body: JSON.stringify({ nom }) }),
+  darslikBobSaqla: (id: number, nom: string) => areq('/admin/darslik/bob/' + id, { method: 'PATCH', body: JSON.stringify({ nom }) }),
+  darslikBobOchir: (id: number) => areq('/admin/darslik/bob/' + id, { method: 'DELETE' }),
+  /** Boblar va har bob ichidagi darslar tartibi */
+  darslikTartib: (boblar: { id: number; darslar: number[] }[]) =>
+    areq('/admin/darslik/tartib', { method: 'PUT', body: JSON.stringify({ boblar }) }),
+  darslikDarsYarat: (bobId: number, nom: string): Promise<{ dars: AdminDarslikDarsToliq }> =>
+    areq('/admin/darslik/dars', { method: 'POST', body: JSON.stringify({ bobId, nom }) }),
+  /** v — tahrir boshlangandagi versiya; orada boshqa admin saqlagan bo'lsa 409 */
+  darslikDarsSaqla: (id: number, d: Partial<AdminDarslikDarsToliq>): Promise<{ dars: AdminDarslikDarsToliq; belgilar: DarslikBelgilar }> =>
+    areq('/admin/darslik/dars/' + id, { method: 'PATCH', body: JSON.stringify(d) }),
+  darslikDarsOchir: (id: number) => areq('/admin/darslik/dars/' + id, { method: 'DELETE' }),
+  /** Rasm serverda WebP ga aylanadi (eni 1280 gacha); javobdagi raqam blokka yoziladi */
+  darslikRasmYukla: (darsId: number, file: File): Promise<{ rasm: number; eni: number; boyi: number; hajm: number }> =>
+    aupload(`/admin/darslik/dars/${darsId}/rasm`, 'rasm', file),
+
   /* ---- Promokod: ilovada do'stining kodi bilan ro'yxatdan o'tganlar ---- */
   /** q — ism, telefon, pochta yoki promokod bo'yicha qidiruv (server oxirgi 100 tasini beradi) */
   promolar: (q = ''): Promise<{ list: PromoRow[] }> =>
@@ -1148,6 +1174,37 @@ export const shablonVideoUrl = (n: number, v: number) => mediaUrl(kalitli(`/api/
 export const shablonPosterUrl = (n: number, v: number) => mediaUrl(`/api/shablon-video/${n}/poster?v=${v}`)!;
 export const smartVideoUrl = (id: number, v: number) => mediaUrl(kalitli(`/api/smart/${id}/video?v=${v}`))!;
 export const smartPosterUrl = (id: number, v: number) => mediaUrl(`/api/smart/${id}/poster?v=${v}`)!;
+
+/* ---- Darslik — nazariy darslar (server: routes/darslik.ts) ---- */
+/** Dars matni bloklardan iborat. matn/eslatma ichida **qalin** va yangi qator ishlaydi */
+export type DarslikBlok =
+  | { tur: 'sarlavha'; matn: string }
+  | { tur: 'matn'; matn: string }
+  | { tur: 'rasm'; rasm: number; izoh: string }
+  | { tur: 'eslatma'; turi: 'diqqat' | 'eslab'; matn: string }
+  | { tur: 'royxat'; raqamli: boolean; bandlar: string[] }
+  | { tur: 'belgilar'; raqamlar: string[] };
+export type DarslikBlokTuri = DarslikBlok['tur'];
+/** "Yo'l belgilari" bloki uchun: raqam → katalogdagi belgi (topilmagani yo'q) */
+export type DarslikBelgilar = Record<string, { id: number; nom: string; rasm: string | null }>;
+export interface DarslikDarsQisqa { id: number; nom: string; tavsif: string; daraja: number; qulf: boolean; tarif: string | null }
+export interface DarslikBobQisqa { id: number; nom: string; darslar: DarslikDarsQisqa[] }
+export interface DarslikDars {
+  id: number; nom: string; tavsif: string; bob: { id: number; nom: string };
+  daraja: number; qulf: boolean; tarif: string | null;
+  /** Qulf bo'lsa — faqat dastlabki bloklar (namuna); blokSoni — jami */
+  bloklar: DarslikBlok[]; blokSoni: number; belgilar: DarslikBelgilar;
+  mavzu: { id: number; nom: string } | null;
+  oldingi: { id: number; nom: string } | null; keyingi: { id: number; nom: string } | null;
+}
+export interface AdminDarslikDars {
+  id: number; bobId: number; nom: string; tavsif: string; status: 'draft' | 'published'; tartib: number;
+  /** 0 — hammaga, 1 Standart, 2 Silver, 3 Premium */
+  daraja: number; mavzuId: number | null; v: number; blokSoni?: number;
+}
+export interface AdminDarslikDarsToliq extends AdminDarslikDars { bloklar: DarslikBlok[] }
+export interface AdminDarslikBob { id: number; nom: string; tartib: number; darslar: AdminDarslikDars[] }
+export const darslikRasmUrl = (id: number) => mediaUrl(`/api/darslik/rasm/${id}`)!;
 
 /** Qidiruvda topilgan savol: shablon raqami, shablon ichidagi tartibi, matni, rasm manzili (yo'q bo'lsa null) */
 export interface QidiruvNatija { id: number; shablon: number | null; tartib: number | null; matn: string; rasm: string | null }

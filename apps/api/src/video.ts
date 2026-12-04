@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { spawn } from 'child_process';
+import { prisma } from './prisma';
 import {
   AUDIO_NAMUNA_DIR, AUDIO_NAMUNA_SONIYA, LESSON_DIR, NAMUNA_SONIYA, SAVOL_VIDEO_DIR,
   lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, savolVideoNamunaYoli, savolVideoYoli,
@@ -235,7 +236,8 @@ export async function aslniAlmashtir(fileName: string): Promise<number> {
   const mobil = mobilFilePath(fileName);
   let a: fs.Stats, m: fs.Stats;
   try { a = fs.statSync(asl); m = fs.statSync(mobil); } catch { return 0; }
-  if (a.ino === m.ino || m.size === 0 || m.size >= a.size) return 0; // allaqachon almashgan yoki siqish foyda bermagan
+  if (a.ino === m.ino) { await hajmniYoz(fileName, m.size); return 0; } // allaqachon almashgan — bazadagi hajm ham to'g'ri bo'lsin
+  if (m.size === 0 || m.size >= a.size) return 0; // siqish foyda bermagan
   const [da, dm] = await Promise.all([davomiylik(asl), davomiylik(mobil)]);
   if (!da || !dm || Math.abs(da - dm) > 2) {
     console.warn(`[video] ${fileName}: asl fayl qoldirildi — nusxa davomiyligi mos emas (${da} / ${dm} s)`);
@@ -246,7 +248,27 @@ export async function aslniAlmashtir(fileName: string): Promise<number> {
   fs.linkSync(mobil, vaqtinchalik);
   fs.renameSync(vaqtinchalik, asl); // bir zumda almashadi; ochiq turgan o'qish tugagach joy bo'shaydi
   console.log(`[video] ${fileName}: asl fayl o'chirildi, ${(a.size / 1048576).toFixed(0)} MB bo'shadi`);
+  await hajmniYoz(fileName, m.size);
   return a.size;
+}
+
+/**
+ * Bazadagi hajm — diskdagi faylniki (2026-12-04, egasi: "yuklangan video 1.7 GB turipti, o'lchami kichiklashmadi"):
+ * sizeBytes yuklash paytida yoziladi, asl fayl siqilgan nusxa bilan almashgach admin ro'yxatlari (shablon
+ * videolari, Smart darslar, amaliy darslar) va ilovadagi Amaliy ro'yxati eski 1,7 GB ni ko'rsatib turardi.
+ * To'g'ridan-to'g'ri SQL: updatedAt o'zgarmasin — video manzilidagi ?v= undan, ilovadagi keshlangan video qayta
+ * yuklanmasin. Xato bo'lsa ham video ishi to'xtamaydi.
+ */
+async function hajmniYoz(fileName: string, hajm: number) {
+  try {
+    await prisma.$transaction([
+      prisma.$executeRaw`UPDATE "Lesson" SET "sizeBytes" = ${hajm} WHERE "fileName" = ${fileName} AND "sizeBytes" <> ${hajm}`,
+      prisma.$executeRaw`UPDATE "ShablonVideo" SET "sizeBytes" = ${hajm} WHERE "fileName" = ${fileName} AND "sizeBytes" <> ${hajm}`,
+      prisma.$executeRaw`UPDATE "SmartDars" SET "sizeBytes" = ${hajm} WHERE "fileName" = ${fileName} AND "sizeBytes" <> ${hajm}`,
+    ]);
+  } catch (e: any) {
+    console.error('[video] bazadagi hajmni yangilab bo‘lmadi:', fileName, e?.message || e);
+  }
 }
 
 /** Server ishga tushganda: siqilgan nusxasi bor, lekin asli hali turgan videolar (2026-12-04 gacha yuklanganlar) */

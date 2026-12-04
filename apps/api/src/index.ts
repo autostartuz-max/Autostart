@@ -107,7 +107,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: err?.message || 'Server xatosi' });
 });
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   // Reyting va qiyin savollar keshi — server tinchlangach oldindan hisoblanadi
   setTimeout(keshlarniIsit, 5000);
   // Qoldirilgan kunlar uchun push-eslatma — har kuni 19:00 da (eslatmaPush.ts)
@@ -117,3 +117,6 @@ app.listen(PORT, HOST, () => {
   console.log(`✅ Autostart API ishga tushdi: http://${HOST}:${PORT}  (DEV_AUTH=${DEV_AUTH})`);
   if (fs.existsSync(webDist)) console.log('   Frontend (web + admin) shu serverdan xizmat qilinmoqda.');
 });
+// Node 18+ butun so'rovni 5 daqiqada qabul qilishni talab qiladi (requestTimeout) — 1-2 GB video yuklash undan uzoq
+// davom etadi va yarmida 408 bilan uzilardi (2026-12-04). Sekin mijozni nginx o'zi 1 soatda uzadi (client_body_timeout).
+server.requestTimeout = 2 * 60 * 60 * 1000;

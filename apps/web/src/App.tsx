@@ -62,6 +62,7 @@ const AdminTariflar = lazy(() => import('./screens/AdminTariflar'));
 import Tariflar from './screens/Tariflar';
 import TarifTaklif from './tarif/TarifTaklif';
 import KunlikOyna from './ilova/KunlikOyna';
+import YuklashOynasi from './components/YuklashOynasi';
 // 3D avtodrom simulyatori (faqat ilovada) — three.js bilan alohida bo'lak (faqat ochilganda yuklanadi)
 const Simulyator = lazy(() => import('./simulyator/Simulyator'));
 import DarajaTabrik from './ilova/DarajaTabrik';
@@ -189,6 +190,8 @@ export default function App() {
       <TarifTaklif />
       {/* Bosh sahifada kuniga bitta: bayram tabrigi / "kun o'tkazib yubordingiz" / tarif reklamasi */}
       <KunlikOyna />
+      {/* Admin: video yuklash holati — boshqa bo'limga o'tilsa ham yuklash davom etadi (yuklashNavbati.ts) */}
+      {!mobilIlova() && <YuklashOynasi />}
       <Suspense fallback={<div className="splash"><div className="spinner" /><div>Yuklanmoqda…</div></div>}>
       <Routes>
         {/* Mobil ilovada telefon uchun yasalgan bosh sahifa (plitkalar),

@@ -4,7 +4,8 @@ import { useOrqaga } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
-import { adminApi, canManageQuestions, hasAdmin, clearAdmin, smartVideoUrl, savolRasmUrl, type AdminSmartDars, type SmartTest } from '../api';
+import { adminApi, canManageQuestions, hasAdmin, clearAdmin, smartVideoUrl, savolRasmUrl, videoFormasi, type AdminSmartDars, type SmartTest } from '../api';
+import { faolmi, useYuklashTugadi, useYuklashlar, yuklashQosh } from '../yuklashNavbati';
 import { hajm } from '../lessons';
 import '../dashboard.css';
 
@@ -25,7 +26,6 @@ export default function AdminSmart() {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [band, setBand] = useState(false);
-  const [foiz, setFoiz] = useState<number | null>(null);
   const [bankId, setBankId] = useState('');
   const [korish, setKorish] = useState(false);
   const faylRef = useRef<HTMLInputElement>(null);
@@ -71,17 +71,28 @@ export default function AdminSmart() {
     setTanlangan(null);
     load();
   };
-  const videoYukla = async (f?: File) => {
+  // Yuklash navbati sahifaga bog'liq emas — boshqa bo'limga o'tilsa ham davom etadi (yuklashNavbati.ts)
+  const yuklashlar = useYuklashlar();
+  const bu = tanlangan ? yuklashlar.find((y) => y.kalit === 'smart:' + tanlangan.id && faolmi(y)) : undefined;
+  useYuklashTugadi('smart:', (y) => {
+    if (y.holat === 'tayyor') { setErr(''); setOk(`${y.nom}: video yuklandi. Ilova uchun siqilgan nusxa bir necha daqiqada tayyor bo‘ladi.`); }
+    else setErr(`${y.nom}: ${y.xato}`);
+    // Faqat ro'yxat va video maydonlari yangilanadi — ochiq darsdagi saqlanmagan tahrir o'chib ketmasin
+    const id = Number(y.kalit.slice('smart:'.length));
+    adminApi.smartlar().then((r) => {
+      setList(r.list || []);
+      const yangi = (r.list || []).find((x) => x.id === id);
+      if (yangi) setTanlangan((t) => (t && t.id === id ? { ...t, video: yangi.video, v: yangi.v, tayyor: yangi.tayyor, sizeBytes: yangi.sizeBytes } : t));
+    }).catch(() => {});
+  });
+  const videoYukla = (f?: File) => {
+    if (faylRef.current) faylRef.current.value = '';
     if (!f || !tanlangan) return;
-    setErr(''); setOk(''); setFoiz(0);
-    try {
-      await adminApi.videoYukla(`/admin/darslar/smart/${tanlangan.id}/video`, f, setFoiz);
-      setOk('Video yuklandi. Ilova uchun siqilgan nusxa bir necha daqiqada tayyor bo‘ladi.');
-      await load(tanlangan.id);
-    } catch (e) { xato(e, 'Videoni yuklab bo‘lmadi'); } finally {
-      setFoiz(null);
-      if (faylRef.current) faylRef.current.value = '';
-    }
+    setErr(''); setOk('');
+    yuklashQosh({
+      kalit: 'smart:' + tanlangan.id, nom: `«${tanlangan.title}»`, sahifa: '/smart/boshqaruv',
+      yol: `/admin/darslar/smart/${tanlangan.id}/video`, fd: videoFormasi(f), fayl: f,
+    });
   };
   const bankdan = async () => {
     const id = Number(bankId);
@@ -164,12 +175,14 @@ export default function AdminSmart() {
                           {tanlangan.sizeBytes ? ` · ${hajm(tanlangan.sizeBytes)}` : ''}
                         </span>
                       ) : <span className="sv-holat yoq">video yo‘q</span>}
-                      <button type="button" className="adm-btn sec" disabled={foiz !== null} onClick={() => faylRef.current?.click()}>
+                      <button type="button" className="adm-btn sec" disabled={!!bu} onClick={() => faylRef.current?.click()}>
                         <Upload size={15} /> {tanlangan.video ? 'Almashtirish' : 'Yuklash'}
                       </button>
                       {tanlangan.video && <button type="button" className="adm-btn sec" onClick={() => setKorish((k) => !k)}><Play size={15} /> Ko‘rish</button>}
                     </div>
-                    {foiz !== null && <div className="sv-foiz"><i style={{ width: foiz + '%' }} /><span>{foiz}%</span></div>}
+                    {bu && (bu.holat === 'navbatda'
+                      ? <div className="sv-foiz"><span>Navbatda: {bu.fayl}</span></div>
+                      : <div className="sv-foiz"><i style={{ width: bu.foiz + '%' }} /><span>{bu.foiz}%</span></div>)}
                     {korish && tanlangan.video && <video className="sv-video" src={smartVideoUrl(tanlangan.id, tanlangan.v)} controls autoPlay playsInline />}
 
                     <div className="sm-bolim">Testlar ({tanlangan.testlar.length})</div>

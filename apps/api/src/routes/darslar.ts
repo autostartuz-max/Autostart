@@ -9,6 +9,7 @@ import { requireUser } from '../auth';
 import { IMKONIYAT_DARAJA, kalitDarajasi, tarifDarajasi } from '../tarif';
 import {
   NAMUNA_SONIYA, UPLOAD_DIR, ensureLessonDir, lessonFilePath, lessonFileniOchir, mobilFilePath, namunaFilePath, posterFilePath,
+  diskTekshir, diskYetmasa,
 } from '../uploads';
 import { mobilNusxaBormi, mobilNusxaNavbatga, muqovaYasa, namunaYasa } from '../video';
 import { BALL, ballQosh } from '../ball';
@@ -51,13 +52,22 @@ const videoUpload = multer({
   },
 });
 const videoField = (req: Request, res: Response, next: NextFunction) =>
-  videoUpload.single('video')(req, res, (err: any) => {
+  diskTekshir(req, res, () => videoUpload.single('video')(req, res, (err: any) => {
     if (!err) return next();
     const xabar = err?.code === 'LIMIT_FILE_SIZE'
       ? `Video juda katta — eng ko'pi ${(VIDEO_LIMIT_MB / 1024).toFixed(0)} GB`
       : err?.message || 'Faylni yuklab bo‘lmadi';
     res.status(400).json({ error: xabar });
-  });
+  }));
+
+/**
+ * Yuklashdan oldin tekshiruv (brauzerdagi yuklash navbati chaqiradi): video sig'adimi. Javob kelmay turib 1-2 GB
+ * yuborilmasin — server erta rad etsa, brauzer buni ko'pincha "tarmoq uzildi" deb ko'rsatadi.
+ */
+darslarAdminRouter.get('/disk-joy', (req, res) => {
+  const xabar = diskYetmasa(Number(req.query.hajm) || 0);
+  res.json({ ok: !xabar, xabar });
+});
 
 /**
  * Videoni berish: tarifi yetmasa — 20 soniyalik namuna (X-Namuna), aks holda siqilgan nusxa (bo'lmasa asl fayl), Range bilan.

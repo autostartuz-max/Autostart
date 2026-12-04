@@ -4,7 +4,8 @@ import { useOrqaga } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
-import { adminApi, canManageQuestions, hasAdmin, clearAdmin, shablonVideoUrl, type AdminShablonVideo as SV } from '../api';
+import { adminApi, canManageQuestions, hasAdmin, clearAdmin, shablonVideoUrl, videoFormasi, type AdminShablonVideo as SV } from '../api';
+import { faolmi, useYuklashTugadi, useYuklashlar, yuklashQosh } from '../yuklashNavbati';
 import { hajm } from '../lessons';
 import '../dashboard.css';
 
@@ -22,8 +23,15 @@ export default function AdminShablonVideo() {
   const [soni, setSoni] = useState(0);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
-  const [yuklanmoqda, setYuklanmoqda] = useState<{ n: number; foiz: number } | null>(null);
   const [korish, setKorish] = useState<number | null>(null);
+  // Yuklash navbati sahifaga bog'liq emas — boshqa bo'limga o'tilsa ham davom etadi (yuklashNavbati.ts)
+  const yuklashlar = useYuklashlar();
+  const navbat = new Map(yuklashlar.filter(faolmi).map((y) => [y.kalit, y]));
+  useYuklashTugadi('shablon:', (y) => {
+    if (y.holat === 'tayyor') { setErr(''); setOk(`${y.nom} yuklandi. Ilova uchun siqilgan nusxa bir necha daqiqada tayyor bo‘ladi.`); }
+    else setErr(`${y.nom}: ${y.xato}`);
+    load();
+  });
   const faylRef = useRef<HTMLInputElement>(null);
   const tanlangan = useRef(0);
 
@@ -44,21 +52,15 @@ export default function AdminShablonVideo() {
   }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tanla = (n: number) => { tanlangan.current = n; faylRef.current?.click(); };
-  const yukla = async (f: File | undefined) => {
+  const yukla = (f: File | undefined) => {
     const n = tanlangan.current;
+    if (faylRef.current) faylRef.current.value = '';
     if (!f || !n) return;
     setErr(''); setOk('');
-    setYuklanmoqda({ n, foiz: 0 });
-    try {
-      await adminApi.videoYukla('/admin/darslar/shablon-video/' + n, f, (foiz) => setYuklanmoqda({ n, foiz }));
-      setOk(`${n}-shablon videosi yuklandi. Ilova uchun siqilgan nusxa bir necha daqiqada tayyor bo‘ladi.`);
-      load();
-    } catch (e: any) {
-      setErr(e?.message || 'Videoni yuklab bo‘lmadi');
-    } finally {
-      setYuklanmoqda(null);
-      if (faylRef.current) faylRef.current.value = '';
-    }
+    yuklashQosh({
+      kalit: 'shablon:' + n, nom: `${n}-shablon videosi`, sahifa: '/shablon-video/boshqaruv',
+      yol: '/admin/darslar/shablon-video/' + n, fd: videoFormasi(f), fayl: f,
+    });
   };
   const ochir = async (n: number) => {
     if (!window.confirm(`${n}-shablon videosi o‘chirilsinmi?`)) return;
@@ -99,7 +101,7 @@ export default function AdminShablonVideo() {
               <div className="sv-tor">
                 {raqamlar.map((n) => {
                   const v = bor.get(n);
-                  const bu = yuklanmoqda?.n === n;
+                  const bu = navbat.get('shablon:' + n);
                   return (
                     <div key={n} className={'sv-karta' + (v ? ' bor' : '')}>
                       <div className="sv-bosh">
@@ -111,15 +113,17 @@ export default function AdminShablonVideo() {
                         ) : <span className="sv-holat yoq">video yo‘q</span>}
                       </div>
                       {v && <div className="sv-hajm">{hajm(v.sizeBytes)} · {new Date(v.updatedAt).toLocaleDateString('uz-UZ')}</div>}
-                      {bu && <div className="sv-foiz"><i style={{ width: yuklanmoqda!.foiz + '%' }} /><span>{yuklanmoqda!.foiz}%</span></div>}
+                      {bu && (bu.holat === 'navbatda'
+                        ? <div className="sv-foiz"><span>Navbatda: {bu.fayl}</span></div>
+                        : <div className="sv-foiz"><i style={{ width: bu.foiz + '%' }} /><span>{bu.foiz}%</span></div>)}
                       <div className="sv-tugmalar">
-                        <button type="button" className="adm-btn sec" disabled={!!yuklanmoqda} onClick={() => tanla(n)}>
+                        <button type="button" className="adm-btn sec" disabled={!!bu} onClick={() => tanla(n)}>
                           <Upload size={15} /> {v ? 'Almashtirish' : 'Yuklash'}
                         </button>
                         {v && (
                           <>
                             <button type="button" className="adm-btn sec" onClick={() => setKorish(korish === n ? null : n)} aria-label="Ko‘rish"><Play size={15} /></button>
-                            <button type="button" className="adm-btn sec xavf" disabled={!!yuklanmoqda} onClick={() => ochir(n)} aria-label="O‘chirish"><Trash2 size={15} /></button>
+                            <button type="button" className="adm-btn sec xavf" disabled={!!bu} onClick={() => ochir(n)} aria-label="O‘chirish"><Trash2 size={15} /></button>
                           </>
                         )}
                       </div>

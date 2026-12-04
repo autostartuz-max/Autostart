@@ -9,7 +9,7 @@ import { signAdminToken, requireAdmin, requireOwner } from '../auth';
 import { shifrla, ochish } from '../passwordVault';
 import {
   ensureLessonDir, lessonFileniOchir, TOIFALAR, toifaniTekshir,
-  ensureSavolVideoDir, savolVideoniOchir,
+  ensureSavolVideoDir, savolVideoniOchir, diskTekshir,
 } from '../uploads';
 import { mobilNusxaNavbatga } from '../video';
 import { xatoStatistikasi } from '../qiyinlik';
@@ -1402,6 +1402,7 @@ adminRouter.get(
 /** Yangi dars — video fayl + meta (multipart/form-data) */
 adminRouter.post(
   '/lessons',
+  diskTekshir,
   videoField,
   ah(async (req, res) => {
     const f = req.file;

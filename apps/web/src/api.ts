@@ -669,6 +669,47 @@ export const SAVOLLAR_PUBLIC = false;
 
 // Eski AdminUser tokeni (login+parol). Endi asosiy yo'l — foydalanuvchi roli;
 // bu esa zaxira sifatida qoladi (/savollar manzilidagi forma).
+/**
+ * Katta faylni (FormData) yuklash: fetch() yuklash foizini ko'rsatmaydi, shuning uchun XMLHttpRequest. bekor() — to'xtatadi.
+ * Admin panelda yuklash navbati (yuklashNavbati.ts) shu orqali ishlaydi — sahifadan chiqib ketilsa ham davom etadi.
+ */
+export function formaYukla(yol: string, fd: FormData, onProgress?: (foiz: number) => void): { natija: Promise<any>; bekor: () => void } {
+  const xhr = new XMLHttpRequest();
+  const natija = new Promise<any>((resolve, reject) => {
+    xhr.open('POST', API + yol);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + (adminToken() || authToken()));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.floor((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      let body: any = {};
+      try { body = JSON.parse(xhr.responseText); } catch { /* javob JSON emas */ }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(body);
+      const xabar = body.error
+        || (xhr.status === 413 ? 'Fayl server chegarasidan katta (413)' : xhr.status === 408 || xhr.status === 504 ? 'Server kutib charchadi — internet sekin bo‘lishi mumkin, qayta urinib ko‘ring' : 'Videoni yuklab bo‘lmadi (' + xhr.status + ')');
+      reject(Object.assign(new Error(xabar), { status: xhr.status }));
+    };
+    xhr.onerror = () => reject(new Error('Tarmoq uzildi — yuklash to‘xtadi'));
+    xhr.onabort = () => reject(Object.assign(new Error('Yuklash bekor qilindi'), { bekor: true }));
+    xhr.send(fd);
+  });
+  return { natija, bekor: () => xhr.abort() };
+}
+/** Amaliy dars: meta + video (fayl OXIRIDA — server meta maydonlarini oldin o'qiydi) */
+export function darsFormasi(meta: { title: string; description: string; category: string; order: number; status: string }, file: File) {
+  const fd = new FormData();
+  fd.append('title', meta.title);
+  fd.append('description', meta.description);
+  fd.append('category', meta.category);
+  fd.append('order', String(meta.order));
+  fd.append('status', meta.status);
+  fd.append('video', file);
+  return fd;
+}
+export function videoFormasi(file: File) {
+  const fd = new FormData();
+  fd.append('video', file);
+  return fd;
+}
+
 export function adminToken() {
   return localStorage.getItem('yhq_admin_token') || '';
 }
@@ -899,52 +940,14 @@ export const adminApi = {
     meta: { title: string; description: string; category: string; order: number; status: string },
     file: File,
     onProgress?: (percent: number) => void
-  ): Promise<{ lesson: Lesson }> =>
-    new Promise((resolve, reject) => {
-      const fd = new FormData();
-      fd.append('title', meta.title);
-      fd.append('description', meta.description);
-      fd.append('category', meta.category);
-      fd.append('order', String(meta.order));
-      fd.append('status', meta.status);
-      fd.append('video', file); // fayl OXIRIDA — server meta maydonlarini oldin o'qiydi
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', API + '/admin/lessons');
-      xhr.setRequestHeader('Authorization', 'Bearer ' + (adminToken() || authToken()));
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
-      };
-      xhr.onload = () => {
-        let body: any = {};
-        try { body = JSON.parse(xhr.responseText); } catch { /* javob JSON emas */ }
-        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-        else reject(Object.assign(new Error(body.error || 'Videoni yuklab bo‘lmadi'), { status: xhr.status }));
-      };
-      xhr.onerror = () => reject(new Error('Tarmoq uzildi — yuklash to‘xtadi'));
-      xhr.onabort = () => reject(new Error('Yuklash bekor qilindi'));
-      xhr.send(fd);
-    }),
+  ): Promise<{ lesson: Lesson }> => formaYukla('/admin/lessons', darsFormasi(meta, file), onProgress).natija,
 
   /* ---- Shablon videolari va Smart darslar (2026-12-03) ---- */
   /** Video fayl yuklash (foiz bilan): yol — '/admin/darslar/shablon-video/12' yoki '/admin/darslar/smart/3/video' */
   videoYukla: (yol: string, file: File, onProgress?: (percent: number) => void): Promise<any> =>
-    new Promise((resolve, reject) => {
-      const fd = new FormData();
-      fd.append('video', file);
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', API + yol);
-      xhr.setRequestHeader('Authorization', 'Bearer ' + (adminToken() || authToken()));
-      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
-      xhr.onload = () => {
-        let body: any = {};
-        try { body = JSON.parse(xhr.responseText); } catch { /* javob JSON emas */ }
-        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-        else reject(Object.assign(new Error(body.error || 'Videoni yuklab bo‘lmadi'), { status: xhr.status }));
-      };
-      xhr.onerror = () => reject(new Error('Tarmoq uzildi — yuklash to‘xtadi'));
-      xhr.onabort = () => reject(new Error('Yuklash bekor qilindi'));
-      xhr.send(fd);
-    }),
+    formaYukla(yol, videoFormasi(file), onProgress).natija,
+  /** Yuklashdan oldin: serverda shu hajmdagi video uchun joy bormi */
+  diskJoy: (hajm: number): Promise<{ ok: boolean; xabar: string | null }> => areq('/admin/darslar/disk-joy?hajm=' + Math.round(hajm)),
   shablonVideolar: (): Promise<{ list: AdminShablonVideo[]; shablonSoni: number; limitMb: number }> => areq('/admin/darslar/shablon-video'),
   shablonVideoOchir: (n: number) => areq('/admin/darslar/shablon-video/' + n, { method: 'DELETE' }),
   smartlar: (): Promise<{ list: AdminSmartDars[]; limitMb: number }> => areq('/admin/darslar/smart'),

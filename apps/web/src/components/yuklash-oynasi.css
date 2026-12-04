@@ -1,0 +1,35 @@
+/* Admin panel: video yuklash oynasi (YuklashOynasi.tsx) — pastki o'ng burchakda, har sahifada. Admin paneli ranglarida */
+.yo-oyna {
+  position: fixed; right: 18px; bottom: 18px; z-index: 900; width: min(360px, calc(100vw - 24px)); overflow: hidden;
+  border-radius: 14px; border: 1px solid #2b3142; background: #181c28; color: #ffffff;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .45); font-family: inherit;
+}
+.yo-bosh {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 11px 14px; border: 0; background: #1e2330;
+  color: #ffffff; font-family: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.yo-bosh b { flex: 1; font-weight: 800; }
+.yo-bosh svg { flex: none; color: #9ea5b5; }
+.yo-royxat { max-height: 50vh; overflow-y: auto; margin: 0; padding: 6px; list-style: none; }
+.yo-qator { display: flex; align-items: flex-start; gap: 4px; border-radius: 10px; }
+.yo-qator + .yo-qator { margin-top: 4px; }
+.yo-qator:hover { background: rgba(255, 255, 255, .04); }
+.yo-qator-t {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px 9px 8px; border: 0; background: none;
+  color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+}
+.yo-nom { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
+.yo-qator small { overflow: hidden; color: #9ea5b5; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.yo-qator small.yo-holat { white-space: normal; line-height: 1.35; }
+.yo-qator.tayyor .yo-nom svg, .yo-qator.tayyor small.yo-holat { color: #22c55e; }
+.yo-qator.xato .yo-nom svg, .yo-qator.xato small.yo-holat { color: #ff7a59; }
+.yo-qator.navbatda .yo-nom svg { color: #ffd600; }
+.yo-foiz { position: relative; display: block; height: 20px; margin-top: 2px; overflow: hidden; border-radius: 7px; background: #272c3a; }
+.yo-foiz i { position: absolute; inset: 0 auto 0 0; background: #22c55e; transition: width .3s; }
+.yo-foiz em { position: relative; display: block; color: #ffffff; font-size: 12px; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; }
+.yo-x {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-top: 6px;
+  border: 0; border-radius: 8px; background: none; color: #9ea5b5; cursor: pointer;
+}
+.yo-x:hover { background: rgba(255, 255, 255, .08); color: #ffffff; }
+.yo-izoh { margin: 0; padding: 8px 14px 11px; border-top: 1px solid #272c3a; color: #9ea5b5; font-size: 12px; font-weight: 600; line-height: 1.4; }

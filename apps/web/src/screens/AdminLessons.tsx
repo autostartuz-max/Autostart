@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, ChevronLeft, Video, Upload, Trash2, Pencil, Check, X, Eye, EyeOff, Play } from 'lucide-react';
-import { adminApi, canManageQuestions, hasAdmin, clearAdmin, lessonVideoUrl, lessonPosterUrl, type Lesson } from '../api';
+import { adminApi, canManageQuestions, hasAdmin, clearAdmin, lessonVideoUrl, lessonPosterUrl, darsFormasi, type Lesson } from '../api';
+import { faolmi, useYuklashTugadi, useYuklashlar, yuklashQosh } from '../yuklashNavbati';
 import { TOIFALAR, TOIFA_IZOH, hajm, sana } from '../lessons';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
@@ -24,7 +25,6 @@ export default function AdminLessons() {
   // Yuklash formasi
   const [forma, setForma] = useState({ ...BOSH_FORMA });
   const [fayl, setFayl] = useState<File | null>(null);
-  const [foiz, setFoiz] = useState<number | null>(null); // null = yuklanmayapti
   const faylRef = useRef<HTMLInputElement>(null);
 
   // Tahrir
@@ -52,30 +52,27 @@ export default function AdminLessons() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed, filtr]);
 
-  const yukla = async (e: React.FormEvent) => {
+  // Yuklash navbati sahifaga bog'liq emas (2026-12-04) — boshqa bo'limga o'tilsa ham davom etadi, holati pastki
+  // burchakda (yuklashNavbati.ts). Forma darrov bo'shaydi — keyingi darsni ham navbatga qo'yish mumkin.
+  const yuklashlar = useYuklashlar();
+  const navbatda = yuklashlar.filter((y) => y.kalit === 'dars' && faolmi(y));
+  useYuklashTugadi('dars', (y) => {
+    if (y.holat === 'tayyor') { setErr(''); setOk(`${y.nom} yuklandi.`); load(); }
+    else setErr(`${y.nom}: ${y.xato}`);
+  });
+  const yukla = (e: React.FormEvent) => {
     e.preventDefault();
     setErr('');
     setOk('');
     if (!fayl) return setErr('Video fayl tanlang');
     if (!forma.title.trim()) return setErr('Sarlavha kiriting');
-    setFoiz(0);
-    try {
-      const r = await adminApi.uploadLesson(
-        { ...forma, title: forma.title.trim(), description: forma.description.trim() },
-        fayl,
-        setFoiz
-      );
-      setList((l) => [r.lesson, ...l]);
-      setOk('«' + r.lesson.title + '» yuklandi.');
-      // Toifa saqlanadi — bir toifa videolarini ketma-ket yuklash qulay bo'lsin
-      setForma({ ...BOSH_FORMA, category: forma.category });
-      setFayl(null);
-      if (faylRef.current) faylRef.current.value = '';
-    } catch (e2: any) {
-      setErr(e2?.message || 'Yuklab bo‘lmadi');
-    } finally {
-      setFoiz(null);
-    }
+    const meta = { ...forma, title: forma.title.trim(), description: forma.description.trim() };
+    yuklashQosh({ kalit: 'dars', nom: '«' + meta.title + '»', sahifa: '/amaliy/boshqaruv', yol: '/admin/lessons', fd: darsFormasi(meta, fayl), fayl });
+    setOk('«' + meta.title + '» navbatga qo‘shildi — yuklanishi pastki o‘ng burchakda ko‘rinadi.');
+    // Toifa saqlanadi — bir toifa videolarini ketma-ket yuklash qulay bo'lsin
+    setForma({ ...BOSH_FORMA, category: forma.category });
+    setFayl(null);
+    if (faylRef.current) faylRef.current.value = '';
   };
 
   const tahrirBoshla = (l: Lesson) => {
@@ -130,7 +127,8 @@ export default function AdminLessons() {
     }
   };
 
-  const yuklanmoqda = foiz !== null;
+  const joriy = navbatda.find((y) => y.holat === 'yuklanmoqda');
+  const foiz = joriy ? joriy.foiz : null;
   // 8192 MB emas, "8 GB" — katta sonni odam o'qiy olmaydi
   const limitYozuv = limitMb >= 1024 ? (limitMb / 1024).toFixed(0) + ' GB' : limitMb + ' MB';
 
@@ -183,13 +181,11 @@ export default function AdminLessons() {
                     placeholder="Sarlavha — masalan: «Parallel parkovka»"
                     value={forma.title}
                     onChange={(e) => setForma({ ...forma, title: e.target.value })}
-                    disabled={yuklanmoqda}
                   />
                   <select
                     className="adm-sel am-sel"
                     value={forma.category}
                     onChange={(e) => setForma({ ...forma, category: e.target.value })}
-                    disabled={yuklanmoqda}
                   >
                     {TOIFALAR.map((t) => (
                       <option key={t} value={t}>{t} — {TOIFA_IZOH[t]}</option>
@@ -202,7 +198,6 @@ export default function AdminLessons() {
                     title="Toifa ichidagi tartib — kichigi yuqorida turadi"
                     value={forma.order}
                     onChange={(e) => setForma({ ...forma, order: Number(e.target.value) || 0 })}
-                    disabled={yuklanmoqda}
                   />
                 </div>
 
@@ -211,7 +206,6 @@ export default function AdminLessons() {
                   placeholder="Qisqacha izoh (ixtiyoriy) — darsda nima ko‘rsatiladi"
                   value={forma.description}
                   onChange={(e) => setForma({ ...forma, description: e.target.value })}
-                  disabled={yuklanmoqda}
                 />
 
                 <div className="am-form-row">
@@ -221,7 +215,6 @@ export default function AdminLessons() {
                       type="file"
                       accept="video/*"
                       onChange={(e) => setFayl(e.target.files?.[0] || null)}
-                      disabled={yuklanmoqda}
                     />
                     <Upload size={17} />
                     <span>
@@ -235,20 +228,24 @@ export default function AdminLessons() {
                       type="checkbox"
                       checked={forma.status === 'draft'}
                       onChange={(e) => setForma({ ...forma, status: e.target.checked ? 'draft' : 'published' })}
-                      disabled={yuklanmoqda}
                     />
                     Qoralama (talabalarga ko‘rinmaydi)
                   </label>
-                  <button className="adm-btn primary" disabled={yuklanmoqda}>
-                    <Upload size={17} /> {yuklanmoqda ? 'Yuklanmoqda… ' + foiz + '%' : 'Yuklash'}
+                  <button className="adm-btn primary">
+                    <Upload size={17} /> {navbatda.length ? 'Navbatga qo‘shish' : 'Yuklash'}
                   </button>
                 </div>
 
-                {yuklanmoqda && <div className="am-bar"><i style={{ width: (foiz || 0) + '%' }} /></div>}
+                {joriy && (
+                  <>
+                    <div className="am-hint">Yuklanmoqda: {joriy.nom} — {foiz}%{navbatda.length > 1 ? ` · navbatda yana ${navbatda.length - 1} ta` : ''}</div>
+                    <div className="am-bar"><i style={{ width: (foiz || 0) + '%' }} /></div>
+                  </>
+                )}
 
                 <p className="am-hint">
-                  Katta fayl bir necha daqiqa ketishi mumkin — bu oynani yopmang.
-                  Video serverning diskida saqlanadi, bazada faqat sarlavha va toifa turadi.
+                  Katta fayl bir necha daqiqa ketishi mumkin. Boshqa bo‘limga o‘tsangiz ham yuklash davom etadi — faqat
+                  brauzerni yopmang. Video serverning diskida saqlanadi, bazada faqat sarlavha va toifa turadi.
                 </p>
               </form>
 

@@ -15,6 +15,31 @@ export const UPLOAD_DIR = process.env.UPLOAD_DIR
 /** Amaliy mashg'ulot videolari shu papkada */
 export const LESSON_DIR = path.join(UPLOAD_DIR, 'lessons');
 
+/**
+ * Disk to'lsa butun sayt yiqiladi (Postgres yoza olmay qoladi). Shuning uchun video yuklashdan oldin: fayl o'zi
+ * + siqilgan nusxa (~30%) + kamida 3 GB zaxira bo'sh qolishi shart (2026-12-04; 1,8 GB lik shablon videolari).
+ */
+const DISK_ZAXIRA = 3 * 1024 ** 3;
+const gb = (n: number) => (n / 1024 ** 3).toFixed(1).replace('.', ',');
+export function diskJoyi(): number | null {
+  try { const s = fs.statfsSync(UPLOAD_DIR); return s.bavail * s.bsize; } catch { return null; }
+}
+/** hajm baytli video sig'adimi: null — sig'adi, aks holda admin uchun xabar */
+export function diskYetmasa(hajm: number): string | null {
+  const bosh = diskJoyi();
+  if (bosh === null || !(hajm > 0)) return null;
+  if (bosh - hajm * 1.3 >= DISK_ZAXIRA) return null;
+  return `Serverda joy yetmaydi: ${gb(bosh)} GB bo‘sh, video ${gb(hajm)} GB. Sayt ishlashi uchun kamida 3 GB bo‘sh `
+    + 'qolishi kerak — serverning diskini kengaytirish yoki keraksiz fayllarni o‘chirish kerak.';
+}
+/** Express oraliq qatlami: multer'dan oldin, Content-Length bo'yicha */
+export function diskTekshir(req: { headers: Record<string, any> }, res: any, next: () => void) {
+  const xabar = diskYetmasa(Number(req.headers['content-length']) || 0);
+  if (!xabar) return next();
+  res.set('Connection', 'close');
+  res.status(507).json({ error: xabar });
+}
+
 /** Papka yo'q bo'lsa yaratadi va yo'lini qaytaradi */
 export function ensureLessonDir(): string {
   fs.mkdirSync(LESSON_DIR, { recursive: true });

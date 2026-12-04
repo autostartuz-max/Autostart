@@ -36,10 +36,13 @@ const ODDIY_BAR = '#0f1117';
 const ILV_BAR = '#2b2a29';
 // Test yechish oynasi och yashil (2026-11-24) — tizim chiziqlari ham shu rangda, belgilari to'q
 const TEST_BAR = '#d4f2db';
+// Avtomaktab ekranlari (guruhim, guruhlar) — egasining maketidagidek to'q (2026-12-04)
+const AVT_BAR = '#141f25';
 let ilvEkranlar = 0;
 let testOynalar = 0;
+let avtOynalar = 0;
 let barTaymer: ReturnType<typeof setTimeout> | undefined;
-const joriyBar = () => (testOynalar > 0 ? TEST_BAR : ilvEkranlar > 0 ? ILV_BAR : ODDIY_BAR);
+const joriyBar = () => (avtOynalar > 0 ? AVT_BAR : testOynalar > 0 ? TEST_BAR : ilvEkranlar > 0 ? ILV_BAR : ODDIY_BAR);
 
 async function barRangi(color: string) {
   if (!Capacitor.isNativePlatform()) return;
@@ -58,6 +61,13 @@ async function barRangi(color: string) {
 /** Test yechish oynasi ochilganda true, yopilganda false — tizim chiziqlari och yashil */
 export function testEkrani(ochiq: boolean) {
   testOynalar = Math.max(0, testOynalar + (ochiq ? 1 : -1));
+  clearTimeout(barTaymer);
+  barTaymer = setTimeout(() => { barRangi(joriyBar()); }, 30);
+}
+
+/** Avtomaktab ekrani ochilganda true, yopilganda false — tizim chiziqlari to'q (#141f25), belgilari oq */
+export function avtEkrani(ochiq: boolean) {
+  avtOynalar = Math.max(0, avtOynalar + (ochiq ? 1 : -1));
   clearTimeout(barTaymer);
   barTaymer = setTimeout(() => { barRangi(joriyBar()); }, 30);
 }

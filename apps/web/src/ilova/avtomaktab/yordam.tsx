@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { avtEkrani } from '../../native';
 import { DARAJALAR } from '../darajalar';
 import { Avatar } from '../avatarlar';
 import { raqam } from '../Tanga';
@@ -37,10 +39,27 @@ export function faollikMatn(iso?: string | null) {
   return `${kun} kun oldin`;
 }
 
-/** Ilovaning yashil ichki ekranlari kabi: o'z skrolli, telefonning "orqaga" tugmasi umumiy (useOrqaga) */
+/** To'q ekran (maketdagidek): o'z skrolli, tizim chiziqlari ham to'q; telefonning "orqaga" tugmasi umumiy (useOrqaga) */
 export function AvtEkran({ children }: { children: React.ReactNode }) {
-  useEffect(() => { document.querySelector('.avt')?.scrollTo(0, 0); }, []);
+  useEffect(() => {
+    document.querySelector('.avt')?.scrollTo(0, 0);
+    avtEkrani(true);
+    return () => avtEkrani(false);
+  }, []);
   return <div className="ilv avt">{children}</div>;
+}
+
+/** Tepa qator (maket): chapda orqaga, o'rtada sarlavha, o'ngda amal tugmasi (bo'lmasa — bo'sh joy) */
+export function AvtTepa({ sarlavha, orqaga, children }: { sarlavha: string; orqaga: () => void; children?: React.ReactNode }) {
+  return (
+    <header className="avt-tepa">
+      <button type="button" className="avt-tepa-tugma" onClick={orqaga} aria-label="Orqaga">
+        <ChevronLeft aria-hidden="true" />
+      </button>
+      <h1>{sarlavha}</h1>
+      {children || <span aria-hidden="true" />}
+    </header>
+  );
 }
 
 /** Tayyorlik halqasi (maket: 73% sariq halqa) */
@@ -52,7 +71,7 @@ export function Halqa({ foiz, size = 132 }: { foiz: number; size?: number }) {
     <div className={'avt-halqa ' + tayyorlikToifa(f)} style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r={r} className="avt-halqa-iz" />
-        <circle cx="60" cy="60" r={r} className="avt-halqa-yoy" strokeDasharray={`${(l * f) / 100} ${l}`} transform="rotate(-90 60 60)" />
+        {f > 0 && <circle cx="60" cy="60" r={r} className="avt-halqa-yoy" strokeDasharray={`${(l * f) / 100} ${l}`} transform="rotate(-90 60 60)" />}
       </svg>
       <div className="avt-halqa-matn">
         <b>{f}%</b>

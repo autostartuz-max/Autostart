@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Plus, Users } from 'lucide-react';
-import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
 import { api, type GuruhQisqa } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
-import { AvtEkran, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
 import { GuruhOchishOyna } from '../../ilova/avtomaktab/oynalar';
 
 /** Ilova: ustozning guruhlari (/guruhlar, 2026-12-04). Guruh bosilsa — guruh sahifasi (o'quvchilar reytingi) */
@@ -29,15 +28,13 @@ export default function Guruhlar() {
 
   return (
     <AvtEkran>
-      <header className="avt-tepa">
-        <OrqagaTugma onClick={orqaga} />
+      <AvtTepa sarlavha="Guruhlarim" orqaga={orqaga}>
         {!ustozEmas && (
           <button type="button" className="avt-tepa-tugma yashil" onClick={() => setYangi(true)} aria-label="Yangi guruh">
             <Plus aria-hidden="true" />
           </button>
         )}
-      </header>
-      <h1 className="avt-sarlavha">Guruhlarim</h1>
+      </AvtTepa>
 
       {ustozEmas && (
         <div className="avt-bosh">

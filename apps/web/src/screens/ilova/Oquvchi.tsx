@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
 import { api, type OquvchiBatafsil } from '../../api';
-import { AvtEkran, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 
 /** Ilova: o'quvchi sahifasi — ustoz ko'radi (/guruhlar/:id/oquvchi/:uid, maket 1-rasm). Savat — guruhdan chiqarish */
@@ -23,15 +22,13 @@ export default function Oquvchi() {
 
   return (
     <AvtEkran>
-      <header className="avt-tepa">
-        <OrqagaTugma onClick={orqaga} />
+      <AvtTepa sarlavha="O‘quvchi" orqaga={orqaga}>
         {d && (
           <button type="button" className="avt-tepa-tugma qizil" onClick={() => setOchir(true)} aria-label="Guruhdan chiqarish">
             <Trash2 aria-hidden="true" />
           </button>
         )}
-      </header>
-      <h1 className="avt-sarlavha">O‘quvchi</h1>
+      </AvtTepa>
       {xato && <div className="avt-xato">{xato}</div>}
       {!d && !xato && <div className="avt-yuklanmoqda">Yuklanmoqda…</div>}
       {d && (

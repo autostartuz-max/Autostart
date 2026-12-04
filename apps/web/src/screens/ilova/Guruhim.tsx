@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
-import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
 import { api, type Guruhim as GuruhimJavob } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
-import { AvtEkran, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 
 /**
@@ -72,10 +71,7 @@ export default function Guruhim() {
 
   return (
     <AvtEkran>
-      <header className="avt-tepa">
-        <OrqagaTugma onClick={orqaga} />
-      </header>
-      <h1 className="avt-sarlavha">Guruhim</h1>
+      <AvtTepa sarlavha="Guruhim" orqaga={orqaga} />
       {xato && <div className="avt-xato">{xato}</div>}
       {!d && !xato && <div className="avt-yuklanmoqda">Yuklanmoqda…</div>}
 

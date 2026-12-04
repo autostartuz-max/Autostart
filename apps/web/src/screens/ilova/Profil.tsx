@@ -266,17 +266,15 @@ export default function ProfilIlova() {
             {avt.ustoz ? (
               <button type="button" className="ilv-pr-avt-qator" onClick={() => nav('/guruhlar')}>
                 <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
-                <span className="ilv-pr-avt-t"><b>Guruhlarim</b><small>Ustoz sifatida</small></span>
+                <span className="ilv-pr-avt-t"><b>Guruhlarim</b></span>
                 <span className="ilv-pr-avt-qiymat">{avt.guruhlarSoni || ''}</span>
                 <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
               </button>
             ) : (
-              <button type="button" className="ilv-pr-avt-qator" onClick={() => setOyna('ustoz')}>
+              <button type="button" className="ilv-pr-avt-qator" onClick={() => setOyna('ustoz')}
+                title="Ustozlar uchun ajoyib yangilik qo‘shdik. Avtomaktabda dars beruvchi ustozlar uchun maxsus imkoniyat">
                 <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
-                <span className="ilv-pr-avt-t">
-                  <b>Ustoz bo‘lish {avt.ariza?.holat !== 'kutilmoqda' && <em className="ilv-pr-avt-yangi">Yangi</em>}</b>
-                  <small>Avtomaktabda dars beruvchi ustozlar uchun maxsus imkoniyat</small>
-                </span>
+                <span className="ilv-pr-avt-t"><b>Ustoz bo‘lish</b></span>
                 {avt.ariza?.holat === 'kutilmoqda' && <span className="ilv-pr-avt-qiymat kutish">Ko‘rib chiqilmoqda</span>}
                 <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
               </button>

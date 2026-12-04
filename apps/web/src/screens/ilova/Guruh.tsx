@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Copy, MoreVertical, Share2, Users } from 'lucide-react';
-import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
 import { api, type GuruhBatafsil } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
 import { GuruhMenyu, MaydonOyna, TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 
 /**
@@ -55,15 +54,13 @@ export default function Guruh() {
 
   return (
     <AvtEkran>
-      <header className="avt-tepa">
-        <OrqagaTugma onClick={orqaga} />
+      <AvtTepa sarlavha={g?.nom || 'Guruh'} orqaga={orqaga}>
         {g && (
           <button type="button" className="avt-tepa-tugma" onClick={() => setOyna('menyu')} aria-label="Guruh sozlamalari">
             <MoreVertical aria-hidden="true" />
           </button>
         )}
-      </header>
-      <h1 className="avt-sarlavha">{g?.nom || 'Guruh'}</h1>
+      </AvtTepa>
       {xato && <div className="avt-xato">{xato}</div>}
       {!g && !xato && <div className="avt-yuklanmoqda">Yuklanmoqda…</div>}
 
@@ -90,18 +87,6 @@ export default function Guruh() {
             </ul>
           </section>
 
-          <section className="avt-karta avt-kod-karta">
-            <div className="avt-kod-t">
-              <span className="avt-xira">Guruh kodi</span>
-              <button type="button" className="avt-kod" onClick={nusxala} aria-label={`Guruh kodi ${g.kod} — nusxalash`} data-notr>
-                {g.kod} <Copy aria-hidden="true" />
-              </button>
-            </div>
-            <button type="button" className="avt-tugma kichik" onClick={ulash}><Share2 aria-hidden="true" /> Ulashish</button>
-            <p className="avt-kod-izoh">O‘quvchilar ilovada Profil → Avtomaktab → «Guruhim»da shu kodni kiritadi.</p>
-            {xabar && <div className="avt-xabar" role="status">{xabar}</div>}
-          </section>
-
           <div className="avt-bolim">
             <b>O‘quvchilar · {n}</b>
             <span>tayyorlik bo‘yicha · faqat sizga ko‘rinadi</span>
@@ -125,6 +110,19 @@ export default function Guruh() {
               </button>
             ))}
           </div>
+
+          {/* Taklif kodi — maketda yo'q, lekin o'quvchilar shu bilan qo'shiladi: ro'yxat ostida */}
+          <section className="avt-karta avt-kod-karta">
+            <div className="avt-kod-t">
+              <span className="avt-xira">Guruh kodi</span>
+              <button type="button" className="avt-kod" onClick={nusxala} aria-label={`Guruh kodi ${g.kod} — nusxalash`} data-notr>
+                {g.kod} <Copy aria-hidden="true" />
+              </button>
+            </div>
+            <button type="button" className="avt-tugma kichik" onClick={ulash}><Share2 aria-hidden="true" /> Ulashish</button>
+            <p className="avt-kod-izoh">O‘quvchilar ilovada Profil → Avtomaktab → «Guruhim»da shu kodni kiritadi.</p>
+            {xabar && <div className="avt-xabar" role="status">{xabar}</div>}
+          </section>
         </>
       )}
 

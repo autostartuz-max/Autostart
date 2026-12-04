@@ -116,7 +116,8 @@ export default function App() {
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
     // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart|guruhim|guruhlar)(\/|$)/.test(loc.pathname)) return;
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart)(\/|$)/.test(loc.pathname)) return;
+    // guruhim/guruhlar (Avtomaktab) — to'q, maketdagidek: tizim chizig'ini AvtEkran o'zi boshqaradi (native.ts avtEkrani)
     testEkrani(true);
     return () => testEkrani(false);
   }, [loc.pathname, authed]);

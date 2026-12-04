@@ -95,7 +95,8 @@ export default function Guruhim() {
             <button type="button" className="avt-karta avt-guruhim" onClick={() => nav('/guruhim/guruh')}>
               <div>
                 <b>{g.nom}</b>
-                <span className="avt-xira">Ustoz: {g.ustoz} · {g.soni} o‘quvchi</span>
+                {/* ERP'da ustoz biriktirilmagan guruh bo'ladi — "Ustoz: —" chiqmasin */}
+                <span className="avt-xira">{g.ustoz && g.ustoz !== '—' ? `Ustoz: ${g.ustoz} · ` : ''}{g.soni} o‘quvchi</span>
               </div>
               <ChevronRight aria-hidden="true" className="avt-strelka" />
             </button>

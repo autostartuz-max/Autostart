@@ -12,7 +12,7 @@ import { shifrla } from '../passwordVault';
 import { telegramgaYubor, esc } from '../notify';
 import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, TOIFALAR, savolVideoYoli, savolVideoNamunaYoli } from '../uploads';
 import {
-  mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA, audioNamuna, savolVideoNamuna, eskiNamunalarniTozala,
+  mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA, audioNamuna, savolVideoNamuna, eskiNamunalarniTozala, asllarniAlmashtir,
 } from '../video';
 import { xatoUlushlari, xatoStatistikasi, qiyinSavolIdlari } from '../qiyinlik';
 import { keshla } from '../kesh';
@@ -1105,6 +1105,8 @@ export function keshlarniIsit() {
   void (async () => {
     const darslar = await prisma.lesson.findMany({ select: { fileName: true } });
     for (const d of darslar) await muqovaYasa(d.fileName);
+    // Siqilgan nusxasi bor videolarning asl fayli o'chiriladi (2026-12-04, disk) — muqovalardan keyin
+    await asllarniAlmashtir();
   })().catch((e) => console.error('[muqova]', e?.message || e));
 }
 async function reytingniHisobla() {

@@ -56,9 +56,9 @@ export function lessonFilePath(fileName: string): string {
 }
 
 /**
- * Mobil ilova uchun siqilgan nusxaning yo'li — asl fayl yonida turadi:
- *   1788519069530-8910d77db6ba.mp4          ← sayt oladi (asl, tegilmaydi)
- *   1788519069530-8910d77db6ba.mp4.mobil.mp4 ← ilova oladi (siqilgan)
+ * Siqilgan (720p) nusxaning yo'li — asl fayl yonida turadi (sayt ham, ilova ham shuni oladi):
+ *   1788519069530-8910d77db6ba.mp4          ← asl; 2026-12-04 dan siqilgach shu nusxaga hard link (video.ts aslniAlmashtir)
+ *   1788519069530-8910d77db6ba.mp4.mobil.mp4 ← siqilgan
  * Alohida maydon bazaga qo'shilmadi: fayl bor-yo'qligi o'zi yetarli belgi.
  */
 export function mobilFilePath(fileName: string): string {

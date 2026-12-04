@@ -12,10 +12,10 @@ export { NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA };
 /**
  * SIQILGAN NUSXA (720p) VA MUQOVA
  *
- * Asl fayl (4K, 20–30 Mbit/s, 1,5–2,7 GB) diskda tegilmay qoladi. Ko'rish uchun sayt ham,
- * ilova ham yonidagi siqilgan nusxani oladi (~0,9 Mbit/s, 20 baravar yengil) — 4K ni server
- * ham, talabaning interneti ham tez bera olmasdi (2026-11-14). Ro'yxatlarda esa videoning
- * o'zi emas, kichik JPEG muqova ko'rsatiladi.
+ * Asl fayl — 4K, 20–30 Mbit/s, 1,5–2,7 GB. Ko'rish uchun sayt ham, ilova ham yonidagi siqilgan nusxani
+ * oladi (~0,9 Mbit/s, 20 baravar yengil) — 4K ni server ham, talabaning interneti ham tez bera olmasdi
+ * (2026-11-14). Ro'yxatlarda esa videoning o'zi emas, kichik JPEG muqova ko'rsatiladi.
+ * 2026-12-04 dan siqish tugagach asl fayl o'chiriladi (aslniAlmashtir, pastda) — disk yetmay qolayotgan edi.
  *
  * Siqish ffmpeg bilan, fonda bajariladi — admin yuklash tugagach kutib
  * turmaydi. ffmpeg o'rnatilmagan bo'lsa hech narsa buzilmaydi: nusxa
@@ -197,12 +197,70 @@ async function navbatniYurgiz() {
     await muqovaYasa(fileName);
     try { fs.unlinkSync(namunaFilePath(fileName)); } catch { /* yo'q */ }
     await namunaYasa(fileName);
+    await aslniAlmashtir(fileName);
   } catch (e: any) {
     console.error('[video] siqishda xato:', fileName, e?.message || e);
   } finally {
     ishlayapti = false;
     if (navbat.length) navbatniYurgiz();
   }
+}
+
+/** Video davomiyligi (soniya) — `ffmpeg -i` sarlavhasidagi "Duration: 00:12:34.56" dan; aniqlab bo'lmasa null */
+function davomiylik(fayl: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    let matn = '';
+    const p = spawn('ffmpeg', ['-hide_banner', '-i', fayl]);
+    p.stderr.on('data', (d) => { if (matn.length < 20000) matn += String(d); });
+    p.on('error', () => resolve(null));
+    // Chiqish fayli berilmagani uchun ffmpeg 1 kodi bilan tugaydi — bu normal, faqat matn kerak
+    p.on('close', () => {
+      const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(matn);
+      const s = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : NaN;
+      resolve(Number.isFinite(s) && s > 0 ? s : null);
+    });
+  });
+}
+
+/**
+ * ASL FAYLNI O'CHIRISH (2026-12-04, egasi tanladi: "Asl nusxani o'chirish") — 1,8 GB lik shablon videolarining
+ * asli diskda qolsa 62 tadan 2 tasi sig'ardi. Siqilgan nusxa tayyor va butun bo'lsa (davomiyligi aslnikidan
+ * 2 soniyadan ko'p farq qilmasa) asl nom siqilgan faylga HARD LINK bo'ladi: asl faylni o'qiydigan hamma joy
+ * (zaxira yo'l, muqova, namuna) avvalgidek ishlaydi, diskda esa bitta 720p fayl. Qayta tiklab bo'lmaydi —
+ * kerak bo'lsa admin videoni qayta yuklaydi. ASL_VIDEO_SAQLA=1 (.env) — o'chirilmaydi (disk kengaytirilsa).
+ */
+export async function aslniAlmashtir(fileName: string): Promise<number> {
+  if (process.env.ASL_VIDEO_SAQLA === '1') return 0;
+  const asl = lessonFilePath(fileName);
+  const mobil = mobilFilePath(fileName);
+  let a: fs.Stats, m: fs.Stats;
+  try { a = fs.statSync(asl); m = fs.statSync(mobil); } catch { return 0; }
+  if (a.ino === m.ino || m.size === 0 || m.size >= a.size) return 0; // allaqachon almashgan yoki siqish foyda bermagan
+  const [da, dm] = await Promise.all([davomiylik(asl), davomiylik(mobil)]);
+  if (!da || !dm || Math.abs(da - dm) > 2) {
+    console.warn(`[video] ${fileName}: asl fayl qoldirildi — nusxa davomiyligi mos emas (${da} / ${dm} s)`);
+    return 0;
+  }
+  const vaqtinchalik = asl + '.almash';
+  try { fs.unlinkSync(vaqtinchalik); } catch { /* yo'q */ }
+  fs.linkSync(mobil, vaqtinchalik);
+  fs.renameSync(vaqtinchalik, asl); // bir zumda almashadi; ochiq turgan o'qish tugagach joy bo'shaydi
+  console.log(`[video] ${fileName}: asl fayl o'chirildi, ${(a.size / 1048576).toFixed(0)} MB bo'shadi`);
+  return a.size;
+}
+
+/** Server ishga tushganda: siqilgan nusxasi bor, lekin asli hali turgan videolar (2026-12-04 gacha yuklanganlar) */
+export async function asllarniAlmashtir() {
+  let fayllar: string[] = [];
+  try { fayllar = fs.readdirSync(LESSON_DIR); } catch { return; }
+  if (!(await ffmpegBormi())) return;
+  let jami = 0;
+  for (const f of fayllar) {
+    if (!f.endsWith('.mp4') || /\.(mobil|namuna\d*)\.mp4$/.test(f)) continue;
+    if (!fayllar.includes(f + '.mobil.mp4')) continue;
+    try { jami += await aslniAlmashtir(f); } catch (e: any) { console.error('[video] asl faylni almashtirib bo‘lmadi:', f, e?.message || e); }
+  }
+  if (jami) console.log(`[video] eski asl fayllar: ${(jami / 1024 ** 3).toFixed(1)} GB bo'shadi`);
 }
 
 /** Bitta faylni siqadi: 720p, H.264, faststart (birinchi kadr tez ochilsin) */

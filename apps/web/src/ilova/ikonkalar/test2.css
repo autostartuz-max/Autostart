@@ -191,3 +191,17 @@
   from { transform: scale(1); }
   to { transform: scale(1.08); }
 }
+
+/* ---------- Simulyator: avtomobil ruli (2026-12-08) ---------- */
+.ilv .ilv-joy-rul { position: absolute; right: 9px; bottom: 7px; width: 78px; height: 78px; pointer-events: none; }
+.ilv .ilv-joy-rul > svg { display: block; overflow: visible; filter: drop-shadow(0 7px 5.5px rgba(0, 0, 0, .35)); }
+@media (max-width: 374px) { .ilv .ilv-joy-rul { width: 70px; height: 70px; } }
+.ilv .ilv-rul-bur {
+  transform-origin: 50px 50px;
+  animation: ilv-rul 4s ease-in-out infinite;
+}
+@keyframes ilv-rul {
+  0%, 12%, 100% { transform: rotate(0deg); }
+  30%, 38% { transform: rotate(-38deg); }
+  64%, 72% { transform: rotate(38deg); }
+}

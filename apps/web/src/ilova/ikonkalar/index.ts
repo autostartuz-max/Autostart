@@ -18,3 +18,4 @@ export { default as Yulduz } from './Yulduz';
 export { default as SmartEkran } from './SmartEkran';
 export { default as Klaper } from './Klaper';
 export { default as TestVideo } from './TestVideo';
+export { default as Rul } from './Rul';

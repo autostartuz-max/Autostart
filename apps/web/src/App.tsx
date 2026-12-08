@@ -71,6 +71,8 @@ import KunlikOyna from './ilova/KunlikOyna';
 import YuklashOynasi from './components/YuklashOynasi';
 // 3D avtodrom simulyatori (faqat ilovada) — three.js bilan alohida bo'lak (faqat ochilganda yuklanadi)
 const Simulyator = lazy(() => import('./simulyator/Simulyator'));
+// Unity avtodrom simulyatori (2026-12-08): O'rganish → Simulyator; three.js dagisi — u qo'shilmagan yig'ishlar uchun zaxira
+const Simulyator3D = lazy(() => import('./screens/ilova/Simulyator3D'));
 import DarajaTabrik from './ilova/DarajaTabrik';
 
 export default function App() {
@@ -233,7 +235,7 @@ export default function App() {
         <Route path="/amaliy" element={<Lessons />} />
         {/* 3D simulyator FAQAT ilovada (2026-11-18 saytdan olib tashlandi). Saytda
             /simulyator manzili "*" qoidasiga tushib, bosh sahifaga qaytadi. */}
-        {mobilIlova() && <Route path="/simulyator" element={<Simulyator />} />}
+        {mobilIlova() && <Route path="/simulyator" element={__SIM3D__ ? <Simulyator3D /> : <Simulyator />} />}
         {!mobilIlova() && <Route path="/amaliy/boshqaruv" element={<AdminLessons />} />}
         <Route path="/profil" element={<Profile />} />
         {!mobilIlova() && <Route path="/savollar" element={<AdminQuestions />} />}

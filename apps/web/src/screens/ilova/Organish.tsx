@@ -2,16 +2,15 @@ import { useNavigate } from 'react-router-dom';
 import Ekran from '../../ilova/komponentlar/Ekran';
 import TepaQator, { QidiruvTugma } from '../../ilova/komponentlar/TepaQator';
 import IlovaKarta from '../../ilova/komponentlar/IlovaKarta';
-import { Klaper, Rul, SmartEkran, TestVideo } from '../../ilova/ikonkalar';
+import { Kitoblar, Klaper, Mashina, Papka, Rul, SmartEkran, TestVideo, YolBelgisi } from '../../ilova/ikonkalar';
 import '../../ilova/ekranlar.css';
 
 /**
  * Ilova: O'rganish ekrani (pastki menyudagi "O‘rganish") — Testlar ekranining ko'rinishida: logotip + qidiruv,
  * sarlavha va 2 ustunli kartochkalar.
- * 2026-12-05 (egasi): faqat uchta bo'lim — Smart darslar, Video darsliklar (amaliy mashg'ulot videolari, /amaliy —
- * avval "Avtodrom" kartasi) va Testlarga video izohlar (shablon videolari). Mavzular va Yo'l belgilari Asosiy ekranda
- * qoldi; Darslik (nazariy) kartasi olib tashlandi — /darslik manzili va admin oynasi joyida.
- * 2026-12-08 (egasi): to'rtinchi karta — Simulyator (Unity avtodrom simulyatori, /simulyator).
+ * 2026-12-05 da egasi "Smart darslar, Video darsliklar, Testlarga video izohlar bo'lishi kerak" degan — bu "faqat shular
+ * qolsin" deb noto'g'ri tushunilib, Darslik, Mavzular va Yo'l belgilari olib tashlangan, Avtodrom nomi almashtirilgan edi.
+ * 2026-12-08 da qaytarildi. Egasi aniq aytmasa, bu yerdagi kartani olib tashlama va nomini o'zgartirma.
  */
 export default function OrganishIlova() {
   const nav = useNavigate();
@@ -20,7 +19,16 @@ export default function OrganishIlova() {
       <TepaQator ong={<QidiruvTugma onClick={() => nav('/qidiruv')} />} />
       <h1 className="ilv-ekran-sarlavha">O‘rganish</h1>
       <div className="ilv-karta-tor">
+        {/* Darslik — nazariy darslar (admin saytda /darslik/boshqaruv da yozadi) */}
+        <IlovaKarta tur="test" sarlavha="Darslik" ikonka={<Kitoblar />} onClick={() => nav('/darslik')} />
+        <IlovaKarta tur="test" sarlavha="Mavzular" ikonka={<Papka />} onClick={() => nav('/mavzular')} />
+        <IlovaKarta tur="test" sarlavha="Yo‘l belgilari" ikonka={<YolBelgisi />} onClick={() => nav('/belgilar')} />
+        <IlovaKarta tur="test" sarlavha="Avtodrom" ikonka={<Mashina />} onClick={() => nav('/amaliy')} />
+        {/* Smart darslar (2026-12-03): muhim mavzular — video va testlar, Premium */}
         <IlovaKarta tur="test" sarlavha={'Smart\ndarslar'} ikonka={<SmartEkran />} onClick={() => nav('/smart')} />
+        {/* Simulyator (2026-12-08): Unity avtodrom simulyatori; u qo'shilmagan yig'ishda karta ko'rinmaydi (vite.config.ts) */}
+        {__SIM3D__ && <IlovaKarta tur="test" sarlavha="Simulyator" ikonka={<Rul />} onClick={() => nav('/simulyator')} />}
+        {/* Video darsliklar: hozircha Avtodrom bilan bir xil videolar (admin "Video darsliklar" sahifasida yuklaydiganlari) */}
         <IlovaKarta tur="test" sarlavha={'Video\ndarsliklar'} ikonka={<Klaper />} onClick={() => nav('/amaliy')} />
         <IlovaKarta
           tur="test"
@@ -29,7 +37,6 @@ export default function OrganishIlova() {
           ikonka={<TestVideo />}
           onClick={() => nav('/video-izohlar')}
         />
-        {__SIM3D__ && <IlovaKarta tur="test" sarlavha="Simulyator" ikonka={<Rul />} onClick={() => nav('/simulyator')} />}
       </div>
     </Ekran>
   );

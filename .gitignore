@@ -12,3 +12,6 @@ apps/api/uploads/
 apps/web/android/app/google-services.json
 *firebase-adminsdk*.json
 firebase-sa.json
+
+# Python kesh fayllari (apps/api/scripts/darslik-qaror)
+__pycache__/

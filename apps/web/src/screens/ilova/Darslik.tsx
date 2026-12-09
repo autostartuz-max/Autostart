@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, GraduationCap, Lock, Check, ChevronRight } from 'lucide-react';
+import { Menu, GraduationCap, Lock, Check, ChevronRight, BookOpen } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import AppSidebar from '../../components/AppSidebar';
@@ -13,7 +13,11 @@ import '../../darslik/darslik.css';
 /**
  * Darslik — nazariy darslar ro'yxati (2026-12-04, ilova: O'rganish → Darslik). Boblar ketma-ket, har bobda darslar;
  * o'qilgani ✓ bilan, tarifi yetmagani qulf bilan. Darslarni admin saytda yozadi (/darslik/boshqaruv).
+ * 2026-12-09: 172-son qaror (Yo'l harakati qoidalari va ilovalari) yuklandi — apps/api/scripts/darslik-yukla.ts.
  */
+
+/** Dars nomi boshidagi raqam: "17¹-bob. Nomi" → ["17¹", "Nomi"], "1. Nomi" → ["1", "Nomi"] */
+const RAQAM = /^(\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*)(?:-bob)?\.\s+(.+)$/;
 export default function Darslik() {
   const nav = useNavigate();
   const orqaga = useOrqaga();
@@ -60,20 +64,27 @@ export default function Darslik() {
           {err && <div className="adm-err">{err}</div>}
           {boblar === null && <div className="adm-empty">Yuklanmoqda…</div>}
           {boblar && boblar.length === 0 && !err && <div className="adm-empty">Nazariy darslar tez orada qo‘shiladi.</div>}
-          {(boblar || []).map((b, bi) => (
+          {(boblar || []).map((b) => {
+            // Dars nomidagi raqam ("17¹-bob. ...", "1. ...") doirachaga chiqadi — qaror boblari raqami o'zgarmay ko'rinsin
+            const raqamli = b.darslar.some((d) => RAQAM.test(d.nom));
+            return (
             <section key={b.id} className="dk-bob">
+              {/* Bo'lim nomi o'zicha (2026-12-09): avtomatik "N-bob." qarordagi boblar bilan chalkashardi */}
               <h2 className="dk-bob-sarlavha">
-                <span>{bi + 1}-bob.</span> {b.nom}
+                {b.nom}
                 <small>{b.darslar.filter((d) => oqilgan.has(d.id)).length}/{b.darslar.length}</small>
               </h2>
               <div className="dk-darslar">
                 {b.darslar.map((d, di) => {
                   const bor = oqilgan.has(d.id);
+                  const m = RAQAM.exec(d.nom);
                   return (
                     <button key={d.id} type="button" className={'dk-dars-karta' + (bor ? ' oqildi' : '')} onClick={() => nav('/darslik/' + d.id)}>
-                      <span className="dk-raqam">{bor ? <Check size={20} strokeWidth={3} /> : di + 1}</span>
+                      <span className="dk-raqam">
+                        {bor ? <Check size={20} strokeWidth={3} /> : m ? m[1] : raqamli ? <BookOpen size={18} /> : di + 1}
+                      </span>
                       <span className="dk-dars-matn">
-                        <b>{d.nom}</b>
+                        <b>{m ? m[2] : d.nom}</b>
                         {d.tavsif && <span>{d.tavsif}</span>}
                       </span>
                       {d.qulf ? <span className="tf-qulf dk-qulf"><Lock size={12} /> {d.tarif}</span> : <ChevronRight size={20} />}
@@ -82,7 +93,8 @@ export default function Darslik() {
                 })}
               </div>
             </section>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

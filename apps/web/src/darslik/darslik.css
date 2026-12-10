@@ -107,7 +107,13 @@
 /* ---------- Saytdagi admin: tahrir ---------- */
 .sm-tuzilma.dk-tuzilma { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); }
 @media (max-width: 900px) { .sm-tuzilma.dk-tuzilma { grid-template-columns: 1fr; } }
-.dk-adm-joy { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+/* Boblar ro'yxati o'zi alohida aylanadi va joyida turadi (2026-12-10): 50+ dars bor — pastdagi darsni tanlash uchun
+   butun sahifa aylanib, ochilgan dars tepada qolib ketardi; endi sahifa faqat tahrir bo'yicha aylanadi */
+@media (min-width: 901px) {
+  .sm-tuzilma.dk-tuzilma > .sm-royxat { position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow-y: auto;
+    overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; }
+}
+.dk-adm-joy { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; scroll-margin-top: 12px; }
 .dk-adm-joy.yolgiz { grid-template-columns: minmax(0, 1fr); }
 /* Tor ekranda (noutbuk 1366 px) yonma-yon sig'maydi — tahrir to'liq enda, ko'rinish o'ngda ochiladigan panel */
 @media (max-width: 1499px) {
@@ -142,9 +148,20 @@
 .dk-adm-blok-rasm img { width: 200px; max-height: 150px; object-fit: contain; border-radius: 10px; background: var(--db-card); border: 1px solid var(--db-border); }
 .dk-adm-blok-rasm > div { flex: 1 1 220px; display: grid; gap: 8px; }
 .dk-adm-izoh { color: var(--db-muted); font-size: 12px; line-height: 1.45; }
-.dk-adm-belgi-qator { display: flex; flex-wrap: wrap; gap: 6px; }
-.dk-adm-belgi-qator span { padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--db-card); border: 1px solid var(--db-border); color: var(--db-text); }
-.dk-adm-belgi-qator span.yoq { border-color: #ef4444; color: #ef4444; }
+/* "Yo'l belgilari" bloki tahrirda: har raqam — katalogdagi rasmi va nomi bilan (oldindan ko'rish oynasisiz ham) */
+.dk-adm-belgi-qator { display: flex; flex-wrap: wrap; gap: 8px; }
+.dk-adm-belgi { display: flex; align-items: center; gap: 9px; flex: 0 1 260px; min-width: 0; padding: 6px 10px 6px 6px;
+  border-radius: 10px; background: var(--db-card); border: 1px solid var(--db-border); }
+.dk-adm-belgi-rasm { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; padding: 3px;
+  box-sizing: border-box; border-radius: 8px; background: #ffffff; }
+.dk-adm-belgi-rasm img { width: 100%; height: 100%; object-fit: contain; }
+.dk-adm-belgi-rasm > span { font-size: 18px; font-weight: 800; color: #8a99a8; }
+.dk-adm-belgi-matn { display: grid; gap: 2px; min-width: 0; }
+.dk-adm-belgi-matn b { font-size: 12.5px; font-weight: 800; color: var(--db-green); }
+.dk-adm-belgi-matn small { font-size: 12px; line-height: 1.3; color: var(--db-text); overflow-wrap: anywhere; }
+.dk-adm-belgi.kut .dk-adm-belgi-matn small { color: var(--db-muted); }
+.dk-adm-belgi.yoq { border-color: #ef4444; border-style: dashed; }
+.dk-adm-belgi.yoq .dk-adm-belgi-matn b, .dk-adm-belgi.yoq .dk-adm-belgi-matn small { color: #ef4444; }
 .dk-adm-checkbox { display: inline-flex; align-items: center; gap: 7px; color: var(--db-text); font-size: 13px; font-weight: 700; cursor: pointer; }
 .dk-adm-checkbox input { width: 16px; height: 16px; accent-color: #22c55e; }
 .dk-adm-qosh { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 12px; border: 1px dashed var(--db-border); }

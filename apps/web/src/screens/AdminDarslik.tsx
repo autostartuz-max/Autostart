@@ -8,7 +8,7 @@ import OrqagaTugma from '../components/OrqagaTugma';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
 import {
-  adminApi, canManageQuestions, hasAdmin, clearAdmin, darslikRasmUrl,
+  adminApi, canManageQuestions, hasAdmin, clearAdmin, darslikRasmUrl, mediaUrl,
   type AdminDarslikBob, type AdminDarslikDarsToliq, type DarslikBelgilar, type DarslikBlok, type DarslikBlokTuri,
 } from '../api';
 import DarslikBloklar from '../darslik/DarslikBloklar';
@@ -91,6 +91,10 @@ export default function AdminDarslik() {
   const [qoshJoy, setQoshJoy] = useState<number | null>(null);
   const [belgiKesh, setBelgiKesh] = useState<Record<string, DarslikBelgilar[string] | null>>({});
   const rasmInput = useRef<HTMLInputElement>(null);
+  // Dars ochilganda tahrir joyi ko'rinsin (2026-12-10, egasi: "bobni tanlab ko'rmoqchi bo'lsam tepaga chiqishga to'g'ri
+  // kelyapti") — ro'yxat uzun, tanlangan dars esa sahifa tepasida ochiladi
+  const tahrirJoyi = useRef<HTMLDivElement>(null);
+  const tahrirgaOt = useRef(false);
   const rasmMaqsad = useRef<{ joy: number | null; almashtir: number | null }>({ joy: null, almashtir: null });
 
   const ozgargan = !!t && imzo(t) !== asl;
@@ -123,6 +127,7 @@ export default function AdminDarslik() {
     setErr(''); setOk('');
     try {
       const r = await adminApi.darslikDars(id);
+      tahrirgaOt.current = true;
       tahrirgaOch(r.dars, r.belgilar);
     } catch (e) { xato(e, 'Darsni ochib bo‘lmadi'); }
   };
@@ -175,6 +180,7 @@ export default function AdminDarslik() {
     try {
       const r = await adminApi.darslikDarsYarat(bobId, 'Yangi dars');
       await yukla();
+      tahrirgaOt.current = true;
       tahrirgaOch(r.dars, {});
     } catch (e) { xato(e, 'Dars qo‘shib bo‘lmadi'); }
   };
@@ -249,6 +255,17 @@ export default function AdminDarslik() {
     () => Object.fromEntries(Object.entries(belgiKesh).filter(([, v]) => v)) as DarslikBelgilar,
     [belgiKesh],
   );
+
+  useEffect(() => {
+    if (!tahrirgaOt.current || !t) return;
+    tahrirgaOt.current = false;
+    const el = tahrirJoyi.current;
+    const q = el?.closest('.db-content');
+    if (!el || !q) return;
+    const tepa = el.getBoundingClientRect().top - q.getBoundingClientRect().top;
+    // Tahrirning boshi ko'rinib tursa — sahifa joyidan qimirlamaydi
+    if (tepa < 0 || tepa > q.clientHeight * 0.5) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [t?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saqla = async () => {
     if (!t || band) return;
@@ -385,7 +402,7 @@ export default function AdminDarslik() {
                 {!t ? (
                   <div className="adm-empty">Chapdan darsni tanlang yoki bobga yangi dars qo‘shing.</div>
                 ) : (
-                  <div className={'dk-adm-joy' + (korinish ? '' : ' yolgiz')}>
+                  <div ref={tahrirJoyi} className={'dk-adm-joy' + (korinish ? '' : ' yolgiz')}>
                     <div className="sm-tahrir">
                       <label className="sm-maydon">Dars nomi
                         <input className="adm-inp" value={t.nom} maxLength={200} onChange={(e) => ozgar({ nom: e.target.value })} />
@@ -427,7 +444,7 @@ export default function AdminDarslik() {
                       {t.bloklar.length === 0 && <div className="dk-adm-izoh">Pastdagi tugmalar bilan blok qo‘shing: avval sarlavha yoki matn.</div>}
                       {t.bloklar.map((b, i) => {
                         const Ik = TUR_IKONKA[b.tur];
-                        const topilmagan = b.tur === 'belgilar'
+                        const raqamlar = b.tur === 'belgilar'
                           ? [...new Set(b.matn.split(/[\s,;]+/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean))]
                           : [];
                         return (
@@ -473,14 +490,22 @@ export default function AdminDarslik() {
                                 <>
                                   <input className="adm-inp" placeholder="Belgi raqamlari: 2.1, 2.4, 3.1" value={b.matn}
                                     onChange={(e) => blokOzgar(b.k, { matn: e.target.value })} />
-                                  {topilmagan.length > 0 && (
+                                  {/* Rasm va nom shu yerda doim ko'rinadi — "Ilovada qanday ko'rinadi" oynasini ochish shart emas
+                                      (2026-12-10: tor ekranda oyna yopiq turadi, admin belgilarni ko'rmay qolardi) */}
+                                  {raqamlar.length > 0 && (
                                     <div className="dk-adm-belgi-qator">
-                                      {topilmagan.map((r) => {
+                                      {raqamlar.map((r) => {
                                         const s = belgiKesh[r];
                                         return (
-                                          <span key={r} className={s === null ? 'yoq' : ''} title={s ? s.nom : s === null ? 'Katalogda topilmadi' : 'Tekshirilmoqda…'}>
-                                            {r}{s === null ? ' — topilmadi' : ''}
-                                          </span>
+                                          <div key={r} className={'dk-adm-belgi' + (s === null ? ' yoq' : s === undefined ? ' kut' : '')}>
+                                            <span className="dk-adm-belgi-rasm">
+                                              {s?.rasm ? <img src={mediaUrl(s.rasm)} alt="" loading="lazy" decoding="async" /> : <span>{s === null ? '?' : '…'}</span>}
+                                            </span>
+                                            <span className="dk-adm-belgi-matn">
+                                              <b>{r}</b>
+                                              <small>{s ? s.nom : s === null ? 'Katalogda topilmadi — ilovada ko‘rinmaydi' : 'Tekshirilmoqda…'}</small>
+                                            </span>
+                                          </div>
                                         );
                                       })}
                                     </div>

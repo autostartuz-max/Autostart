@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Menu, GraduationCap, Plus, Save, Trash2, ChevronUp, ChevronDown, Pencil, X, Eye, EyeOff, Heading, AlignLeft,
-  ImagePlus, AlertTriangle, List, SignpostBig, Loader2, Upload,
+  ImagePlus, AlertTriangle, List, SignpostBig, Loader2, Upload, ExternalLink,
 } from 'lucide-react';
 import { useOrqaga } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
@@ -309,6 +309,8 @@ export default function AdminDarslik() {
   }, [ozgargan]);
 
   const darsSoni = (boblar || []).reduce((s, b) => s + b.darslar.length, 0);
+  // Saqlangan holati "E'lon qilingan" bo'lsa — saytdagi o'qish sahifasiga havola (2026-12-10)
+  const elonQilingan = !!t && (boblar || []).some((b) => b.darslar.some((d) => d.id === t.id && d.status === 'published'));
   const bobNom = t ? boblar?.find((b) => b.id === t.bobId)?.nom || '' : '';
 
   const qoshPaneli = (joy: number | null) => (
@@ -541,6 +543,12 @@ export default function AdminDarslik() {
                         <button type="button" className="adm-btn sec" onClick={() => setKorinish((k) => !k)}>
                           {korinish ? <><EyeOff size={16} /> Ko‘rinishni yashirish</> : <><Eye size={16} /> Ilovada qanday ko‘rinadi</>}
                         </button>
+                        {elonQilingan && (
+                          <a className="adm-btn sec" href={'/darslik/' + t.id} target="_blank" rel="noopener noreferrer"
+                            title="Saytdagi Darslik sahifasida yangi oynada ochiladi (saqlangan holati)">
+                            <ExternalLink size={16} /> Saytda ko‘rish
+                          </a>
+                        )}
                         <button type="button" className="adm-btn sec xavf" onClick={darsOchir}><Trash2 size={16} /> Darsni o‘chirish</button>
                         {ozgargan && <span className="dk-adm-saqlanmagan">Saqlanmagan o‘zgarishlar bor</span>}
                       </div>

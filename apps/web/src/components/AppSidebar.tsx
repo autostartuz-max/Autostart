@@ -108,6 +108,10 @@ export default function AppSidebar({ active, open = false, onClose, wrong = 0 }:
         <div className="db-sec">Testlar</div>
         {navi(MENU_MINIMAL ? TESTLAR.slice(0, 4) : TESTLAR)}
         <div className="db-sec">O‘rganish</div>
+        {/* Darslik (2026-12-10): nazariy darslar saytda ham — ilovadagi "O'rganish → Darslik" bilan bir xil */}
+        <button className={'db-navi' + (active === '/darslik' ? ' active' : '')} onClick={() => go('/darslik')}>
+          <GraduationCap size={18} /> <span>Darslik</span>
+        </button>
         <button className={'db-navi' + (active === '/amaliy' ? ' active' : '')} onClick={() => go('/amaliy')}>
           <Video size={18} /> <span>Amaliy mashg‘ulotlar</span>
         </button>

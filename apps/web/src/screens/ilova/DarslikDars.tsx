@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Menu, Lock, ListChecks, ChevronRight, CheckCircle2, ArrowLeft, Bookmark, BookmarkCheck } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
+import { mobilIlova } from '../../native';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import AppSidebar from '../../components/AppSidebar';
 import { api, tarifniYangila, type DarslikDars as Dars } from '../../api';
@@ -20,7 +21,12 @@ import '../../darslik/darslik.css';
 export default function DarslikDars() {
   const { id } = useParams();
   const nav = useNavigate();
-  const orqaga = useOrqaga('/darslik');
+  const ilovaOrqaga = useOrqaga('/darslik');
+  // Saytda (2026-12-10): ro'yxatdan kelingan bo'lsa — o'sha holatiga (qidiruv ?q=, "Saralangan" ?b=) qaytadi;
+  // "Keyingi dars" tarixni almashtiradi (replace), shuning uchun bir qadam orqa — doim ro'yxat. Tarix yo'q — ro'yxat boshi.
+  const orqaga = mobilIlova()
+    ? ilovaOrqaga
+    : () => (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0 ? nav(-1) : nav('/darslik'));
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<Dars | null>(null);
   const [err, setErr] = useState('');
@@ -76,7 +82,7 @@ export default function DarslikDars() {
       <div className="db-main">
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)} aria-label="Menyu"><Menu size={22} /></button>
-          <OrqagaTugma className="adm-back" onClick={orqaga} />
+          <OrqagaTugma className="adm-back" onClick={orqaga} yozuv={mobilIlova() ? undefined : 'Darslik'} />
         </header>
         <div className="db-content" ref={kontent}>
           {err && <div className="adm-err">{err}</div>}

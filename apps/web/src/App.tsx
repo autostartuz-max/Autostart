@@ -259,9 +259,11 @@ export default function App() {
         {mobilIlova() && <Route path="/oktagon/janglarim" element={<OktagonRoyxat tur="janglarim" />} />}
         {/* Ilovada Avtodrom = amaliy mashg'ulot videolari (/amaliy) */}
         {mobilIlova() && <Route path="/avtodrom" element={<Navigate to="/amaliy" replace />} />}
-        {/* Darslik — nazariy darslar (2026-12-04): o'qish faqat ilovada, yozish (boshqaruv) — faqat admin, faqat saytda */}
-        {mobilIlova() && <Route path="/darslik" element={<DarslikIlova />} />}
-        {mobilIlova() && <Route path="/darslik/:id" element={<DarslikDars />} />}
+        {/* Darslik — nazariy darslar (2026-12-04): yozish (boshqaruv) — faqat admin, faqat saytda. O'qish avval faqat
+            ilovada edi; 2026-12-10 dan saytda ham (egasi: "shu formni view si kerak web versiya uchun") — o'sha ekranlar.
+            /darslik/boshqaruv statik yo'l — /darslik/:id dan ustun turadi */}
+        <Route path="/darslik" element={<DarslikIlova />} />
+        <Route path="/darslik/:id" element={<DarslikDars />} />
         {!mobilIlova() && <Route path="/darslik/boshqaruv" element={<AdminDarslik />} />}
         {/* Testlarga video izohlar (2026-12-05): shablon videolari — O'rganish bo'limi, faqat ilovada */}
         {mobilIlova() && <Route path="/video-izohlar" element={<VideoIzohlar />} />}

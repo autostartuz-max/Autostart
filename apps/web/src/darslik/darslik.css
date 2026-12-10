@@ -204,3 +204,21 @@ mark.dk-topildi { padding: 0 1px; border-radius: 4px; background: rgba(255, 196,
 .dk-dars-bosh + .dk-nom { margin-top: 6px; }
 .dk-blok-topildi { animation: dk-topildi 2.6s ease; border-radius: 10px; }
 @keyframes dk-topildi { 0%, 60% { background: rgba(255, 196, 0, .22); box-shadow: 0 0 0 6px rgba(255, 196, 0, .22); } 100% { background: transparent; box-shadow: none; } }
+
+/* ---------- Saytda o'qish (2026-12-10, egasi: "shu formni view si kerak web versiya uchun") ----------
+   Ekranlar ilovadagisi (screens/ilova/Darslik*.tsx); bu yerda faqat sayt mavzusiga moslash — ilova (html.cap) o'zgarmaydi */
+/* Saytning yashili (#00e676 / yorug'da #00a352) ustida oq yozuv o'qilmaydi — sayt tugmalaridagidek to'q yozuv */
+html:not(.cap) .dk-tugma.asosiy { color: #06210f; border-color: var(--db-green); border-bottom-color: rgba(0, 0, 0, .3); }
+html:not(.cap) .dk-tablar button.on,
+html:not(.cap) .dk-saralash.on,
+html:not(.cap) .dk-dars-karta.oqildi .dk-raqam { color: #06210f; }
+/* Belgi rasmi oq maydonda — qorong'i kartada belgining qora qismlari yo'qolib qolmasin */
+html:not(.cap) .dk-belgi-rasm { box-sizing: border-box; padding: 4px; border-radius: 10px; background: #ffffff; }
+html:not(.cap) .dk-dars-karta:hover, html:not(.cap) .dk-tugma:hover { border-color: var(--db-green); }
+/* Keng ekranda: darslar 2–3 ustunda, qidiruv va natijalar o'qishga qulay enda */
+@media (min-width: 900px) {
+  html:not(.cap) .dk-darslar { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  html:not(.cap) .dk-qidiruv, html:not(.cap) .dk-tablar, html:not(.cap) .dk-jarayon { max-width: 720px; }
+  html:not(.cap) .dk-natijalar { max-width: 820px; }
+  html:not(.cap) .dk-dars { max-width: 760px; }
+}

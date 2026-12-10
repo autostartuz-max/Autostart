@@ -18,6 +18,7 @@ import '../../darslik/darslik.css';
  * 2026-12-10 (@Hisobchi): atama/so'z bo'yicha qidiruv (topilgan jumlalar, bosilsa — darsning o'sha joyi) va
  * "Saralangan" bo'limi (dars sahifasida ☆ bilan saralangan darslar). Qidiruv va bo'lim manzilda (?q=, ?b=) —
  * darsdan "Orqaga" qaytilganda joyida turadi.
+ * 2026-12-10: saytda ham ochiladi (/darslik, menyuda O'rganish → Darslik) — sayt mavzusiga moslash darslik.css oxirida.
  */
 
 /** Dars nomi boshidagi raqam: "17¹-bob. Nomi" → ["17¹", "Nomi"], "1. Nomi" → ["1", "Nomi"] */

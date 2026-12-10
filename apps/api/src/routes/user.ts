@@ -773,15 +773,32 @@ userRouter.get(
   })
 );
 
+/**
+ * So'rovdagi savol raqami — musbat butun son, bazadagi Int (int4) chegarasida; aks holda null.
+ * (2026-12-10: NaN yoki juda katta son Prisma'ga yetib borib 500 xato berardi — endi 400.)
+ */
+function savolRaqami(x: unknown): number | null {
+  const n = Number(x);
+  return Number.isSafeInteger(n) && n > 0 && n <= 2_147_483_647 ? n : null;
+}
+/**
+ * Javobga ketgan vaqt (ms) — 0…1 soat. Ilova haftalab fonda qolsa yoki telefon soati o'zgarsa mijoz juda katta son
+ * yuboradi: int4 ga sig'masdi va javob saqlanmay 500 xato chiqardi (2026-12-10, server logi). 1 soatdan uzog'i —
+ * baribir ma'nosiz (timeMs hozircha faqat saqlanadi, hech qayerda ishlatilmaydi).
+ */
+const JAVOB_VAQTI_MAX = 60 * 60_000;
+const javobVaqti = (x: unknown) => Math.min(JAVOB_VAQTI_MAX, Math.max(0, Math.round(Number(x) || 0)));
+
 /* ---------- Javob berish ---------- */
 userRouter.post(
   '/answers',
   requireUser,
   ah(async (req, res) => {
     const userId = (req as any).userId as number;
-    const questionId = Number(req.body?.questionId);
+    const questionId = savolRaqami(req.body?.questionId);
+    if (questionId === null) return res.status(400).json({ error: 'Savol raqami noto‘g‘ri' });
     const chosen: number[] = Array.isArray(req.body?.chosen) ? req.body.chosen.map(Number) : [];
-    const timeMs = Number(req.body?.timeMs || 0);
+    const timeMs = javobVaqti(req.body?.timeMs);
     // Mobil ilovadan kelgan javob belgilanadi (faqat tahlil uchun — ko'rsatishda sayt va ilova bir xil)
     const source = req.body?.manba === 'ilova' ? 'ilova' : null;
 
@@ -1328,8 +1345,12 @@ userRouter.post(
   requireUser,
   ah(async (req, res) => {
     const userId = (req as any).userId as number;
-    const questionId = Number(req.body?.questionId);
-    const reason = String(req.body?.reason || 'Sabab ko‘rsatilmagan');
+    // 2026-12-10: savol raqamisiz so'rov (questionId: NaN) Prisma'da 500 xato berardi — endi 400 / 404
+    const questionId = savolRaqami(req.body?.questionId);
+    if (questionId === null) return res.status(400).json({ error: 'Savol raqami noto‘g‘ri' });
+    const reason = String(req.body?.reason || '').trim().slice(0, 1000) || 'Sabab ko‘rsatilmagan';
+    const bor = await prisma.question.findUnique({ where: { id: questionId }, select: { id: true } });
+    if (!bor) return res.status(404).json({ error: 'Savol topilmadi' });
     await prisma.complaint.create({ data: { userId, questionId, reason } });
     res.json({ ok: true });
   })

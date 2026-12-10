@@ -6,8 +6,9 @@ import { GuruhNomi, OquvchiTana, qachondanBeri } from './yordam';
 
 /**
  * Ilova: "Mening sahifam" (/profil) tepasidagi tafsilot (2026-12-04, egasi: "menga 1-rasmdagi detail kerak" —
- * o'quvchi sahifasi maketi): tayyorlik halqasi, daraja, tarif, faollik, savollar holati, to'rtta ko'rsatkich va
- * guruh chiplari. Guruh chipi bosilsa — guruh sahifasi (Autostart o'quvchisi: ERP guruhi va guruhdoshlar reytingi).
+ * o'quvchi sahifasi maketi): tayyorlik halqasi, daraja, tarif, faollik, savollar holati va guruh chiplari. To'rtta
+ * ko'rsatkich (savol yechgan, imtihon, bilet, ochiq xato) 2026-12-10 da olib tashlandi (@Hisobchi #50: "Shu joyni
+ * olib tashlab") — o'rnida Profile.tsx'dagi "Haydovchilik guvohnomam". Guruh chipi bosilsa — guruh sahifasi (Autostart o'quvchisi: ERP guruhi va guruhdoshlar reytingi).
  * Ranglar sahifaning och yashil mavzusida (.avt-och) — to'q blok Profilda rad etilgan (2026-12-04).
  * Yuklab bo'lmasa — null qaytaradi, sahifa avvalgi "Faollik" ko'rsatkichlarini chiqaradi (onXato).
  */
@@ -29,6 +30,7 @@ export default function MeningTafsilot({ onXato }: { onXato: () => void }) {
       <OquvchiTana
         o={d.men}
         kimsiz
+        sonlarsiz
         chiplar={
           g ? (
             <>

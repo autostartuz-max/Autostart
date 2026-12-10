@@ -4,11 +4,12 @@ import OrqagaTugma from '../components/OrqagaTugma';
 import {
   ChevronLeft, Menu, ClipboardList,
   CircleCheck, CircleX, PieChart, CircleHelp, FileText, MessageSquare,
-  User, Phone, Mail, CalendarDays, CalendarCheck, Bookmark, Trash2, TriangleAlert, Languages, MapPin, Pencil, Crown, LogOut,
+  User, Phone, Mail, CalendarDays, CalendarCheck, Bookmark, Trash2, TriangleAlert, MapPin, Pencil, Crown, LogOut,
+  ChevronRight, X,
 } from 'lucide-react';
 import { api, clearToken, hisobdanChiqish, ROLE_LABEL, type Role } from '../api';
 import AppSidebar from '../components/AppSidebar';
-import LangTheme from '../components/LangTheme';
+import TilMavzuTugmalari from '../components/TilMavzuTugmalari';
 import { mobilIlova } from '../native';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../components/ImtihonSanasi';
 import ToifaTanlash from '../toifa/ToifaTanlash';
@@ -18,6 +19,7 @@ import { hududMatn } from '../hudud/hududlar';
 import { Avatar } from '../ilova/avatarlar';
 import AvatarTanlash from '../ilova/AvatarTanlash';
 import MeningTafsilot from '../ilova/avtomaktab/MeningTafsilot';
+import Guvohnoma from '../ilova/guvohnoma/Guvohnoma';
 import { sanaMatn, useTarif } from '../tarif/holat';
 import { useNavigate } from 'react-router-dom';
 import '../dashboard.css';
@@ -86,6 +88,10 @@ export default function Profile() {
   const [tafsilotXato, setTafsilotXato] = useState(false);
   const tarif = useTarif();
   const nav = useNavigate();
+  // Ilova (2026-12-10, @Hisobchi): "Hisob ma'lumotlari" — "Tahrirlash" tugmasi bosilganda ko'rinadi; tarif —
+  // "Mening sahifam" yozuvidan keyin; til va ko'rinish — tepada ikonkalar. Saytda sahifa avvalgidek.
+  const ilova = mobilIlova();
+  const [tahrir, setTahrir] = useState(false);
   const saqla = async (data: Record<string, unknown>) => {
     const r = await api.updateMe(data);
     setMe((m: any) => (m ? { ...m, user: { ...m.user, ...(r?.user || data) } } : m));
@@ -118,6 +124,43 @@ export default function Profile() {
   const toifa = toifaTop(u?.category)?.kod ?? null; // eski (olib tashlangan) toifalar yangisiga o'giriladi
   const sanaK = sanaKaliti(u?.examDate);
   const qoldi = sanaK ? qolganKun(sanaK) : -1;
+  const tarifMatni = tarif.joriy
+    ? tarif.joriy.doimiy ? `${tarif.joriy.nom} — doimiy` : `${tarif.joriy.nom} — ${sanaMatn(tarif.joriy.tugaydi)} gacha`
+    : tarif.daraja >= 3 ? 'Xodim — hammasi ochiq' : 'Bepul (faqat testlar) — tariflarni ko‘rish';
+  const hisobKartasi = u && s ? (
+    <div className="ud-card">
+      <div className="ud-card-h">Hisob ma’lumotlari</div>
+      <div className="ud-grid">
+        {[
+          { Ic: User, k: 'Ism', v: u.firstName || '—' },
+          { Ic: Mail, k: 'Pochta', v: u.email || '—' },
+          { Ic: Phone, k: 'Telefon', v: u.phone || '—' },
+          {
+            Ic: Bookmark, k: 'Toifa', tahrir: 'toifa' as const,
+            v: toifa ? <span className="ud-toifa"><ToifaIkonka kod={toifa} /> <b data-notr>{toifa}</b> — {toifaTop(toifa)?.nom}</span> : 'Tanlanmagan',
+          },
+          {
+            Ic: CalendarCheck, k: 'Imtihon sanasi', tahrir: 'sana' as const,
+            v: sanaK ? `${sanaNuqtali(sanaK)}${qoldi > 0 ? ` (${qoldi} kun qoldi)` : qoldi === 0 ? ' (bugun)' : ''}` : sana(u.examDate),
+          },
+          { Ic: MapPin, k: 'Hudud', tahrir: 'hudud' as const, v: hududMatn(u.viloyat, u.tuman) || 'Tanlanmagan' },
+          { Ic: CalendarDays, k: 'Ro‘yxatdan o‘tgan', v: sanaVaqt(u.createdAt) },
+          { Ic: FileText, k: 'Saqlangan savollar', v: (s.bookmarks ?? 0) + ' ta' },
+        ].map((x) => (
+          <div className="ud-row" key={x.k}>
+            <span className="ud-k"><x.Ic size={16} /> {x.k}</span>
+            {'tahrir' in x && x.tahrir ? (
+              <button type="button" className="ud-v ud-tahrir" onClick={() => setOyna(x.tahrir!)} title="O‘zgartirish">
+                {x.v} <Pencil size={13} />
+              </button>
+            ) : (
+              <span className="ud-v">{x.v}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="db">
@@ -126,6 +169,7 @@ export default function Profile() {
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
           <OrqagaTugma className="adm-back" onClick={orqaga} />
+          {ilova && <TilMavzuTugmalari />}
         </header>
 
         <div className="db-content">
@@ -146,9 +190,27 @@ export default function Profile() {
                       <span className={'adm-badge ' + r}>{ROLE_LABEL[r]}</span>
                     </div>
                     <div className="ud-izoh">Mening sahifam</div>
+                    {/* Ilova: joriy tarif — "Mening sahifam"dan keyin (avval pastda alohida karta edi) */}
+                    {ilova && (
+                      <button type="button" className="ud-tarif-chip" onClick={() => nav('/tariflar')}>
+                        <Crown size={14} aria-hidden="true" />
+                        <span>{tarifMatni}</span>
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
+                {ilova && (
+                  <button type="button" className={'ud-tahrir-tugma' + (tahrir ? ' on' : '')} aria-expanded={tahrir}
+                    onClick={() => setTahrir((v) => !v)}>
+                    {tahrir ? <X size={15} aria-hidden="true" /> : <Pencil size={15} aria-hidden="true" />}
+                    {tahrir ? 'Yopish' : 'Tahrirlash'}
+                  </button>
+                )}
               </div>
+
+              {/* Ilova: "Tahrirlash" bosilganda — hisob ma'lumotlari (ism, toifa, imtihon sanasi, hudud...) shu yerda */}
+              {ilova && tahrir && hisobKartasi}
 
               {/* Ilova (2026-12-04): "Faollik" o'rniga o'quvchi sahifasi maketidagi tafsilot; saytda — avvalgidek */}
               {mobilIlova() && !tafsilotXato ? (
@@ -175,58 +237,28 @@ export default function Profile() {
               </>
               )}
 
-              <div className="ud-card">
-                <div className="ud-card-h">Hisob ma’lumotlari</div>
-                <div className="ud-grid">
-                  {[
-                    { Ic: User, k: 'Ism', v: u.firstName || '—' },
-                    { Ic: Mail, k: 'Pochta', v: u.email || '—' },
-                    { Ic: Phone, k: 'Telefon', v: u.phone || '—' },
-                    {
-                      Ic: Bookmark, k: 'Toifa', tahrir: 'toifa' as const,
-                      v: toifa ? <span className="ud-toifa"><ToifaIkonka kod={toifa} /> <b>{toifa}</b> — {toifaTop(toifa)?.nom}</span> : 'Tanlanmagan',
-                    },
-                    {
-                      Ic: CalendarCheck, k: 'Imtihon sanasi', tahrir: 'sana' as const,
-                      v: sanaK ? `${sanaNuqtali(sanaK)}${qoldi > 0 ? ` (${qoldi} kun qoldi)` : qoldi === 0 ? ' (bugun)' : ''}` : sana(u.examDate),
-                    },
-                    { Ic: MapPin, k: 'Hudud', tahrir: 'hudud' as const, v: hududMatn(u.viloyat, u.tuman) || 'Tanlanmagan' },
-                    { Ic: CalendarDays, k: 'Ro‘yxatdan o‘tgan', v: sanaVaqt(u.createdAt) },
-                    { Ic: FileText, k: 'Saqlangan savollar', v: (s.bookmarks ?? 0) + ' ta' },
-                  ].map((x) => (
-                    <div className="ud-row" key={x.k}>
-                      <span className="ud-k"><x.Ic size={16} /> {x.k}</span>
-                      {'tahrir' in x && x.tahrir ? (
-                        <button type="button" className="ud-v ud-tahrir" onClick={() => setOyna(x.tahrir!)} title="O‘zgartirish">
-                          {x.v} <Pencil size={13} />
-                        </button>
-                      ) : (
-                        <span className="ud-v">{x.v}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              {/* Ilova (2026-12-10, @Hisobchi #50): "Haydovchilik guvohnomam" — avvalgi to'rtta ko'rsatkich o'rnida */}
+              {ilova && (
+                <Guvohnoma u={u} onUser={(user) => setMe((m: any) => (m ? { ...m, user: { ...m.user, ...user } } : m))} />
+              )}
 
+              {/* Saytda hisob ma'lumotlari doim ko'rinadi */}
+              {!ilova && hisobKartasi}
+
+              {!ilova && (
               <div className="ud-card">
                 <div className="ud-card-h"><Crown size={16} /> Tarif</div>
                 <div className="ud-grid">
                   <div className="ud-row">
                     <span className="ud-k">Joriy tarif</span>
                     <button type="button" className="ud-v ud-tahrir" onClick={() => nav('/tariflar')}>
-                      {tarif.joriy ? `${tarif.joriy.nom} — ${sanaMatn(tarif.joriy.tugaydi)} gacha` : tarif.daraja >= 3 ? 'Xodim — hammasi ochiq' : 'Bepul (faqat testlar) — tariflarni ko‘rish'}
+                      {tarifMatni}
                     </button>
                   </div>
                 </div>
               </div>
-
-              {/* Ilovada sozlamalar bitta joyda: til va ko'rinish (yorug'/qorong'i) shu yerda */}
-              {mobilIlova() && (
-                <div className="ud-card">
-                  <div className="ud-card-h"><Languages size={16} /> Til va ko‘rinish</div>
-                  <div className="ud-til"><LangTheme /></div>
-                </div>
               )}
+
 
               {/* Ilova: hisobdan chiqish. Saytda chiqish bosh sahifadagi foydalanuvchi menyusida */}
               {mobilIlova() && (

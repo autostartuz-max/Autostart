@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft, Menu, ShieldCheck, ClipboardList, GraduationCap, Pencil, Trash2, KeyRound,
   CircleCheck, CircleX, PieChart, CircleHelp, FileText, MessageSquare, X, Check, Eye, EyeOff, Copy,
-  User, Phone, Mail, Lock, CalendarDays, CalendarCheck, Bookmark, TrendingUp, Clock,
+  User, Phone, Mail, Lock, CalendarDays, CalendarCheck, Bookmark, TrendingUp, Clock, IdCard,
 } from 'lucide-react';
 import {
   adminApi, hasAdmin, isOwner, clearAdmin, ROLE_LABEL,
@@ -72,6 +72,15 @@ const NAMUNA: Record<string, string> = {
   parol: 'Bo‘sh qoldirilsa parol o‘zgarmaydi. Kamida 4 ta belgi.',
   imtihon: 'Bo‘sh qoldirilsa sana o‘chiriladi',
 };
+
+/** Haydovchilik guvohnomasi (ilovadagi "Mening sahifam"dan, 2026-12-10): toifalar, berilgan sana va
+ *  "Autostart ilovasidan foydalanib oldim" belgisi */
+function guvohnomaMatn(u: UserDetail) {
+  const g = u.guvohnoma;
+  if (!g) return '—';
+  const sanaN = g.berilgan.split('-').reverse().join('.');
+  return `${g.toifalar.join(', ')} · ${sanaN} da berilgan` + (u.autostartBilan ? ' · ✓ Autostart bilan oldi' : '');
+}
 
 export default function AdminUserDetailScreen() {
   const nav = useNavigate();
@@ -338,6 +347,7 @@ export default function AdminUserDetailScreen() {
                     { Ic: Bookmark, k: 'Toifa', v: u.category || '—', edit: 'toifa' },
                     { Ic: CalendarDays, k: 'Ro‘yxatdan o‘tgan', v: sanaVaqt(u.createdAt) },
                     { Ic: CalendarCheck, k: 'Imtihon sanasi', v: sana(u.examDate), edit: 'imtihon' },
+                    { Ic: IdCard, k: 'Guvohnoma', v: guvohnomaMatn(u) },
                     { Ic: TrendingUp, k: 'Birinchi faollik', v: sanaVaqt(s.firstActive) },
                     { Ic: Clock, k: 'Oxirgi faollik', v: sanaVaqt(s.lastActive) },
                   ].map((x: any) => (

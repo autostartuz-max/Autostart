@@ -62,6 +62,10 @@ export async function hisobdanChiqish() {
   clearToken();
   forgetAdmin();
   try { localStorage.removeItem('yhq_entered'); } catch { /* ignore */ }
+  // Guvohnomaning faqat telefonda turadigan qismi (JShShIR, raqam — ilova/guvohnoma) — shaxsga doir, qolmasin
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('yhq_guvohnoma_')).forEach((k) => localStorage.removeItem(k));
+  } catch { /* ignore */ }
   await tokenniZaxirala('');
 }
 
@@ -316,9 +320,13 @@ export interface ReytingJavob {
   dan?: number;
   keyingi?: boolean;
   men: { orin: number | null; ball: number };
-  /** r — avatar rangi (0–7) */
-  top: { orin: number; ism: string; ball: number; men: boolean; r?: number; av?: string | null }[];
+  /** Guvohnomasini "Autostart ilovasidan foydalanib oldim" deb belgilaganlar soni (2026-12-10; eski serverda yo'q) */
+  gvJami?: number;
+  /** r — avatar rangi (0–7); gv — guvohnomani Autostart bilan olgan (✓) */
+  top: { orin: number; ism: string; ball: number; men: boolean; r?: number; av?: string | null; gv?: boolean }[];
 }
+/** Haydovchilik guvohnomasi — serverdagi qismi (JShShIR va raqam faqat telefonda, ilova/guvohnoma) */
+export interface GuvohnomaServer { berilgan: string; toifalar: string[] }
 export interface TaklifRaqam { id: number; phone: string; holat: 'kutilmoqda' | 'otdi' | 'boshqa' }
 export interface TolovlarJavob {
   tolovlar: { id: number; tarif: string; nom: string; boshlandi: string; tugaydi: string; narx: number; faol: boolean; dostHisobidan: boolean; dostlar: boolean }[];
@@ -444,6 +452,10 @@ export const api = {
   /** Bayram tabriklari, xavfsizlik eslatmalari, reklama va "o'tkazib yubordingiz" matni (admin tahrirlaydi) */
   matnlar: (): Promise<IlovaMatnlar> => req('/tarif/matnlar'),
   updateMe: (data: any) => req('/me', { method: 'PATCH', body: JSON.stringify(data) }),
+  /** Haydovchilik guvohnomasi (2026-12-10): berilgan sana, toifalar, "Autostart ilovasidan foydalanib oldim";
+   *  { guvohnoma: null } — o'chirish */
+  guvohnomaSaqla: (d: (GuvohnomaServer & { autostart?: boolean }) | { guvohnoma: null }): Promise<{ user: any }> =>
+    req('/me/guvohnoma', { method: 'PUT', body: JSON.stringify(d) }),
   /** Sessiyani uzaytirish — yangi token (ilova har ochilganda) */
   refresh: (): Promise<{ token: string }> => req('/auth/refresh', { method: 'POST' }),
   /** Akkauntni butunlay o'chirish (do'konlar talabi). Parol bo'lsa — tasdiq uchun. */
@@ -1301,6 +1313,9 @@ export interface AdminUserDetail extends AdminUserRow {
   examDate: string | null;
   /** Ochilgan parol. Eski hisoblarda null — bcrypt hashdan tiklab bo'lmaydi. */
   parol?: string | null;
+  /** Haydovchilik guvohnomasi (2026-12-10) va "Autostart ilovasidan foydalanib oldim" belgilangan vaqt */
+  guvohnoma?: GuvohnomaServer | null;
+  autostartBilan?: string | null;
 }
 
 export interface AdminUserStats {

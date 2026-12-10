@@ -5,6 +5,7 @@ import { requireUser } from '../auth';
 import { BALL, CHET_EL, KUNLIK_IMTIHON, ballQosh, bugungiSoni, daraja, kun, promoKodi, sharhKorildi, streak, togriYechilgan, DARAJALAR } from '../ball';
 import { nashrSavollari } from './user';
 import { IMKONIYAT_DARAJA, tarifDarajasi, telefonNorm } from '../tarif';
+import { keshla } from '../kesh';
 
 /** Daraja tizimi: ball, daraja, promokod (/api/ball) */
 export const ballRouter = Router();
@@ -151,6 +152,9 @@ ballRouter.post(
   })
 );
 
+/** Guvohnomasini "Autostart ilovasidan foydalanib oldim" deb belgilaganlar soni — reyting tepasida hamma uchun */
+const guvohnomaSoni = keshla(60_000, () => prisma.user.count({ where: { autostartBilan: { not: null } } }));
+
 /**
  * Coin reytingi doira bo'yicha: ?doira=dunyo | uzb | viloyat | tuman. Sahifalab: ?dan=0&soni=50 (2026-12-01,
  * @Hisobchi: "200 kishidan ko'pi ko'rinmayapti" — endi hamma ko'rinadi, "Yana ko'rsatish" bilan).
@@ -181,11 +185,12 @@ ballRouter.get(
         orderBy: [{ ball: 'desc' }, { id: 'asc' }],
         skip: dan,
         take: soni,
-        select: { id: true, firstName: true, ball: true, avatarUrl: true },
+        select: { id: true, firstName: true, ball: true, avatarUrl: true, autostartBilan: true },
       }),
       orinim(doira, hudud, u.ball),
       prisma.user.count({ where: { ball: { gt: 0 }, ...filtr } }),
     ]);
+    const gvJami = await guvohnomaSoni().catch(() => 0);
     // Sahifaning birinchisi oldingi sahifadagilar bilan teng coinli bo'lishi mumkin — uning o'rni sanab topiladi
     let joriy = top.length ? (await prisma.user.count({ where: { ...filtr, ball: { gt: top[0].ball } } })) + 1 : 0;
     res.json({
@@ -193,11 +198,13 @@ ballRouter.get(
       hudud,
       jami,
       dan,
+      gvJami,
       keyingi: dan + top.length < jami,
       men: { orin, ball: u.ball },
       top: top.map((x, i) => {
         if (i > 0 && x.ball !== top[i - 1].ball) joriy = dan + i + 1; // teng coinda — bir xil o'rin
-        return { orin: joriy, ism: x.firstName, ball: x.ball, men: x.id === men, r: x.id % 8, av: x.avatarUrl || null };
+        // gv — haydovchilik guvohnomasini Autostart ilovasidan foydalanib olgan (2026-12-10, @Hisobchi #50)
+        return { orin: joriy, ism: x.firstName, ball: x.ball, men: x.id === men, r: x.id % 8, av: x.avatarUrl || null, gv: !!x.autostartBilan };
       }),
     });
   })

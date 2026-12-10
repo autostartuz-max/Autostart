@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { BadgeCheck, MapPin } from 'lucide-react';
 import PastkiOyna from '../components/PastkiOyna';
 import { api, type BallMen, type ReytingDoira, type ReytingJavob } from '../api';
 import { CHET_EL } from '../hudud/hududlar';
@@ -109,6 +109,17 @@ export default function ReytingOyna({ orinlar, hudud, onHudud, onClose }: {
         <div className="pq-bosh">Bu yerda hali hech kim coin yig‘magan</div>
       ) : (
         <>
+          {/* 2026-12-10, @Hisobchi #50: guvohnomasini "Autostart ilovasidan foydalanib oldim" deb belgilaganlar — ✓ */}
+          {javob.gvJami !== undefined && (
+            <div className="pq-gv-jami">
+              <BadgeCheck aria-hidden="true" />
+              <span>
+                {javob.gvJami > 0
+                  ? `${raqam(javob.gvJami)} kishi haydovchilik guvohnomasini Autostart ilovasidan foydalanib oldi`
+                  : 'Belgi — haydovchilik guvohnomasini Autostart ilovasidan foydalanib olganlar'}
+              </span>
+            </div>
+          )}
           <div className="pq-doira-nom">
             <span>{doiraNomi(doira)}</span>
             <small>{raqam(javob.jami)} kishi</small>
@@ -120,7 +131,14 @@ export default function ReytingOyna({ orinlar, hudud, onHudud, onClose }: {
                 {x.av
                   ? <Avatar url={x.av} ism={x.ism} className="pq-av" />
                   : <span className={'pq-av r' + (x.r ?? 0)} aria-hidden="true">{harf(x.ism)}</span>}
-                <span className="pq-ism">{x.ism}{x.men ? ' (siz)' : ''}</span>
+                {x.gv ? (
+                  <span className="pq-ism pq-ism-gv">
+                    <span>{x.ism}{x.men ? ' (siz)' : ''}</span>
+                    <BadgeCheck className="pq-gv" aria-label="Guvohnomani Autostart ilovasidan foydalanib olgan" />
+                  </span>
+                ) : (
+                  <span className="pq-ism">{x.ism}{x.men ? ' (siz)' : ''}</span>
+                )}
                 <b className="pq-ball">{raqam(x.ball)}<Tanga className="pq-tanga" /></b>
               </li>
             ))}

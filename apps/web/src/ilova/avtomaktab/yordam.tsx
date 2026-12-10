@@ -116,7 +116,8 @@ export function Halqa({ foiz, size = 132 }: { foiz: number; size?: number }) {
  * O'quvchi sahifasining tanasi: ism va chiplar, tayyorlik kartasi, savollar holati, to'rtta ko'rsatkich.
  * kimsiz — ism/avatar qatori chiqmaydi ("Mening sahifam"da sahifaning o'z sarlavhasi bor), chiplar alohida qatorda.
  */
-export function OquvchiTana({ o, chiplar, kimsiz }: { o: OquvchiBatafsil; chiplar: React.ReactNode; kimsiz?: boolean }) {
+/** sonlarsiz — pastdagi to'rtta ko'rsatkichsiz ("Mening sahifam": ularning o'rnida guvohnoma, 2026-12-10, @Hisobchi #50) */
+export function OquvchiTana({ o, chiplar, kimsiz, sonlarsiz }: { o: OquvchiBatafsil; chiplar: React.ReactNode; kimsiz?: boolean; sonlarsiz?: boolean }) {
   const d = DARAJALAR.find((x) => x.nom === o.daraja);
   const s = o.savollar;
   const ulush = (n: number) => (s.jami ? (n / s.jami) * 100 : 0);
@@ -165,12 +166,14 @@ export function OquvchiTana({ o, chiplar, kimsiz }: { o: OquvchiBatafsil; chipla
         </ul>
       </section>
 
+      {!sonlarsiz && (
       <div className="avt-sonlar">
         <div className="avt-son"><b>{raqam(o.yechgan)}</b><span>savol yechgan</span></div>
         <div className="avt-son"><b>{o.imtihon.otdi}<small>/{o.imtihon.jami}</small></b><span>imtihondan o‘tgan</span></div>
         <div className="avt-son"><b>{o.bilet.yechilgan}<small>/{o.bilet.jami}</small></b><span>bilet yechilgan</span></div>
         <div className="avt-son"><b className={o.ochiqXato > 0 ? 'qizil' : undefined}>{raqam(o.ochiqXato)}</b><span>ochiq xato</span></div>
       </div>
+      )}
     </>
   );
 }

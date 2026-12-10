@@ -242,6 +242,8 @@ const userSelect = {
 // Batafsil ko'rinish va tahrirlash javobi uchun — sozlamalar ham qo'shiladi
 const userDetailSelect = {
   ...userSelect, lang: true, alphabet: true, category: true, examDate: true,
+  // Haydovchilik guvohnomasi (2026-12-10): berilgan sana, toifalar va "Autostart ilovasidan foydalanib oldim"
+  guvohnoma: true, autostartBilan: true,
 };
 
 // O'zbekcha tutuq belgisining turlari: "G'ayrat" bazada "Gʻayrat" bo'lishi mumkin

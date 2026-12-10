@@ -144,6 +144,11 @@ model User {
   promoKod         String?           @unique
   // Ro'yxatdan o'tishda kimning promokodi kiritilgan
   taklifQiluvchiId Int?
+  // Haydovchilik guvohnomasi (2026-12-10, @Hisobchi #50, ilovadagi "Mening sahifam"): { berilgan: "YYYY-MM-DD",
+  // toifalar: ["B", ...] }. JShShIR (PINFL) va guvohnoma raqami serverga YUBORILMAYDI — faqat telefonda saqlanadi.
+  guvohnoma        Json?
+  // "Autostart ilovasidan foydalanib oldim" bosilgan vaqt — statistika va reytingdagi ✓ belgisi; null — bosilmagan
+  autostartBilan   DateTime?
   answers          UserAnswer[]
   bookmarks        Bookmark[]
   complaints       Complaint[]

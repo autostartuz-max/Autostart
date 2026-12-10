@@ -1,0 +1,197 @@
+/* ===== Ilova: "Haydovchilik guvohnomam" ("Mening sahifam", 2026-12-10, @Hisobchi #50) =====
+   Bo'lim — sahifaning och yashil kartalari kabi (.avt-och .avt-karta). Karta — guvohnomaning o'zidek
+   (ID-karta nisbati 85,6 × 54 mm), bosilsa aylanadi. Faqat ilovada chiqadi — sayt o'zgarmaydi. */
+.gv-bolim {
+  margin: 0 0 16px; padding: 16px 16px 14px; border-radius: 22px; box-sizing: border-box;
+  background: #ffffff; border: 1px solid #c4e5cd; border-bottom: 4px solid #a9d6b5; color: #1f2d3d;
+}
+.gv-bolim-bosh { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.gv-bolim-bosh h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.gv-bolim-bosh h2 svg { flex: none; width: 22px; height: 22px; color: #2f9e44; }
+.gv-tahrir {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 7px 11px; border-radius: 12px;
+  border: 1px solid #c4e5cd; border-bottom-width: 3px; background: #f1faf3; color: #2b8a3e;
+  font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.gv-tahrir svg { width: 14px; height: 14px; }
+.gv-tahrir:active { transform: translateY(1px); }
+
+/* ---------- Karta ---------- */
+.gv-karta { perspective: 1400px; outline: none; -webkit-tap-highlight-color: transparent; }
+.gv-karta[role='button'] { cursor: pointer; }
+.gv-karta:focus-visible .gv-yuz { box-shadow: 0 0 0 3px rgba(47, 158, 68, .55); }
+.gv-ichi {
+  position: relative; width: 100%; aspect-ratio: 1.586; min-height: 190px;
+  transform-style: preserve-3d; transition: transform .65s cubic-bezier(.3, .75, .3, 1);
+}
+.gv-karta.ag .gv-ichi { transform: rotateY(180deg); }
+.gv-yuz {
+  position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: 14px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  border: 1px solid rgba(31, 59, 92, .14); box-shadow: 0 8px 20px rgba(31, 45, 61, .16);
+  color: #1f2d3d; font-family: 'Exo 2', system-ui, -apple-system, Roboto, sans-serif;
+  /* Himoya naqshi: och ko'k-pushti-yashil fon ustida mayda halqalar */
+  background:
+    repeating-radial-gradient(circle at 78% 28%, rgba(25, 113, 194, .07) 0 1px, transparent 1px 7px),
+    repeating-radial-gradient(circle at 12% 92%, rgba(194, 37, 92, .05) 0 1px, transparent 1px 9px),
+    linear-gradient(135deg, #e6f2fb 0%, #f6edf5 48%, #e7f5ea 100%);
+}
+.gv-orqa { transform: rotateY(180deg); }
+
+/* Oldi: sarlavha */
+.gv-tepa { display: flex; align-items: center; gap: 9px; padding: 9px 11px 6px; border-bottom: 1px solid rgba(31, 59, 92, .1); }
+.gv-bayroq {
+  flex: none; width: 30px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12);
+  background: linear-gradient(#0099b5 0 31%, #ce1126 31% 35%, #ffffff 35% 65%, #ce1126 65% 69%, #1eb53a 69% 100%);
+}
+.gv-sarlavha { display: grid; flex: 1; min-width: 0; line-height: 1.15; }
+.gv-sarlavha b { color: #1f3b5c; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; }
+.gv-sarlavha span { color: #a61e4d; font-size: 12px; font-weight: 800; letter-spacing: .3px; }
+.gv-sarlavha small { color: #50637a; font-size: 8.5px; font-weight: 700; letter-spacing: .6px; }
+.gv-uz {
+  flex: none; display: grid; place-items: center; width: 30px; height: 22px; border-radius: 50%;
+  border: 1.5px solid #1f3b5c; color: #1f3b5c; font-size: 10px; font-weight: 900;
+}
+
+/* Oldi: rasm va maydonlar */
+.gv-tana { display: flex; gap: 11px; padding: 8px 11px 10px; }
+.gv-chap { display: grid; justify-items: center; align-content: start; gap: 8px; flex: none; width: 27%; }
+.gv-foto {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 7px;
+  background: linear-gradient(#dde7ef, #c9d6e1); color: #8193a6;
+}
+.gv-foto > svg { width: 60%; height: 60%; }
+.gv-foto .gv-foto-ichi { width: 100%; height: 100%; border-radius: 0; font-size: 28px; font-weight: 800; background: #ffd600; color: #1f1e1d; }
+.gv-chip {
+  width: 30px; height: 23px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(120, 90, 20, .35);
+  background:
+    linear-gradient(90deg, transparent 32%, rgba(120, 90, 20, .35) 32% 36%, transparent 36% 64%, rgba(120, 90, 20, .35) 64% 68%, transparent 68%),
+    linear-gradient(transparent 46%, rgba(120, 90, 20, .35) 46% 54%, transparent 54%),
+    linear-gradient(135deg, #f3d37a, #d9a930);
+}
+.gv-maydonlar { display: grid; align-content: start; gap: 2px; flex: 1; min-width: 0; }
+.gv-q { display: flex; align-items: baseline; gap: 5px; min-width: 0; line-height: 1.32; }
+.gv-n { flex: none; color: #6b7c8f; font-size: 9px; font-weight: 700; }
+.gv-q b { overflow: hidden; color: #1f2d3d; font-size: 11.5px; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.gv-q.katta b { color: #0b3c6e; font-size: 12.5px; letter-spacing: .4px; }
+.gv-juft { display: flex; gap: 12px; }
+.gv-juft .gv-q { flex: none; }
+.gv-muddat {
+  position: absolute; right: 10px; bottom: 9px; padding: 3px 8px; border-radius: 8px;
+  background: #ffe3e3; color: #c92a2a; font-size: 10.5px; font-weight: 800;
+}
+
+/* Namuna (guvohnoma hali kiritilmagan) */
+.gv-karta.namuna .gv-yuz { filter: grayscale(.85); opacity: .6; }
+.gv-namuna-yozuv {
+  position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%) rotate(-16deg);
+  padding: 3px 14px; border: 2px solid rgba(31, 59, 92, .45); border-radius: 8px;
+  color: rgba(31, 59, 92, .55); font-size: 22px; font-weight: 900; letter-spacing: 4px;
+}
+
+/* Orqa: toifalar jadvali */
+.gv-orqa { display: flex; flex-direction: column; padding: 10px 12px 9px; }
+.gv-jadval { display: grid; align-content: start; flex: 1; min-height: 0; overflow: hidden; }
+.gv-jq {
+  display: grid; grid-template-columns: 34px 1fr 1fr 34px; align-items: center; gap: 6px; padding: 3px 4px;
+  border-bottom: 1px solid rgba(31, 59, 92, .12); font-size: 11.5px; font-weight: 700; color: #33475c;
+}
+.gv-jq b { color: #0b3c6e; font-size: 13px; font-weight: 900; }
+.gv-jq-bosh { padding-top: 0; color: #6b7c8f; font-size: 9.5px; }
+/* Toifa ko'p bo'lsa — jadval ikki ustunda, faqat toifa va muddat */
+.gv-jadval.ikki { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.gv-jadval.ikki .gv-jq { grid-template-columns: 30px 1fr; font-size: 10.5px; padding: 2px 2px; }
+.gv-jadval.ikki .gv-jq > :nth-child(3), .gv-jadval.ikki .gv-jq > :nth-child(4) { display: none; }
+.gv-jadval.ikki .gv-jq-bosh { display: none; }
+.gv-barcha { display: flex; flex-wrap: wrap; gap: 3px; margin: 7px 0 6px; }
+.gv-barcha span {
+  padding: 1px 5px; border-radius: 5px; border: 1px solid rgba(31, 59, 92, .15);
+  color: rgba(51, 71, 92, .45); font-size: 9.5px; font-weight: 800;
+}
+.gv-barcha span.on { border-color: #0b3c6e; background: #0b3c6e; color: #ffffff; }
+.gv-past { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gv-shtrix {
+  width: 56%; height: 22px; opacity: .75;
+  background: repeating-linear-gradient(90deg, #1f2d3d 0 2px, transparent 2px 4px, #1f2d3d 4px 5px, transparent 5px 8px, #1f2d3d 8px 11px, transparent 11px 12px);
+}
+.gv-raqam-orqa { color: #0b3c6e; font-size: 12px; font-weight: 900; letter-spacing: .5px; }
+
+/* ---------- Karta ostidagilar ---------- */
+.gv-izoh { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 12px; color: #5b6b7c; font-size: 13px; font-weight: 700; }
+.gv-izoh svg { width: 16px; height: 16px; }
+.gv-autostart {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box;
+  padding: 13px 14px; border-radius: 16px; border: 0; border-bottom: 4px solid #237a36;
+  background: #2f9e44; color: #ffffff; font: inherit; font-size: 15px; font-weight: 800; line-height: 1.25;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.gv-autostart svg { flex: none; width: 20px; height: 20px; }
+button.gv-autostart:active { transform: translateY(1px); }
+button.gv-autostart:disabled { opacity: .6; }
+.gv-autostart.on {
+  justify-content: flex-start; cursor: default; border: 1px solid #b2f2bb; border-bottom: 4px solid #8fd19e;
+  background: #ebfbee; color: #2b8a3e;
+}
+.gv-autostart.on span { flex: 1; min-width: 0; }
+.gv-autostart.on button {
+  flex: none; padding: 5px 9px; border-radius: 10px; border: 1px solid #c4e5cd; background: #ffffff;
+  color: #5b6b7c; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.gv-autostart-izoh { margin: 8px 2px 0; color: #5b6b7c; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; }
+.gv-xato { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: #ffe3e3; color: #c92a2a; font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+
+/* Bo'sh holat */
+.gv-bosh > p { margin: 12px 4px 12px; color: #3b4b5c; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; }
+.gv-qosh {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 14px;
+  border-radius: 16px; border: 0; border-bottom: 4px solid #237a36; background: #2f9e44; color: #ffffff;
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.gv-qosh svg { width: 20px; height: 20px; }
+.gv-qosh:active { transform: translateY(1px); }
+
+/* ---------- Kiritish oynasi (PastkiOyna — ilovada och yashil) ---------- */
+.ie-sheet.gv-oyna { max-width: 560px; margin: 0 auto; }
+.gv-forma { display: grid; gap: 12px; }
+.gv-f { display: grid; gap: 5px; min-width: 0; }
+.gv-f > span { color: #3b4b5c; font-size: 13.5px; font-weight: 800; }
+.gv-f > span i { margin-right: 3px; color: #6b7c8f; font-style: normal; font-weight: 700; }
+.gv-f > span small { color: #6b7c8f; font-size: 12px; font-weight: 600; }
+.gv-f input, .gv-f-avto {
+  box-sizing: border-box; width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid #c4e5cd; border-bottom-width: 3px; background: #ffffff; color: #1f2d3d;
+  font: inherit; font-size: 15.5px; font-weight: 700; outline: none;
+}
+.gv-f input:focus { border-color: #2f9e44; }
+.gv-f-avto { display: flex; align-items: center; background: #f1faf3; color: #2b8a3e; }
+.gv-f > small { color: #6b7c8f; font-size: 11.5px; font-weight: 700; }
+.gv-f-juft { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gv-toifalar { display: flex; flex-wrap: wrap; gap: 7px; }
+.gv-toifalar button {
+  min-width: 48px; padding: 8px 10px; border-radius: 12px; border: 1px solid #c4e5cd; border-bottom-width: 3px;
+  background: #ffffff; color: #3b4b5c; font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gv-toifalar button.on { border-color: #237a36; background: #2f9e44; color: #ffffff; }
+.gv-maxfiy {
+  display: flex; gap: 8px; margin: 2px 0 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .6);
+  color: #3b4b5c; font-size: 12.5px; font-weight: 600; line-height: 1.45;
+}
+.gv-maxfiy svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: #2f9e44; }
+.gv-oyna .gv-xato { margin: 0; }
+.gv-saqla {
+  width: 100%; min-height: 50px; border-radius: 16px; border: 0; border-bottom: 4px solid #237a36;
+  background: #2f9e44; color: #ffffff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.gv-saqla:disabled { opacity: .6; }
+.gv-ochir {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border-radius: 12px;
+  border: 1px solid #ffc9c9; background: #fff5f5; color: #c92a2a; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.gv-ochir svg { width: 16px; height: 16px; }
+.gv-ochir-sorov { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #3b4b5c; font-size: 14px; font-weight: 700; }
+.gv-ochir-sorov > span { flex-basis: 100%; }
+.gv-bekor {
+  padding: 9px 12px; border-radius: 12px; border: 1px solid #c4e5cd; background: #ffffff; color: #3b4b5c;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}

@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
 import fs from 'fs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import bcrypt from 'bcryptjs';
@@ -463,6 +464,43 @@ userRouter.patch(
         ...(qisqa(viloyat) !== undefined ? { viloyat: qisqa(viloyat) } : {}),
         ...(qisqa(tuman) !== undefined ? { tuman: qisqa(tuman) } : {}),
       },
+    });
+    res.json({ user: safeUser(user) });
+  })
+);
+
+/** Haydovchilik guvohnomasidagi toifalar — guvohnoma orqa tomonidagi jadval tartibida */
+export const GUVOHNOMA_TOIFALARI = ['A', 'A1', 'B', 'B1', 'C', 'C1', 'D', 'D1', 'BE', 'CE', 'C1E', 'DE', 'D1E', 'Tm', 'Tb'];
+
+/**
+ * Haydovchilik guvohnomasi (2026-12-10, @Hisobchi #50, ilovadagi "Mening sahifam"): berilgan sana va toifalar.
+ * autostart — "Autostart ilovasidan foydalanib oldim" (statistika, reytingda ✓; birinchi bosilgan vaqt saqlanadi).
+ * { guvohnoma: null } — guvohnomani o'chirish (belgi ham). JShShIR va guvohnoma raqami bu yerga KELMAYDI —
+ * ular faqat telefonda (shaxsga doir ma'lumot serverda saqlanmasin).
+ */
+userRouter.put(
+  '/me/guvohnoma',
+  requireUser,
+  ah(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const b = req.body || {};
+    if (b.guvohnoma === null) {
+      const user = await prisma.user.update({ where: { id: userId }, data: { guvohnoma: Prisma.DbNull, autostartBilan: null } });
+      return res.json({ user: safeUser(user) });
+    }
+    const berilgan = typeof b.berilgan === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.berilgan) ? b.berilgan : '';
+    const sana = new Date(berilgan + 'T12:00:00+05:00');
+    if (!berilgan || isNaN(+sana) || sana.getFullYear() < 1950 || +sana > Date.now() + 86_400_000) {
+      return res.status(400).json({ error: 'Guvohnoma berilgan sanani to‘g‘ri kiriting' });
+    }
+    const tanlangan: unknown[] = Array.isArray(b.toifalar) ? b.toifalar : [];
+    const toifalar = GUVOHNOMA_TOIFALARI.filter((t) => tanlangan.includes(t));
+    if (!toifalar.length) return res.status(400).json({ error: 'Kamida bitta toifani tanlang' });
+    const eski = await prisma.user.findUnique({ where: { id: userId }, select: { autostartBilan: true } });
+    const autostart = typeof b.autostart === 'boolean' ? b.autostart : !!eski?.autostartBilan;
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { guvohnoma: { berilgan, toifalar }, autostartBilan: autostart ? eski?.autostartBilan || new Date() : null },
     });
     res.json({ user: safeUser(user) });
   })

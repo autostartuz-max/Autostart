@@ -58,3 +58,25 @@ html.cap .db.db .ct-f-logo img { height: 66px; }
 html.cap .db.db .ct-f-logo span { font-size: 36px; }
 html.cap .db.db .ct-f-logo small { font-size: 14px; letter-spacing: 3px; margin-top: 5px; }
 
+/* ---------- "Mening sahifam" (2026-12-10, @Hisobchi) ----------
+   Tepada til (UZ / КИР) va ko'rinish (yorug' / qorong'i) juftliklari; "Tahrirlash" tugmasi hisob ma'lumotlarini
+   ochadi; joriy tarif "Mening sahifam" yozuvi ostida. */
+html.cap .db.db .ud-tepa-tugmalar { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+html.cap .db.db .ud-tepa-juft { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--db-card);
+  border: 1px solid var(--db-border); }
+html.cap .db.db .ud-tepa-juft button { min-width: 38px; height: 32px; padding: 0 8px; display: inline-flex; align-items: center;
+  justify-content: center; border: 0; border-radius: 9px; background: transparent; color: var(--db-muted);
+  font: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: .3px; cursor: pointer; }
+html.cap .db.db .ud-tepa-juft button svg { width: 17px; height: 17px; }
+html.cap .db.db .ud-tepa-juft button.on { background: var(--db-green); color: #fff; }
+html.cap .db.db .ud-tahrir-tugma { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px;
+  border-radius: 99px; border: 1px solid var(--db-border); background: var(--db-card); color: var(--db-text);
+  font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+html.cap .db.db .ud-tahrir-tugma.on { background: var(--db-green); border-color: var(--db-green); color: #fff; }
+html.cap .db.db .ud-tarif-chip { margin-top: 7px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px;
+  border-radius: 99px; border: 1px solid rgba(214, 160, 0, .45); background: rgba(255, 196, 0, .16); color: var(--db-text);
+  font: inherit; font-size: 12.5px; font-weight: 700; text-align: left; cursor: pointer; }
+html.cap .db.db .ud-tarif-chip > svg:first-child { color: #c99700; flex-shrink: 0; }
+html.cap .db.db .ud-tarif-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.cap .db.db .ud-tarif-chip > svg:last-child { flex-shrink: 0; color: var(--db-muted); }
+html.cap .db.db .ud-head + .ud-card { margin-bottom: 16px; }

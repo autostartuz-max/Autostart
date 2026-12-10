@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { CalendarClock, Check, ChevronRight, Crown, GraduationCap, MapPin, Pencil, Presentation, Receipt, Share2, Trophy, Zap } from 'lucide-react';
 import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import ReytingOyna from '../../ilova/ReytingOyna';
-import CoinOyna, { COIN_SABABLAR } from '../../ilova/CoinOyna';
+import CoinOyna from '../../ilova/CoinOyna';
 import { Avatar } from '../../ilova/avatarlar';
 import AvatarTanlash from '../../ilova/AvatarTanlash';
 import DarsJadvaliOyna from '../../ilova/DarsJadvaliOyna';
@@ -32,7 +32,7 @@ import '../../ilova/profil.css';
 /**
  * Ilova: Profil (/men). Namunada yo'q — Bosh sahifa va Testlar uslubida: ism va daraja
  * (asosiy karta ko'rinishida), ball statistikasi, do'stlarni taklif qilish (promokod),
- * ball qanday yig'ilishi, sozlamalar, til/mavzu va ilova versiyasi.
+ * sozlamalar, til/mavzu va ilova versiyasi (coin qanday yig'ilishi — "Coin balansi" oynasida, CoinOyna).
  * Daraja ma'lumoti /api/ball/men dan keladi; u ishlamasa qolgan qismi baribir ko'rinadi.
  */
 
@@ -44,9 +44,6 @@ interface MeQisqa {
   };
   stats?: { streak?: number };
 }
-
-// Coin nima uchun beriladi — "Coinlar nima evaziga" oynasi bilan bir manba (ilova/CoinOyna.tsx)
-const QIYMATLAR = COIN_SABABLAR;
 
 // Coin belgisi va son ko'rinishi — alohida modulda (reyting, test oynasi, tabrik ham ishlatadi)
 export { Tanga };
@@ -375,19 +372,8 @@ export default function ProfilIlova() {
         </section>
       )}
 
-      {ball?.qiymatlar && (
-        <section className="ilv-pr-karta" aria-labelledby="ilv-pr-qiymat">
-          <h2 id="ilv-pr-qiymat" className="ilv-pr-karta-sarlavha">Coin qanday yig‘iladi</h2>
-          <ul className="ilv-pr-royxat">
-            {QIYMATLAR.filter(([k]) => typeof ball.qiymatlar[k] === 'number').map(([k, nom, tezOrada]) => (
-              <li key={k} className={tezOrada ? 'tez-orada' : undefined}>
-                <span>{nom}{tezOrada && <em className="ilv-pr-tez-orada">tez orada</em>}</span>
-                <b className="ilv-pr-royxat-coin">+{ball.qiymatlar[k]} <Tanga className="ilv-pr-royxat-ik" /></b>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* "Coin qanday yig'iladi" bloki olib tashlandi (2026-12-10, @Hisobchi: "kerak emas, o'zi bor ekan coin balansi
+          oynasida") — ro'yxat "Coin balansi" bosilganda ochiladigan CoinOyna'da */}
 
       {/* Sozlamalar (til, ko'rinish, hisob) — tepadagi tishli g'ildirak tugmasida */}
       {versiya && <div className="ilv-pr-versiya">Versiya {versiya}</div>}

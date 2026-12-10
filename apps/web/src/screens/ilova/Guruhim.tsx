@@ -9,8 +9,13 @@ import { Avatar } from '../../ilova/avatarlar';
 import { AvtEkran, AvtTepa, GuruhNomi, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { PremiumOyna, TasdiqOyna, UstozTanlashOyna } from '../../ilova/avtomaktab/oynalar';
 
-/** Qidiruvga yetarli: raqamdan kamida 4 ta yoki harfdan 3 ta (server bilan bir xil — /ustozlar/qidir) */
-const yetarli = (q: string) => q.replace(/\D/g, '').length >= 4 || q.replace(/[^\p{L}]/gu, '').length >= 3;
+/** Qidiruvga yetarli: raqamning oxirgi 4 tasi yoki to'liq raqam (9 ta), yoxud harfdan 3 ta (server bilan bir xil —
+ *  /ustozlar/qidir; 2026-12-10 dan 5–8 raqamli bo'lak bo'yicha qidirilmaydi — raqamni terib topib bo'lmasin) */
+const raqamSoni = (q: string) => q.replace(/\D/g, '').length;
+const yetarli = (q: string) => {
+  const r = raqamSoni(q);
+  return r === 4 || r >= 9 || (r < 4 && q.replace(/[^\p{L}]/gu, '').length >= 3);
+};
 
 /** Premium tarifi darajasi — ustoz guruhiga qo'shilish sharti (server: PREMIUM_DARAJA) */
 const PREMIUM = 3;
@@ -150,7 +155,7 @@ export default function Guruhim() {
             </label>
             <div className="avt-qidiruv-holat" role="status">
               {!s ? 'Ustozingiz raqamining oxirgi 4 ta raqami ham yetadi'
-                : !yetarli(s) ? 'Kamida 4 ta raqam yoki 3 ta harf yozing'
+                : !yetarli(s) ? (raqamSoni(s) > 4 && raqamSoni(s) < 9 ? 'Raqamni to‘liq yozing yoki faqat oxirgi 4 ta raqamini' : 'Kamida 4 ta raqam yoki 3 ta harf yozing')
                 : izlash ? 'Qidirilmoqda…'
                 : qXato ? '' : natija && natija.length === 0 ? 'Ustoz topilmadi. Raqamni tekshiring yoki ustozingizdan guruh kodini so‘rang' : ''}
             </div>

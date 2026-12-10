@@ -413,11 +413,35 @@ async function oquvchiTahlil(userId: number) {
   };
 }
 
-/** "+998911088668" → "+998 91 ••• 86 68": qidiruv natijasida ustozning to'liq raqami chiqmaydi */
+/**
+ * "+998911088668" → "+998 •• ••• •• 68": qidiruv natijasida ustoz raqamidan faqat oxirgi 2 raqam (2026-12-10,
+ * deploy oldi tekshiruvi: operator kodi va oxirgi 4 raqam ochiq qolsa, qolgan 3 tasini qidiruv bilan topib olsa bo'lardi)
+ */
 function telYashir(t: string | null) {
   const d = String(t || '').replace(/\D/g, '');
-  return d.length === 12 ? `+998 ${d.slice(3, 5)} ••• ${d.slice(8, 10)} ${d.slice(10)}` : '';
+  return d.length === 12 ? `+998 •• ••• •• ${d.slice(10)}` : '';
 }
+
+/** Ustoz qidiruvi: bir foydalanuvchiga 5 daqiqada 30 ta so'rov (raqamni taxmin qilib terib chiqishning oldini olish) */
+const QIDIRUV_CHEGARA = 30;
+const QIDIRUV_OYNA = 5 * 60_000;
+const qidiruvlar = new Map<number, number[]>();
+function qidiruvRuxsat(men: number) {
+  const hozir = Date.now();
+  const r = (qidiruvlar.get(men) || []).filter((t) => hozir - t < QIDIRUV_OYNA);
+  const ruxsat = r.length < QIDIRUV_CHEGARA;
+  if (ruxsat) r.push(hozir);
+  qidiruvlar.set(men, r);
+  if (qidiruvlar.size > 5000) {
+    for (const [k, v] of qidiruvlar) if (!v.some((t) => hozir - t < QIDIRUV_OYNA)) qidiruvlar.delete(k);
+  }
+  return ruxsat;
+}
+
+/** Ustozga "yangi o'quvchi" push'i bir (o'quvchi, ustoz) juftligiga 24 soatda bir marta — chiqib-qo'shilib
+ *  push yog'dirib bo'lmasin (2026-12-10, deploy oldi tekshiruvi) */
+const azoPushVaqti = new Map<string, number>();
+const AZO_PUSH_OYNA = 24 * 3600_000;
 
 /**
  * O'quvchini guruhga a'zo qilish (taklif kodi ham, ustozni qidirib topish ham shu yerdan): boshqa guruhda bo'lsa —
@@ -437,7 +461,10 @@ async function azoQil(res: Response, men: number, guruh: { id: number; nom: stri
     update: { guruhId: guruh.id, createdAt: new Date() },
     create: { userId: men, guruhId: guruh.id },
   });
-  if (pushSozlangan()) {
+  const pushKalit = men + ':' + guruh.ustozId;
+  if (pushSozlangan() && Date.now() - (azoPushVaqti.get(pushKalit) || 0) > AZO_PUSH_OYNA) {
+    azoPushVaqti.set(pushKalit, Date.now());
+    if (azoPushVaqti.size > 20_000) azoPushVaqti.clear();
     const u = await prisma.user.findUnique({ where: { id: men }, select: { firstName: true } });
     void pushYubor(
       { sarlavha: 'Yangi o‘quvchi', matn: `${u?.firstName || 'O‘quvchi'} «${guruh.nom}» guruhingizga qo‘shildi`, link: '/guruhlar/' + guruh.id },
@@ -502,10 +529,23 @@ avtomaktabRouter.post(
     // Eski ilova raqam yubormaydi — hisob raqami olinadi
     const telefon = req.body?.telefon === undefined ? u.phone : telefonNorm(req.body.telefon);
     if (!telefon) return res.status(400).json({ error: 'Telefon raqamingizni to‘liq yozing, masalan: 90 123 45 67' });
-    // Bir raqam — bitta ustoz: o'quvchi qidirganda adashmasin
-    const band = await prisma.ustozAriza.findFirst({ where: { telefon, userId: { not: men }, holat: { not: 'rad' } }, select: { id: true } });
-    if (band) return res.status(400).json({ error: 'Bu raqam boshqa ustozga biriktirilgan. O‘z raqamingizni yozing' });
-    const ustoz = await ustozmi(men);
+    // Bir raqam — bitta ustoz: o'quvchi qidirganda adashmasin (2026-12-10, deploy oldi tekshiruvi: kutilayotgan
+    // ariza boshqaning raqamini band qila olardi). Hisob raqami egasi o'z raqamini doim oladi — boshqa arizalardagi
+    // shu raqam bo'shatiladi. Boshqa raqam: boshqa hisobning raqami yoki tasdiqlangan ustozniki bo'lsa — yo'q.
+    const ozRaqami = telefon === u.phone;
+    if (ozRaqami) {
+      await prisma.ustozAriza.updateMany({ where: { telefon, userId: { not: men } }, data: { telefon: null } });
+    } else {
+      const [boshqaHisob, band] = await Promise.all([
+        prisma.user.findFirst({ where: { phone: telefon, id: { not: men } }, select: { id: true } }),
+        prisma.ustozAriza.findFirst({ where: { telefon, userId: { not: men }, holat: 'tasdiqlandi' }, select: { id: true } }),
+      ]);
+      if (boshqaHisob || band) return res.status(400).json({ error: 'Bu raqam boshqa foydalanuvchiga tegishli. O‘z raqamingizni yozing' });
+    }
+    const [ustoz, eski] = await Promise.all([
+      ustozmi(men),
+      prisma.ustozAriza.findUnique({ where: { userId: men }, select: { ism: true, maktab: true, telefon: true } }),
+    ]);
     const holat = ustoz ? 'tasdiqlandi' : 'kutilmoqda';
     const ariza = await prisma.ustozAriza.upsert({
       where: { userId: men },
@@ -518,6 +558,14 @@ avtomaktabRouter.post(
         `🧑‍🏫 <b>Yangi ustoz arizasi</b>\n${esc(ism)} — ${esc(maktab)}\nUstoz raqami: ${esc(telefon)}\n` +
           `Hisob: ${esc(u.phone)} · ID ${men}\nAdmin panel → Tariflar → Ustozlar bo‘limida tasdiqlang.`,
       ).catch(() => {});
+    } else if (!eski || eski.ism !== ism || eski.maktab !== maktab || eski.telefon !== telefon) {
+      // Tasdiqlangan ustoz ma'lumoti admin ko'rigisiz qidiruvda chiqadi — admin xabardor bo'lsin (kerak bo'lsa rad etadi)
+      void telegramgaYubor(
+        `✏️ <b>Ustoz ma'lumotini o'zgartirdi</b>\n${esc(ism)} — ${esc(maktab)}\nUstoz raqami: ${esc(telefon)}` +
+          `${ozRaqami ? '' : ' (hisob raqamidan boshqa)'}\n` +
+          `Avval: ${eski ? `${esc(eski.ism)} — ${esc(eski.maktab)}, ${esc(eski.telefon || '—')}` : '—'}\n` +
+          `Hisob: ${esc(u.phone)} · ID ${men}`,
+      ).catch(() => {});
     }
     res.json({ ariza, ustoz });
   })
@@ -526,7 +574,8 @@ avtomaktabRouter.post(
 /* ────────────────────────────── O'quvchi: ustozni topib qo'shilish (2026-12-10) ────────────────────────────── */
 /**
  * @Hisobchi: "O'quvchi poiskda ustoz raqami yoki ismini yozsa ustozi chiqishi kerak; o'shandan tanlab ustoz guruhiga
- * qo'shilishni bosadi". Raqamdan kamida 4 ta raqam (masalan "8668") yoki ismdan / avtomaktab nomidan 3 ta harf.
+ * qo'shilishni bosadi". Raqamning oxirgi 4 tasi (masalan "8668") yoki to'liq raqam, yoxud ismdan / avtomaktab nomidan
+ * 3 ta harf (5–8 raqamli bo'lak — oxirgi 4 tasi bo'yicha).
  * Faqat tasdiqlangan va hali ham ustoz bo'lganlar; raqam yashirilgan holda qaytadi.
  */
 avtomaktabRouter.get(
@@ -534,13 +583,16 @@ avtomaktabRouter.get(
   requireUser,
   ah(async (req, res) => {
     const men = uid(req);
+    if (!qidiruvRuxsat(men)) return res.status(429).json({ error: 'Juda ko‘p qidiruv. Birozdan keyin qayta urinib ko‘ring' });
     const q = String(req.query.q || '').slice(0, 60);
     const raqam = q.replace(/\D/g, '');
     const soz = qidiruvSozi(q.replace(/[\d+()\-]/g, ' '));
     let idlar: number[] = [];
     if (raqam.length >= 4) {
+      // Faqat to'liq raqam (9 ta) yoki oxirgi 4 ta raqam: bo'lakni uzaytirib-uzaytirib yashirin raqamni topib bo'lmasin
+      const r9 = raqam.slice(-9);
       const r = await prisma.ustozAriza.findMany({
-        where: { holat: 'tasdiqlandi', telefon: { contains: raqam.slice(-9) } },
+        where: { holat: 'tasdiqlandi', telefon: { endsWith: r9.length === 9 ? r9 : r9.slice(-4) } },
         select: { userId: true }, take: 40,
       });
       idlar = r.map((x) => x.userId);

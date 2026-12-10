@@ -47,13 +47,16 @@ export async function hozirgiDarsEslatmalari(hozir = new Date()) {
     for (const d of j.darslar) {
       if (!d.kunlar.includes(haftaKuni)) continue;
       const [s, m] = d.soat.split(':').map(Number);
-      const eslatish = s * 60 + m - j.oldin;
+      // Ilovada soat 1…24 tanlanadi, 24 "00:00" bo'lib saqlanadi — bu tanlangan kunning OXIRI (yarim tun), boshi emas
+      // (2026-12-10: aks holda eslatma vaqti manfiy chiqib, push umuman kelmasdi). oldin — kamida 15 daqiqa.
+      const yarimTun = s === 0 && m === 0;
+      const eslatish = (yarimTun ? 24 * 60 : s * 60 + m) - j.oldin;
       if (daqiqa < eslatish || daqiqa >= eslatish + OYNA_DAQ) continue;
       list.push({
         userId: u.id,
         kalit: `${u.id}:${d.tur}:${d.soat}`,
         sarlavha: d.tur === 'amaliy' ? '🚗 Bugun amaliy mashg‘ulot' : '📘 Bugun nazariy dars',
-        matn: `Bugun soat ${d.soat} da ${TUR_NOMI[d.tur]}. Avtomaktabga o‘z vaqtida boring!`,
+        matn: `Bugun soat ${yarimTun ? '24:00' : d.soat} da ${TUR_NOMI[d.tur]}. Avtomaktabga o‘z vaqtida boring!`,
       });
     }
   }

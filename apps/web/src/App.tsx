@@ -234,7 +234,8 @@ export default function App() {
         {!mobilIlova() && <Route path="/tariflar/boshqaruv" element={<AdminTariflar />} />}
         <Route path="/amaliy" element={<Lessons />} />
         {/* O‘rganish → "Video darsliklar": nazariy video darslar (admin /amaliy/boshqaruv da "Nazariy" toifasida joylaydi) */}
-        <Route path="/video-darsliklar" element={<Lessons nazariy key="nazariy" />} />
+        {/* Faqat ilovada (O‘rganish → Video darsliklar); saytda bu manzil bosh sahifaga qaytadi */}
+        {mobilIlova() && <Route path="/video-darsliklar" element={<Lessons nazariy key="nazariy" />} />}
         {/* 3D simulyator FAQAT ilovada (2026-11-18 saytdan olib tashlandi). Saytda
             /simulyator manzili "*" qoidasiga tushib, bosh sahifaga qaytadi. */}
         {mobilIlova() && <Route path="/simulyator" element={__SIM3D__ ? <Simulyator3D /> : <Simulyator />} />}

@@ -35,9 +35,11 @@ export { NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA };
  * Sinov (4K, mayda matnli ekran, kamera shovqini bilan): eski — 0,22 Mbit/s, matn yoyilib ketgan; yangi — 1,1 Mbit/s,
  * matn tiniq; CRF 21 + 4 Mbit/s (3,7 Mbit/s) ko'zga deyarli farq qilmadi — keraksiz og'ir.
  * Eski (xira) nusxalarni qayta siqib bo'lmaydi — asli o'chirilgan; admin videoni qayta yuklaydi.
+ * Ikkala tomon ham juft (trunc(x/2)*2 va -2): libx264 + yuv420p toq o'lchamni qabul qilmaydi — 1365×768 kabi ekran
+ * yozuvi siqilmay qolardi (2026-12-10, deploy oldi tekshiruvi).
  */
 const KODLASH = [
-  '-vf', "scale='if(gte(iw,ih),min(1920,iw),-2)':'if(gte(iw,ih),-2,min(1920,ih))'",
+  '-vf', "scale='if(gte(iw,ih),trunc(min(1920,iw)/2)*2,-2)':'if(gte(iw,ih),-2,trunc(min(1920,ih)/2)*2)'",
   '-c:v', 'libx264', '-preset', 'fast', '-crf', '23', '-maxrate', '3M', '-bufsize', '6M',
   '-pix_fmt', 'yuv420p', '-profile:v', 'high',
   '-c:a', 'aac', '-b:a', '128k',

@@ -76,9 +76,10 @@ export function AvtEkran({ children }: { children: React.ReactNode }) {
 }
 
 /** Tepa qator (maket): chapda orqaga, o'rtada sarlavha, o'ngda amal tugmasi (bo'lmasa — bo'sh joy) */
-/** Guruh nomi ("8-guruh (BC toifa)") — toifa kodi kirillchada ham lotincha qoladi (ToifaKodlari) */
+/** Guruh nomi ("8-guruh (BC toifa)") — toifa kodi kirillchada ham lotincha qoladi (ToifaKodlari). Bitta span ichida:
+ *  inline-flex chipda bo'laklar alohida flex element bo'lib, bo'shliqlar yo'qolmasin ("B toifa" → "Btoifa") */
 export function GuruhNomi({ nom }: { nom: string }) {
-  return <ToifaKodlari matn={nom} />;
+  return <span className="guruh-nomi"><ToifaKodlari matn={nom} /></span>;
 }
 
 export function AvtTepa({ sarlavha, orqaga, children }: { sarlavha: React.ReactNode; orqaga: () => void; children?: React.ReactNode }) {

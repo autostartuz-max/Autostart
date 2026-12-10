@@ -169,7 +169,9 @@ export default function AdminTariflar() {
       ? `${a.ism} (${a.maktab}) ustoz sifatida tasdiqlansinmi?
 
 Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochiladi.`
-      : `${a.ism} arizasi rad etilsinmi?`;
+      : a.holat === 'tasdiqlandi'
+        ? `${a.ism} — tasdiqlangan ustoz. Rad etilsinmi? U o‘quvchilar qidiruvidan chiqadi.`
+        : `${a.ism} arizasi rad etilsinmi?`;
     if (!window.confirm(savol)) return;
     setBand(true); setErr('');
     try {
@@ -492,7 +494,9 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
                               {a.holat !== 'tasdiqlandi' && (
                                 <button className="adm-mini" disabled={band} onClick={() => arizaHal(a, 'tasdiqlandi')}>Tasdiqlash</button>
                               )}
-                              {a.holat === 'kutilmoqda' && (
+                              {/* Tasdiqlangan ustozni ham rad etsa bo'ladi — qidiruvdan chiqadi (2026-12-10: boshqaning ismi yoki raqami
+                                  bilan saqlab olgan bo'lsa) */}
+                              {a.holat !== 'rad' && (
                                 <button className="adm-mini danger" disabled={band} onClick={() => arizaHal(a, 'rad')}>Rad etish</button>
                               )}
                             </td>

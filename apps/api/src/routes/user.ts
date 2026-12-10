@@ -10,7 +10,7 @@ import { BOT_TOKEN, DEV_AUTH } from '../env';
 import { verifyTelegramInitData, signUserToken, requireUser, optionalUserId } from '../auth';
 import { shifrla } from '../passwordVault';
 import { telegramgaYubor, esc } from '../notify';
-import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, TOIFALAR, savolVideoYoli, savolVideoNamunaYoli } from '../uploads';
+import { lessonFilePath, mobilFilePath, namunaFilePath, posterFilePath, NAZARIY, TOIFALAR, savolVideoYoli, savolVideoNamunaYoli } from '../uploads';
 import {
   mobilNusxaBormi, muqovaYasa, namunaYasa, NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA, audioNamuna, savolVideoNamuna, eskiNamunalarniTozala, asllarniAlmashtir,
 } from '../video';
@@ -1410,7 +1410,10 @@ userRouter.get(
   '/lessons',
   ah(async (req, res) => {
     const category = String(req.query.category || '').trim();
-    const where = { status: 'published', ...(category ? { category } : {}) };
+    // Nazariy video darsliklar (O'rganish → "Video darsliklar") — faqat ?category=Nazariy bilan; avtodrom ro'yxatida
+    // (toifasiz so'rov — eski ilovalar ham) ko'rinmaydi
+    const toifaSharti = category ? { category } : { category: { not: NAZARIY } };
+    const where = { status: 'published', ...toifaSharti };
     const list = await prisma.lesson.findMany({
       where,
       orderBy: [{ category: 'asc' }, { order: 'asc' }, { id: 'desc' }],
@@ -1422,12 +1425,12 @@ userRouter.get(
     // Toifa chiplarida "B (7)" ko'rinishi uchun — har toifada nechta dars bor
     const guruh = await prisma.lesson.groupBy({
       by: ['category'],
-      where: { status: 'published' },
+      where: { status: 'published', category: { not: NAZARIY } },
       _count: { _all: true },
     });
     const counts: Record<string, number> = {};
     for (const g of guruh) counts[g.category] = g._count._all;
-    res.json({ list, counts, toifalar: TOIFALAR });
+    res.json({ list, counts, toifalar: TOIFALAR.filter((t) => t !== NAZARIY) });
   })
 );
 

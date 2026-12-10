@@ -14,6 +14,7 @@ import TolovlarOyna from '../../ilova/TolovlarOyna';
 import TaklifRaqamlari from '../../ilova/TaklifRaqamlari';
 import { api, oxirgiJavob, type AvtomaktabHolat, type BallMen } from '../../api';
 import { UstozArizaOyna } from '../../ilova/avtomaktab/oynalar';
+import { GuruhNomi } from '../../ilova/avtomaktab/yordam';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../../components/ImtihonSanasi';
 import ToifaTanlash from '../../toifa/ToifaTanlash';
 import { ToifaIkonka, toifaTop } from '../../toifa/toifalar';
@@ -185,7 +186,7 @@ export default function ProfilIlova() {
         {me && (
           <div className="ilv-pr-chiplar">
             <button type="button" className="ilv-pr-chip" onClick={() => setOyna('toifa')} aria-label={toifa ? `Toifa ${toifa}. O‘zgartirish` : 'Toifani tanlash'}>
-              {toifa ? <><ToifaIkonka kod={toifa} className="ilv-pr-chip-tk" /><b>{toifa}</b> toifa</> : 'Toifani tanlang'}
+              {toifa ? <><ToifaIkonka kod={toifa} className="ilv-pr-chip-tk" /><b data-notr>{toifa}</b> toifa</> : 'Toifani tanlang'}
             </button>
             <button type="button" className="ilv-pr-chip" onClick={() => setOyna('sana')} aria-label={sana && qoldiKun >= 0 ? `Imtihonim sanasi: ${sanaNuqtali(sana)}. O‘zgartirish` : 'Imtihonim sanasini belgilash'}>
               <KalendarGlif />
@@ -271,7 +272,7 @@ export default function ProfilIlova() {
                     <b>Guruhim</b>
                     {avt.autostart && <small>Autostart o‘quvchisi · {avt.autostart.ism}</small>}
                   </span>
-                  <span className="ilv-pr-avt-qiymat">{avt.guruhim.nom}</span>
+                  <span className="ilv-pr-avt-qiymat"><GuruhNomi nom={avt.guruhim.nom} /></span>
                 </>
               ) : (
                 <span className="ilv-pr-avt-t">

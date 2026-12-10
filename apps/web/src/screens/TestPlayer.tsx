@@ -655,7 +655,7 @@ export default function TestPlayer() {
             {LANGS.map(([v, label], i) => (
               <button key={v} className={'cfg-lang' + (cfgLang === v ? ' on' : '')} onClick={() => setCfgLang(v as any)}>
                 <span className="cfg-num">{i + 1}</span>
-                <span className="cfg-lname">{label}</span>
+                <span className="cfg-lname" data-notr>{label}</span>
               </button>
             ))}
           </div>
@@ -1503,7 +1503,7 @@ export default function TestPlayer() {
             >
               <span className="set-ic blue"><Globe size={18} /></span>
               <span className="set-label">Ilova tili</span>
-              <span className="set-val">{cfgLang === 'cyr' ? 'Кириллча' : cfgLang === 'rus' ? 'Русский' : 'O‘zbekcha'}</span>
+              <span className="set-val" data-notr>{cfgLang === 'cyr' ? 'Кириллча' : cfgLang === 'rus' ? 'Русский' : 'O‘zbekcha'}</span>
             </div>
             <div className="set-row">
               <span className="set-ic amber"><Eye size={18} /></span>

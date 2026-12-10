@@ -5,7 +5,7 @@ import { useOrqaga } from '../../orqaga';
 import { api, type GuruhlarJavob } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, AvtTepa, FAOL_KUN, faollikMatn, tayyorlikToifa, telKorinish } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, FAOL_KUN, GuruhNomi, faollikMatn, tayyorlikToifa, telKorinish } from '../../ilova/avtomaktab/yordam';
 import { GuruhOchishOyna, UstozArizaOyna } from '../../ilova/avtomaktab/oynalar';
 
 /**
@@ -103,7 +103,7 @@ export default function Guruhlar() {
           return (
             <button key={g.id} type="button" className="avt-karta avt-guruh-qator" onClick={() => nav('/guruhlar/' + g.id)}>
               <span className="avt-guruh-t">
-                <b>{g.nom}</b>
+                <b><GuruhNomi nom={g.nom} /></b>
                 <small>
                   {g.soni} o‘quvchi
                   {g.faol ? ` · ${g.faol} faol` : ''}

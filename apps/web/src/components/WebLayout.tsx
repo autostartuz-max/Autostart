@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, ClipboardList, Layers, BookOpen, Ticket, TriangleAlert, HeartCrack,
-  Bookmark, Swords, Trophy, Car, ChevronLeft, Bell, Search, Moon, Globe, User, Menu,
+  Bookmark, Swords, Trophy, Car, ChevronLeft, Bell, Search, Moon, User, Menu,
 } from 'lucide-react';
 import { api } from '../api';
+import TilYorligi from './TilYorligi';
 import '../shablon.css';
 
 const NAV = [
@@ -56,7 +57,7 @@ export default function WebLayout() {
           <button className="wl-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
           <button className="wl-icard" onClick={() => nav(-1 as any)}><ChevronLeft size={20} /></button>
           <div className="wl-top-right">
-            <div className="wl-lang"><Globe size={16} /> O‘zbek (lotin)</div>
+            <TilYorligi />
             <button className="wl-icard"><Search size={18} /></button>
             <button className="wl-icard"><Moon size={18} /></button>
             <button className="wl-icard"><Bell size={18} /></button>

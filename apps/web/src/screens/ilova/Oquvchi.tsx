@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import { api } from '../../api';
-import { AvtEkran, AvtTepa, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, GuruhNomi, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 import Tahlil from '../../ilova/avtomaktab/Tahlil';
 
@@ -40,7 +40,7 @@ export default function Oquvchi() {
           o={d.oquvchi}
           chiplar={
             <>
-              <span className="avt-chip kok">{d.guruh.nom}</span>
+              <span className="avt-chip kok"><GuruhNomi nom={d.guruh.nom} /></span>
               <span className="avt-chip">{qachondanBeri(d.qoshilgan)}</span>
               {d.orin > 0 && <span className="avt-chip">Guruhda {d.orin}-o‘rin</span>}
             </>
@@ -53,7 +53,7 @@ export default function Oquvchi() {
         <TasdiqOyna
           title="Guruhdan chiqarish"
           tugma="Chiqarish"
-          matn={<>{d.oquvchi.ism} «{d.guruh.nom}» guruhidan chiqariladi. Uning o‘z natijalari saqlanib qoladi, kod bilan qayta qo‘shilishi mumkin.</>}
+          matn={<>{d.oquvchi.ism} «<GuruhNomi nom={d.guruh.nom} />» guruhidan chiqariladi. Uning o‘z natijalari saqlanib qoladi, kod bilan qayta qo‘shilishi mumkin.</>}
           onClose={() => setOchir(false)}
           onHa={async () => { await api.guruhdanOchir(gid, oid); orqaga(); }}
         />

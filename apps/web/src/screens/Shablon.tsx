@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Bookmark, ChevronLeft, Bell, Search, Moon, Globe, User, Menu, X,
+  Bookmark, ChevronLeft, Bell, Search, Moon, User, Menu, X,
 } from 'lucide-react';
 import { api, type ShablonProgress } from '../api';
 import { rusBor } from '../i18n';
 import AppSidebar from '../components/AppSidebar';
+import TilYorligi from '../components/TilYorligi';
 import '../shablon.css';
 
 // Rasmiy biletlar 63 ta; admin yangi shablonga savol qo'shsa (64, 65…) — u ham chiqadi
@@ -96,7 +97,7 @@ export default function Shablon() {
           <button className="wl-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
           <button className="wl-icard" onClick={() => nav('/')}><ChevronLeft size={20} /></button>
           <div className="wl-top-right">
-            <div className="wl-lang"><Globe size={16} /> O‘zbek (lotin)</div>
+            <TilYorligi />
             <button className="wl-icard"><Search size={18} /></button>
             <button className="wl-icard"><Moon size={18} /></button>
             <button className="wl-icard"><Bell size={18} /></button>
@@ -156,7 +157,7 @@ export default function Shablon() {
                 {LANGS.map(([v, label, flag], i) => (
                   <button key={v} className={'cfg-lang' + (cfgLang === v ? ' on' : '')} onClick={() => setCfgLang(v as any)}>
                     <span className="cfg-num">{i + 1}</span>
-                    <span className="cfg-lname"><Flag c={flag} />{label}</span>
+                    <span className="cfg-lname" data-notr><Flag c={flag} />{label}</span>
                   </button>
                 ))}
               </div>

@@ -4,11 +4,12 @@ import { useOrqaga } from '../orqaga';
 import OrqagaTugma from '../components/OrqagaTugma';
 import { mobilIlova } from '../native';
 import {
-  ChevronLeft, Bell, Search, Moon, Globe, User, Menu, Shuffle, X, Clock, ListChecks,
+  ChevronLeft, Bell, Search, Moon, User, Menu, Shuffle, X, Clock, ListChecks,
 } from 'lucide-react';
 import { api } from '../api';
 import { rusBor } from '../i18n';
 import AppSidebar from '../components/AppSidebar';
+import TilYorligi from '../components/TilYorligi';
 import '../shablon.css';
 
 // Random test variantlari — barcha shablonlardagi savollardan aralashtirib olinadi
@@ -82,7 +83,7 @@ export default function RandomTests() {
           <button className="wl-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
           {mobilIlova() ? <OrqagaTugma onClick={orqaga} /> : <button className="wl-icard" onClick={orqaga} aria-label="Orqaga"><ChevronLeft size={20} /></button>}
           <div className="wl-top-right">
-            <div className="wl-lang"><Globe size={16} /> O‘zbek (lotin)</div>
+            <TilYorligi />
             <button className="wl-icard"><Search size={18} /></button>
             <button className="wl-icard"><Moon size={18} /></button>
             <button className="wl-icard"><Bell size={18} /></button>
@@ -136,7 +137,7 @@ export default function RandomTests() {
                 {LANGS.map(([v, label, flag], i) => (
                   <button key={v} className={'cfg-lang' + (cfgLang === v ? ' on' : '')} onClick={() => setCfgLang(v as any)}>
                     <span className="cfg-num">{i + 1}</span>
-                    <span className="cfg-lname"><Flag c={flag} />{label}</span>
+                    <span className="cfg-lname" data-notr><Flag c={flag} />{label}</span>
                   </button>
                 ))}
               </div>

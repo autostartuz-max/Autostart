@@ -10,6 +10,7 @@ import {
   type Tarif, type TarifKod,
 } from '../tarif/holat';
 import { TarifLogo } from '../tarif/Logolar';
+import ToifaKodlari from '../toifa/ToifaKodlari';
 import DostlarKarta from '../tarif/DostlarKarta';
 import { OquvMashinasi } from '../simulyator/ui/MashqRasmlari';
 import '../dashboard.css';
@@ -245,7 +246,7 @@ export default function Tariflar() {
           <div key={r.nom} className="tf2-qator" role="row">
             <span className="tf2-nom" role="rowheader">
               {r.nom}
-              {r.izoh && <small>{r.izoh}</small>}
+              {r.izoh && <small><ToifaKodlari matn={r.izoh} /></small>}
             </span>
             <span className="tf2-q" role="cell">{r.daraja <= 0 ? <Bor /> : <Yoq />}</span>
             {tariflar.map((x) => (

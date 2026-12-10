@@ -119,8 +119,12 @@ export function savolVideoniOchir(fileName?: string | null) {
 /** Audio sharh namunalari (bazadagi ovozdan kesiladi): <savolId>-<xesh>.mp3 */
 export const AUDIO_NAMUNA_DIR = path.join(UPLOAD_DIR, 'audio-namuna');
 
-/** Toifalar — admin va foydalanuvchi sahifalari shu ro'yxatga tayanadi */
-export const TOIFALAR = ['A', 'B', 'C', 'D', 'E', 'BC', 'CE', 'Boshqa'] as const;
+/**
+ * Toifalar — admin va foydalanuvchi sahifalari shu ro'yxatga tayanadi.
+ * Nazariy — O'rganish → "Video darsliklar" (nazariy video darslar, 2026-12-10); avtodrom ro'yxatiga kirmaydi.
+ */
+export const TOIFALAR = ['A', 'B', 'C', 'D', 'E', 'BC', 'CE', 'Boshqa', 'Nazariy'] as const;
+export const NAZARIY = 'Nazariy';
 
 /** Kelgan toifani ro'yxatdagi qiymatga keltiradi; notanishi — "Boshqa" */
 export function toifaniTekshir(raw: any): string {

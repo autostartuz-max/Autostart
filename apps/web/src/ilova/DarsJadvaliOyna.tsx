@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarClock, Plus, Trash2 } from 'lucide-react';
 import PastkiOyna from '../components/PastkiOyna';
 import { api, type DarsJadvali } from '../api';
+import { getLang } from '../i18n';
 import './dars-jadvali.css';
 
 /**
@@ -11,6 +12,19 @@ import './dars-jadvali.css';
  */
 type Dars = DarsJadvali['darslar'][number];
 const KUNLAR = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+// Kirillda alohida: avtomatik o'girishda "Ch/Sh/Ya" bitta harf (Ч, Ш, Я) bo'lib qolardi
+const KUNLAR_K = ['Ду', 'Се', 'Чо', 'Па', 'Жу', 'Ша', 'Як'];
+/**
+ * Soat — ro'yxatdan, 1 dan 24 gacha, daqiqasiz (2026-12-10, @Hisobchi #44: "soat tanlovi noqulay — 1...24 gacha tursa,
+ * osonroq tanlanadi; minutlari kerakmas"). Server "HH:MM" (00–23) saqlaydi: 24 → "00:00".
+ */
+const SOATLAR = Array.from({ length: 24 }, (_, i) => i + 1);
+const soatQiymat = (h: number) => (h === 24 ? '00' : String(h).padStart(2, '0')) + ':00';
+/** "09:30" → "9:30", "00:00" → "24:00" (avval daqiqa bilan saqlangan jadval ham to'g'ri ko'rinsin) */
+const soatYozuv = (s: string) => {
+  const [h, m] = s.split(':').map(Number);
+  return `${h === 0 ? 24 : h}:${String(m || 0).padStart(2, '0')}`;
+};
 const OLDIN: [number, string][] = [[30, '30 daqiqa'], [60, '1 soat'], [120, '2 soat']];
 const YANGI = (): Dars => ({ tur: 'amaliy', kunlar: [], soat: '09:00' });
 
@@ -19,6 +33,7 @@ export default function DarsJadvaliOyna({ onClose }: { onClose: () => void }) {
   const [oldin, setOldin] = useState(60);
   const [xabar, setXabar] = useState<{ m: string; xato?: boolean } | null>(null);
   const [band, setBand] = useState(false);
+  const kirill = getLang() === 'cyr';
 
   useEffect(() => {
     api.darsJadvali()
@@ -59,7 +74,11 @@ export default function DarsJadvaliOyna({ onClose }: { onClose: () => void }) {
                     </button>
                   ))}
                 </div>
-                <input type="time" className="dj-soat" value={d.soat} step={300} onChange={(e) => ozgar(i, { soat: e.target.value })} aria-label="Dars soati" />
+                <select className="dj-soat" value={d.soat} onChange={(e) => ozgar(i, { soat: e.target.value })} aria-label="Dars soati" data-notr>
+                  {/* Avval daqiqa bilan saqlangan bo'lsa (masalan 9:30) — o'zi ko'rinib tursin, jimgina o'zgarmasin */}
+                  {d.soat && !SOATLAR.some((h) => soatQiymat(h) === d.soat) && <option value={d.soat}>{soatYozuv(d.soat)}</option>}
+                  {SOATLAR.map((h) => <option key={h} value={soatQiymat(h)}>{h}:00</option>)}
+                </select>
                 {darslar.length > 1 && (
                   <button type="button" className="dj-ochir" onClick={() => setDarslar((l) => (l || []).filter((_, k) => k !== i))} aria-label="Darsni o‘chirish">
                     <Trash2 aria-hidden="true" />
@@ -71,9 +90,9 @@ export default function DarsJadvaliOyna({ onClose }: { onClose: () => void }) {
                   const kun = j + 1;
                   const on = d.kunlar.includes(kun);
                   return (
-                    <button key={k} type="button" aria-pressed={on} className={on ? 'on' : undefined}
+                    <button key={k} type="button" aria-pressed={on} className={on ? 'on' : undefined} data-notr
                       onClick={() => ozgar(i, { kunlar: on ? d.kunlar.filter((x) => x !== kun) : [...d.kunlar, kun].sort() })}>
-                      {k}
+                      {kirill ? KUNLAR_K[j] : k}
                     </button>
                   );
                 })}

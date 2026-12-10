@@ -145,3 +145,16 @@
 .ilv .ilv-bl-yopiq p { margin: 0; color: var(--ilv-matn2); font-size: 15px; font-weight: 600; line-height: 1.45; }
 .ilv .ilv-bl-yopiq p b { color: var(--ilv-oq); }
 .ilv .ilv-bl-yopiq .tf-tugma { max-width: 320px; }
+/* Yopiq toifa ichida (2026-12-10): bepul 2 ta belgidan keyin taklif bloki va qulfli kartalar */
+.ilv .ilv-bl-yopiq.ilv-bl-yopiq-qator { margin: 18px 4px 4px; padding: 16px 14px; border-radius: 16px; background: var(--ilv-karta); }
+.ilv .ilv-bl-yopiq.ilv-bl-yopiq-qator > svg { width: 30px; height: 30px; }
+.ilv .ilv-bl-karta.yopiq { position: relative; }
+.ilv .ilv-bl-karta.yopiq .ilv-bl-rasm-joy { opacity: .4; filter: grayscale(.7) blur(1.5px); }
+.ilv .ilv-bl-karta.yopiq .ilv-bl-raqam,
+.ilv .ilv-bl-karta.yopiq .ilv-bl-nom { opacity: .55; }
+.ilv .ilv-bl-karta-qulf {
+  position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); color: var(--ilv-sariq);
+}
+.ilv .ilv-bl-karta-qulf svg { width: 15px; height: 15px; }
+:root[data-theme="light"] .ilv .ilv-bl-yopiq.ilv-bl-yopiq-qator { box-shadow: var(--ilv-soya); }

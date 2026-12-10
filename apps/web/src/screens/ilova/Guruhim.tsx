@@ -6,7 +6,7 @@ import { api, type Guruhim as GuruhimJavob, type UstozTopilgan } from '../../api
 import { useTarif } from '../../tarif/holat';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, AvtTepa, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, GuruhNomi, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { PremiumOyna, TasdiqOyna, UstozTanlashOyna } from '../../ilova/avtomaktab/oynalar';
 
 /** Qidiruvga yetarli: raqamdan kamida 4 ta yoki harfdan 3 ta (server bilan bir xil — /ustozlar/qidir) */
@@ -205,7 +205,7 @@ export default function Guruhim() {
                 {/* "Autostart o'quvchisi" va ERP'dagi ism-sharifi (2026-12-10, @Hisobchi) */}
                 <span className="avt-belgi"><Check aria-hidden="true" /> Autostart o‘quvchisi</span>
                 {d.autostart?.ism && <span className="avt-xira">{d.autostart.ism}</span>}
-                <b>{g.nom}</b>
+                <b><GuruhNomi nom={g.nom} /></b>
                 {/* ERP'da ustoz biriktirilmagan guruh bo'ladi — "Ustoz: —" chiqmasin */}
                 <span className="avt-xira">{g.ustoz && g.ustoz !== '—' ? `Ustoz: ${g.ustoz} · ` : ''}{g.soni} o‘quvchi</span>
               </div>
@@ -214,7 +214,7 @@ export default function Guruhim() {
           ) : (
             <section className="avt-karta avt-guruhim">
               <div>
-                <b>{g.nom}</b>
+                <b><GuruhNomi nom={g.nom} /></b>
                 <span className="avt-xira">Ustoz: {g.ustoz} · {g.soni} o‘quvchi</span>
               </div>
               {qoldi >= 0 && (
@@ -268,7 +268,7 @@ export default function Guruhim() {
         <TasdiqOyna
           title="Guruhdan chiqish"
           tugma="Chiqish"
-          matn={<>«{g.nom}» guruhidan chiqasiz — ustoz natijalaringizni ko‘rmaydi. Natijalaringiz o‘zingizda saqlanadi.</>}
+          matn={<>«<GuruhNomi nom={g.nom} />» guruhidan chiqasiz — ustoz natijalaringizni ko‘rmaydi. Natijalaringiz o‘zingizda saqlanadi.</>}
           onClose={() => setChiq(false)}
           onHa={async () => { await api.guruhdanChiq(); setD((x) => ({ guruh: null, men: x?.men })); }}
         />

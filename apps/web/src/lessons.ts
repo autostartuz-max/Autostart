@@ -3,7 +3,9 @@
  * dagi TOIFALAR bilan bir xil bo'lishi kerak — server notanish toifani
  * "Boshqa" ga aylantirib yuboradi.
  */
-export const TOIFALAR = ['A', 'B', 'C', 'D', 'E', 'BC', 'CE', 'Boshqa'] as const;
+export const TOIFALAR = ['A', 'B', 'C', 'D', 'E', 'BC', 'CE', 'Boshqa', 'Nazariy'] as const;
+/** O'rganish → "Video darsliklar" (nazariy video darslar, 2026-12-10) — avtodrom ro'yxatida ko'rinmaydi */
+export const NAZARIY = 'Nazariy';
 
 export const TOIFA_IZOH: Record<string, string> = {
   A: 'Mototsikl',
@@ -14,6 +16,7 @@ export const TOIFA_IZOH: Record<string, string> = {
   BC: 'Yengil + yuk',
   CE: 'Yuk + tirkama',
   Boshqa: 'Boshqa toifalar',
+  Nazariy: 'Nazariy video darsliklar (O‘rganish → Video darsliklar)',
 };
 
 /** 734003200 -> "700 MB" */

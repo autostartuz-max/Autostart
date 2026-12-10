@@ -51,3 +51,10 @@ html.cap .ilv.ilv-bl .ilv-bl-qidiruv { background: #ffffff; box-shadow: inset 0 
 html.cap .db.db .rt-rank.top { color: #b98900; }
 /* Mavzulardagi "Aralash yechish" tugmachasi: o'chiq holati to'q ko'k edi — kulrang-yashil */
 html.cap .db.db .mv-tog:not(.on) { background: #b7c9bd; }
+/* Aloqa sahifasi futeridagi logotip va nom — kattaroq (2026-12-10, @Hisobchi: "logoni va nomni katta qilib
+   qo'yaylik, qisilib qolgan"); saytdagi o'lcham o'zgarmaydi */
+html.cap .db.db .ct-f-logo { gap: 14px; margin-bottom: 18px; }
+html.cap .db.db .ct-f-logo img { height: 66px; }
+html.cap .db.db .ct-f-logo span { font-size: 36px; }
+html.cap .db.db .ct-f-logo small { font-size: 14px; letter-spacing: 3px; margin-top: 5px; }
+

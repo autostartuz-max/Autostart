@@ -35,6 +35,22 @@ function xatboshilar(matn: string): string[] {
 }
 const kalit = (b: BelgiQator, i: number) => (b.id != null ? 'b' + b.id : `${b.toifa}:${b.raqam}:${i}`);
 
+/**
+ * Tarifsiz foydalanuvchiga yopiq toifaning boshidagi shuncha belgi (bir xil nomli guruh — bitta) bepul ko'rinadi,
+ * qolgani qulf bilan va tarif taklifi bilan (2026-12-10, @Hisobchi: "Yo'l belgilarida ham 2 donani bepul ko'rsatib,
+ * har birida keyin sotib olishni tavsiya qilsin"). Birinchi toifa — avvalgidek to'liq bepul.
+ */
+const BEPUL_GURUH = 2;
+function bepulQismi(royxat: BelgiQator[]): BelgiQator[] {
+  const nomlar = new Set<string>();
+  return royxat.filter((b) => {
+    if (nomlar.has(b.nom)) return true;
+    if (nomlar.size >= BEPUL_GURUH) return false;
+    nomlar.add(b.nom);
+    return true;
+  });
+}
+
 /** Belgi rasmi; rasm yo'q (yoki yuklanmasa) — raqami yozilgan o'rinbosar */
 function Rasm({ rasm, raqam, katta }: { rasm: string | null; raqam: string; katta?: boolean }) {
   const [xato, setXato] = useState(false);
@@ -43,11 +59,14 @@ function Rasm({ rasm, raqam, katta }: { rasm: string | null; raqam: string; katt
     : <span className={'ilv-bl-yoq' + (katta ? ' katta' : '')} aria-hidden="true">{raqamKorinadi(raqam) ? raqam : ''}</span>;
 }
 
-function BelgiKartalari({ royxat, onOch }: { royxat: BelgiQator[]; onOch: (b: BelgiQator) => void }) {
+/** yopiq — tarif kerak: rasm xira, ustida qulf; bosilsa tarif taklifi (onOch) */
+function BelgiKartalari({ royxat, onOch, yopiq }: { royxat: BelgiQator[]; onOch: (b: BelgiQator) => void; yopiq?: boolean }) {
   return (
     <div className="ilv-bl-tor">
       {royxat.map((b, i) => (
-        <button key={kalit(b, i)} type="button" className="ilv-bl-karta" onClick={() => onOch(b)}>
+        <button key={kalit(b, i)} type="button" className={'ilv-bl-karta' + (yopiq ? ' yopiq' : '')} onClick={() => onOch(b)}
+          aria-label={yopiq ? `${b.nom} — Standart tarifida` : undefined}>
+          {yopiq && <span className="ilv-bl-karta-qulf" aria-hidden="true"><Lock /></span>}
           <span className="ilv-bl-rasm-joy"><Rasm rasm={b.rasm} raqam={b.raqam} /></span>
           {raqamKorinadi(b.raqam) && <span className="ilv-bl-raqam">{b.raqam}</span>}
           <span className="ilv-bl-nom">{b.nom}</span>
@@ -78,7 +97,8 @@ export default function BelgilarIlova() {
   const sahnaRef = useRef<HTMLDivElement>(null);
   const kontentRef = useRef<HTMLDivElement>(null);
   const belgilar = useBelgilar();
-  // Yo'l belgilari va qidiruv — Standart tarifdan; birinchi toifa namuna sifatida hammaga ochiq
+  // Yo'l belgilari va qidiruv — Standart tarifdan; birinchi toifa namuna sifatida hammaga ochiq, qolganlarida
+  // boshidagi 2 ta belgi (bepulQismi)
   const tarif = useTarif();
   const tarifOchiq = tarif.daraja >= IMKONIYAT_DARAJA.belgilar;
   const yopiq = (n: number) => !tarifOchiq && n !== TOIFALAR[0]?.n;
@@ -97,6 +117,8 @@ export default function BelgilarIlova() {
     [q, belgilar],
   );
   const toifaBelgilari = useMemo(() => (toifa ? belgilar.filter((b) => b.toifa === toifa.n) : []), [toifa, belgilar]);
+  const bepulBelgilar = useMemo(() => bepulQismi(toifaBelgilari), [toifaBelgilari]);
+  const yopiqBelgilar = useMemo(() => toifaBelgilari.filter((b) => !bepulBelgilar.includes(b)), [toifaBelgilari, bepulBelgilar]);
   const ochiqGuruh = ochiq ? guruhi(belgilar, ochiq) : [];
 
   // Strelkalar ketma-ketligi: ro'yxatdagi tartibda, bir guruh (toifa + nom) bir marta
@@ -186,11 +208,23 @@ export default function BelgilarIlova() {
       </header>
 
       {toifa && yopiq(toifa.n) ? (
-        <div className="ilv-bl-yopiq">
-          <Lock aria-hidden="true" />
-          <p>Bu bo‘lim <b>Standart</b> tarifida. Birinchi bo‘lim — “{TOIFALAR[0]?.nom}” bepul.</p>
-          <button type="button" className="tf-tugma" onClick={() => tarifTaklif('belgilar')}>Tariflarni ko‘rish</button>
-        </div>
+        <>
+          {toifa.tavsif && <p className="ilv-bl-toifa-tavsif">{toifa.tavsif.split('\n')[0]}</p>}
+          <BelgiKartalari royxat={bepulBelgilar} onOch={och(bepulBelgilar)} />
+          {yopiqBelgilar.length > 0 && (
+            <>
+              <div className="ilv-bl-yopiq ilv-bl-yopiq-qator">
+                <Lock aria-hidden="true" />
+                <p>
+                  Qolgan <b>{yopiqBelgilar.length} ta</b> belgi va ularning izohi <b>Standart</b> tarifida.
+                  Birinchi bo‘lim — “{TOIFALAR[0]?.nom}” to‘liq bepul.
+                </p>
+                <button type="button" className="tf-tugma" onClick={() => tarifTaklif('belgilar')}>Tariflarni ko‘rish</button>
+              </div>
+              <BelgiKartalari royxat={yopiqBelgilar} yopiq onOch={() => tarifTaklif('belgilar')} />
+            </>
+          )}
+        </>
       ) : toifa ? (
         <>
           {toifa.tavsif && <p className="ilv-bl-toifa-tavsif">{toifa.tavsif.split('\n')[0]}</p>}
@@ -231,7 +265,8 @@ export default function BelgilarIlova() {
                     key={t.n}
                     type="button"
                     className={'ilv-bl-toifa' + (yopiq(t.n) ? ' yopiq' : '')}
-                    onClick={() => (yopiq(t.n) ? tarifTaklif('belgilar') : nav(`/belgilar?toifa=${t.n}`))}
+                    // Yopiq toifa ham ochiladi — boshidagi 2 ta belgi bepul, qolgani tarif bilan (2026-12-10)
+                    onClick={() => nav(`/belgilar?toifa=${t.n}`)}
                   >
                     {yopiq(t.n) && <span className="tf-qulf ilv-bl-qulf"><Lock aria-hidden="true" /> Standart</span>}
                     <span className="ilv-bl-toifa-rasm">{namuna && <Rasm rasm={namuna.rasm} raqam={namuna.raqam} />}</span>

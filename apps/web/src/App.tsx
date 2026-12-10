@@ -125,7 +125,7 @@ export default function App() {
   useEffect(() => {
     if (!mobilIlova() || !authed) return; // kirish oynasi istalgan manzilda chiqadi — u yashil emas
     // 2026-11-30: Bellashuv (oktagon) ham och yashil — o'z uslubimizga o'tkazildi
-    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart|video-izohlar)(\/|$)/.test(loc.pathname)) return;
+    if (!/^\/(shablon|mavzular|xatolarim|belgilar|amaliy|profil|aloqa|darslik|reyting|yechilgan|hujjat|random|oktagon|qidiruv|smart|video-izohlar|video-darsliklar)(\/|$)/.test(loc.pathname)) return;
     // guruhim/guruhlar (Avtomaktab) — to'q, maketdagidek: tizim chizig'ini AvtEkran o'zi boshqaradi (native.ts avtEkrani)
     testEkrani(true);
     return () => testEkrani(false);
@@ -233,6 +233,8 @@ export default function App() {
         <Route path="/tariflar" element={<Tariflar />} />
         {!mobilIlova() && <Route path="/tariflar/boshqaruv" element={<AdminTariflar />} />}
         <Route path="/amaliy" element={<Lessons />} />
+        {/* O‘rganish → "Video darsliklar": nazariy video darslar (admin /amaliy/boshqaruv da "Nazariy" toifasida joylaydi) */}
+        <Route path="/video-darsliklar" element={<Lessons nazariy key="nazariy" />} />
         {/* 3D simulyator FAQAT ilovada (2026-11-18 saytdan olib tashlandi). Saytda
             /simulyator manzili "*" qoidasiga tushib, bosh sahifaga qaytadi. */}
         {mobilIlova() && <Route path="/simulyator" element={__SIM3D__ ? <Simulyator3D /> : <Simulyator />} />}

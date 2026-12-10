@@ -5,7 +5,7 @@ import { useOrqaga } from '../../orqaga';
 import { api, type GuruhBatafsil } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, AvtTepa, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, foizRang, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, GuruhNomi, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, foizRang, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
 import { GuruhMenyu, MaydonOyna, TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
 
 /** Ro'yxatda birdaniga ko'rinadigan o'quvchilar ("Yana N ta" bilan qolgani) */
@@ -72,7 +72,7 @@ export default function Guruh() {
 
   return (
     <AvtEkran>
-      <AvtTepa sarlavha={g?.nom || 'Guruh'} orqaga={orqaga}>
+      <AvtTepa sarlavha={g?.nom ? <GuruhNomi nom={g.nom} /> : 'Guruh'} orqaga={orqaga}>
         {g && (
           <button type="button" className="avt-tepa-tugma" onClick={() => setOyna('menyu')} aria-label="Guruh sozlamalari">
             <MoreVertical aria-hidden="true" />
@@ -193,7 +193,7 @@ export default function Guruh() {
       )}
       {oyna === 'ochir' && g && (
         <TasdiqOyna title="Guruhni o‘chirish" tugma="O‘chirish" onClose={() => setOyna('')}
-          matn={<>«{g.nom}» guruhi o‘chiriladi, o‘quvchilar guruhdan chiqadi. Ularning o‘z natijalari saqlanib qoladi.</>}
+          matn={<>«<GuruhNomi nom={g.nom} />» guruhi o‘chiriladi, o‘quvchilar guruhdan chiqadi. Ularning o‘z natijalari saqlanib qoladi.</>}
           onHa={async () => { await api.guruhOchir(g.id); nav('/guruhlar', { replace: true }); }} />
       )}
     </AvtEkran>

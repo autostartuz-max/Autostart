@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronRight } from 'lucide-react';
 import { api, type Guruhim } from '../../api';
-import { OquvchiTana, qachondanBeri } from './yordam';
+import { GuruhNomi, OquvchiTana, qachondanBeri } from './yordam';
 
 /**
  * Ilova: "Mening sahifam" (/profil) tepasidagi tafsilot (2026-12-04, egasi: "menga 1-rasmdagi detail kerak" —
@@ -34,7 +34,7 @@ export default function MeningTafsilot({ onXato }: { onXato: () => void }) {
             <>
               {d.manba === 'erp' && <span className="avt-chip yashil"><Check aria-hidden="true" /> Autostart o‘quvchisi</span>}
               <button type="button" className="avt-chip kok tugma" onClick={() => nav(d.manba === 'erp' ? '/guruhim/guruh' : '/guruhim')}>
-                {g.nom} <ChevronRight aria-hidden="true" />
+                <GuruhNomi nom={g.nom} /> <ChevronRight aria-hidden="true" />
               </button>
               {d.qoshilgan && <span className="avt-chip">{qachondanBeri(d.qoshilgan)}</span>}
               {d.orin ? <span className="avt-chip kok">Guruhda {d.orin}-o‘rin</span> : null}

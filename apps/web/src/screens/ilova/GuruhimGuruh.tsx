@@ -4,7 +4,7 @@ import { useOrqaga } from '../../orqaga';
 import { api, type ErpGuruhSahifa } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, AvtTepa, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, GuruhNomi, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
 
 /**
  * Ilova: o'quvchining avtomaktab guruhi (/guruhim/guruh, 2026-12-04, maket 3-rasm — egasi: "1-rasmdagi guruhga
@@ -27,7 +27,7 @@ export default function GuruhimGuruh() {
 
   return (
     <AvtEkran>
-      <AvtTepa sarlavha={g?.nom || 'Guruhim'} orqaga={orqaga} />
+      <AvtTepa sarlavha={g?.nom ? <GuruhNomi nom={g.nom} /> : 'Guruhim'} orqaga={orqaga} />
       {xato && <div className="avt-xato">{xato}</div>}
       {!g && !xato && <div className="avt-yuklanmoqda">Yuklanmoqda…</div>}
 

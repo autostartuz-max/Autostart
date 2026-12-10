@@ -5,6 +5,7 @@ import { DARAJALAR } from '../darajalar';
 import { Avatar } from '../avatarlar';
 import { raqam } from '../Tanga';
 import type { OquvchiBatafsil } from '../../api';
+import ToifaKodlari from '../../toifa/ToifaKodlari';
 import './avtomaktab.css';
 
 /**
@@ -75,7 +76,12 @@ export function AvtEkran({ children }: { children: React.ReactNode }) {
 }
 
 /** Tepa qator (maket): chapda orqaga, o'rtada sarlavha, o'ngda amal tugmasi (bo'lmasa — bo'sh joy) */
-export function AvtTepa({ sarlavha, orqaga, children }: { sarlavha: string; orqaga: () => void; children?: React.ReactNode }) {
+/** Guruh nomi ("8-guruh (BC toifa)") — toifa kodi kirillchada ham lotincha qoladi (ToifaKodlari) */
+export function GuruhNomi({ nom }: { nom: string }) {
+  return <ToifaKodlari matn={nom} />;
+}
+
+export function AvtTepa({ sarlavha, orqaga, children }: { sarlavha: React.ReactNode; orqaga: () => void; children?: React.ReactNode }) {
   return (
     <header className="avt-tepa">
       <button type="button" className="avt-tepa-tugma" onClick={orqaga} aria-label="Orqaga">

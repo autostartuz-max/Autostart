@@ -51,7 +51,7 @@ export default function ToifaTanlash({ joriy, onClose, onSaqla }: {
           >
             {tanlangan === t.kod && <span className="tk-belgi" aria-hidden="true"><Check /></span>}
             <ToifaIkonka kod={t.kod} />
-            <b>{t.kod}</b>
+            <b data-notr>{t.kod}</b>
             <span>{t.nom}</span>
           </button>
         ))}

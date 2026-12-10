@@ -140,6 +140,8 @@
 }
 /* Uzun nom — 3 qator (O'rganish: "Testlarga / video / izohlar"); ikonkasi 3-qatordan pastda turadi */
 .ilv .ilv-karta-3qator .ilv-karta-sarlavha { -webkit-line-clamp: 3; }
+/* Juda uzun nom — 4 qator, shrift kichikroq (O'rganish: "Avtodrom amaliy mashg'ulot video darslar", 2026-12-10) */
+.ilv .ilv-karta-4qator .ilv-karta-sarlavha { -webkit-line-clamp: 4; max-width: 116px; font-size: 14px; line-height: 17px; }
 
 /* Oktagon (Bellashuv): rasm kartaning pastki qismida, tepasi kartaning o'z foniga silliq o'tadi — sarlavha
    boshqa kartalardagidek oddiy yoziladi. 2026-11-30, @Hisobchi: "shriftning orqasida qora fon bo'lib qolgan,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import { TarifLogo } from './Logolar';
+import ToifaKodlari from '../toifa/ToifaKodlari';
 import {
   IMKONIYAT_NOMI, IMKONIYAT_TARIF, TARIFLAR_ZAXIRA, TARIF_TAKLIF, narxMatn, type Imkoniyat,
 } from './holat';
@@ -61,7 +62,7 @@ export default function TarifTaklif() {
         )}
         <ul>
           {t.imkoniyatlar.map((m) => (
-            <li key={m}><Check aria-hidden="true" /><span>{m}</span></li>
+            <li key={m}><Check aria-hidden="true" /><span><ToifaKodlari matn={m} /></span></li>
           ))}
         </ul>
         <div className="tf-narx"><b>{narxMatn(t.narx)}</b><span>/ oyiga</span></div>

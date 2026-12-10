@@ -3,7 +3,7 @@ import { CalendarDays, Crown, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import PastkiOyna from '../../components/PastkiOyna';
 import { api, type AvtomaktabHolat, type UstozTopilgan } from '../../api';
 import { Avatar } from '../avatarlar';
-import { telKorinish } from './yordam';
+import { GuruhNomi, telKorinish } from './yordam';
 import './avtomaktab.css';
 
 /** Avtomaktab pastki oynalari (2026-12-04): ustoz arizasi, guruh ochish/nomi, tasdiq, guruh menyusi */
@@ -166,7 +166,7 @@ export function UstozTanlashOyna({ ustoz, premium, onClose, onQoshil, onPremium 
               {ustoz.guruhlar.map((g) => (
                 <button key={g.id} type="button" role="radio" aria-checked={guruhId === g.id}
                   className={'avt-menyu-band' + (guruhId === g.id ? ' tanlangan' : '')} onClick={() => setGuruhId(g.id)}>
-                  <span><b>{g.nom}</b><small>{g.soni} o‘quvchi</small></span>
+                  <span><b><GuruhNomi nom={g.nom} /></b><small>{g.soni} o‘quvchi</small></span>
                 </button>
               ))}
             </div>

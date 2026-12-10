@@ -7,7 +7,8 @@ import { Menu, ChevronLeft, Play, Video, Clock, Lock, RotateCcw } from 'lucide-r
 import { api, lessonVideoUrl, lessonPosterUrl, canManageQuestions, hasAdmin, tarifniYangila, type Lesson } from '../api';
 import { tarifTaklif, useTarif, IMKONIYAT_DARAJA, NAMUNA_SONIYA } from '../tarif/holat';
 import '../tarif/tarif.css';
-import { TOIFALAR, TOIFA_IZOH, hajm, sana } from '../lessons';
+import { NAZARIY, TOIFALAR, TOIFA_IZOH, hajm, sana } from '../lessons';
+import ToifaKodlari from '../toifa/ToifaKodlari';
 import AppSidebar from '../components/AppSidebar';
 import { mobilIlova } from '../native';
 import { useXavfsizEkran } from '../ilova/xavfsizEkran';
@@ -20,8 +21,10 @@ const HAMMASI = '';
  * Amaliy mashg'ulotlar — toifa (A, B, C, E...) bo'yicha video darsliklar.
  * Boshida hamma dars bitta to'rda ko'rinadi (toifa tartibida); chip esa filtr.
  * Foydalanuvchi faqat ko'radi; joylash /amaliy/boshqaruv da (admin).
+ * nazariy — O'rganish → "Video darsliklar" (/video-darsliklar, 2026-12-10, @Hisobchi: "«Video darsliklar» alohida
+ * papka qilib turamiz"): admin "Nazariy" toifasida joylagan videolar; toifa chiplari yo'q. Tarif — avtodromdagidek.
  */
-export default function Lessons() {
+export default function Lessons({ nazariy }: { nazariy?: boolean }) {
   const nav = useNavigate();
   const orqaga = useOrqaga();
   const [open, setOpen] = useState(false);
@@ -48,9 +51,10 @@ export default function Lessons() {
   useEffect(() => {
     // Hamma darsni bir marta olamiz va toifani brauzerda filtrlaymiz —
     // har chip bosilganda serverga qayta bormaymiz.
-    api.lessons()
+    api.lessons(nazariy ? NAZARIY : '')
       .then((r: any) => {
-        setList(r?.list || []);
+        // Eski server toifasiz so'rovga nazariy darslarni ham qaytaradi — avtodrom ro'yxatiga kirmasin
+        setList((r?.list || []).filter((l: Lesson) => (l.category === NAZARIY) === !!nazariy));
         setCounts(r?.counts || {});
       })
       .catch((e: any) => setErr(e?.message || 'Darslarni yuklab bo‘lmadi'))
@@ -69,7 +73,7 @@ export default function Lessons() {
   }, [list, toifa]);
 
   // Bo'sh toifalar ham ko'rsatiladi (0 bilan) — talaba o'z toifasini topa olsin
-  const chiplar = TOIFALAR.filter((t) => counts[t] || t === toifa);
+  const chiplar = nazariy ? [] : TOIFALAR.filter((t) => t !== NAZARIY && (counts[t] || t === toifa));
 
   const karta = (l: Lesson) => {
     return (
@@ -113,7 +117,7 @@ export default function Lessons() {
           <img className="am-poster-v" src={lessonPosterUrl(l.id)} alt="" loading="lazy" decoding="async"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
           <span className="am-play"><Play size={26} fill="currentColor" /></span>
-          <span className="am-badge">{l.category}</span>
+          {!nazariy && <span className="am-badge"><ToifaKodlari matn={l.category} /></span>}
           {!premium && <span className="tf-qulf am-qulf am-namuna">{NAMUNA_SONIYA} soniya namuna</span>}
         </button>
       )}
@@ -144,7 +148,7 @@ export default function Lessons() {
           <div className="adm-head">
             <div className="adm-head-l">
               <span className="am-ic"><Video size={20} /></span>
-              <h1 className="adm-title">Amaliy mashg‘ulotlar</h1>
+              <h1 className="adm-title">{nazariy ? 'Video darsliklar' : 'Amaliy mashg‘ulotlar'}</h1>
             </div>
             {admin && (
               <div className="adm-head-btns">
@@ -155,12 +159,16 @@ export default function Lessons() {
             )}
           </div>
 
-          <p className="xt-lead">
-            Barcha toifalar uchun tayyorlangan <b>video darsliklar</b> — toifalar bo‘yicha
-            tartiblangan. Bitta toifani ko‘rish uchun uni tanlang.
-          </p>
+          {nazariy ? (
+            <p className="xt-lead">Yo‘l harakati qoidalari mavzulari bo‘yicha <b>nazariy video darsliklar</b>.</p>
+          ) : (
+            <p className="xt-lead">
+              Barcha toifalar uchun tayyorlangan <b>video darsliklar</b> — toifalar bo‘yicha
+              tartiblangan. Bitta toifani ko‘rish uchun uni tanlang.
+            </p>
+          )}
 
-          <div className="am-tabs">
+          {!nazariy && <div className="am-tabs">
             <button
               className={'am-tab' + (toifa === HAMMASI ? ' on' : '')}
               onClick={() => { setToifa(HAMMASI); setOchilgan(null); }}
@@ -175,19 +183,19 @@ export default function Lessons() {
                 className={'am-tab' + (toifa === t ? ' on' : '')}
                 onClick={() => { setToifa(t); setOchilgan(null); }}
               >
-                <b>{t}</b>
+                <b><ToifaKodlari matn={t} /></b>
                 <span>{TOIFA_IZOH[t] || t}</span>
                 <i>{counts[t] || 0}</i>
               </button>
             ))}
-          </div>
+          </div>}
 
           {loading && <div className="adm-empty">Yuklanmoqda…</div>}
 
           {!loading && list.length === 0 && (
             <div className="adm-empty">
-              Hozircha video dars joylanmagan.
-              {admin && <> Birinchisini <b onClick={() => nav('/amaliy/boshqaruv')} className="am-link">shu yerda</b> qo‘shing.</>}
+              {nazariy ? 'Video darsliklar tez orada joylanadi.' : 'Hozircha video dars joylanmagan.'}
+              {admin && <> Birinchisini <b onClick={() => nav('/amaliy/boshqaruv')} className="am-link">shu yerda</b> qo‘shing{nazariy ? ' («Nazariy» toifasini tanlang)' : ''}.</>}
             </div>
           )}
 

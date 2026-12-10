@@ -138,6 +138,32 @@ export async function obunaQosh(
 }
 
 /**
+ * Tarifni yoqish — admin "Yoqish" va onlayn to'lov (Payme/Click, 2026-12-11) uchun umumiy (tx — tranzaksiya ichida).
+ * To'lovchiga obuna (summa shunda); Do'stlar tarifida ro'yxatdan o'tgan do'stlarga ham obuna (summa 0, izohda to'lovchi),
+ * o'tmaganlariga — KutilayotganObuna (shu raqam bilan ro'yxatdan o'tganda yoqiladi). Izoh matnlari "To'lovlarim"da
+ * tahlil qilinadi ("Do‘stlar tarifi …", "to‘lovchi ID N") — o'zgartirilmasin.
+ */
+export async function tarifniYoq(
+  tx: Pick<typeof prisma, 'obuna' | 'kutilayotganObuna'>,
+  p: { userId: number; t: Tarif; oy: number; dostlar: boolean; narx: number; dostIdlar: number[]; kutadigan: string[]; izoh: string },
+) {
+  const dostlar = p.dostlar && !!p.t.dostlar;
+  const guruh = dostlar ? `Do‘stlar tarifi (${1 + p.dostIdlar.length + p.kutadigan.length}/${p.t.dostlar!.odam})` : '';
+  const dostIzoh = [`${guruh} — to‘lovchi ID ${p.userId}`, p.izoh].filter(Boolean).join('. ');
+  const asosiy = await obunaQosh(tx, p.userId, p.t.kod, p.oy, p.narx, [guruh && guruh + ' — to‘lovchi', p.izoh].filter(Boolean).join('. '));
+  const obunalar = [asosiy.id];
+  const kutilayotgan: number[] = [];
+  if (dostlar) {
+    for (const d of p.dostIdlar) obunalar.push((await obunaQosh(tx, d, p.t.kod, p.oy, 0, dostIzoh)).id);
+    for (const phone of p.kutadigan) {
+      const k = await tx.kutilayotganObuna.create({ data: { phone, tarif: p.t.kod, oy: p.oy, izoh: dostIzoh.slice(0, 300), tolovchiId: p.userId } });
+      kutilayotgan.push(k.id);
+    }
+  }
+  return { asosiy, obunalar, kutilayotgan };
+}
+
+/**
  * Do'stlar tarifi: to'lovchi yozgan, lekin to'lov paytida hali ro'yxatdan o'tmagan do'st shu raqam bilan
  * ro'yxatdan o'tdi — kutayotgan obunalari yoqiladi (muddat hozirdan). Ro'yxatdan o'tishda chaqiriladi.
  */

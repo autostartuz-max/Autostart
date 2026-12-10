@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, Clock, Menu, PhoneCall, Users, X } from 'lucide-react';
 import { api, type TarifJavob } from '../api';
+import TolovUsuli from '../tarif/TolovUsuli';
 import AppSidebar from '../components/AppSidebar';
 import { mobilIlova, ilovaEkrani } from '../native';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
@@ -99,8 +100,9 @@ const Bor = () => <Check className="tf2-bor" aria-label="bor" strokeWidth={3} />
  * Tariflar (/tariflar) — ilova va saytda bitta sahifa. 2026-11-24: tariflar bir-biridan afzal tomonlari
  * bilan solishtirish jadvalida ko'rsatiladi (foydalanuvchi namunasi: tepada da'vat matni va maskot,
  * ostida "Bepul" va tariflar ustunlari, tanlangan ustun ajratilgan, pastda bitta katta tugma).
- * To'lov hozircha qo'lda: tugma so'rov qoldiradi (adminga Telegram xabari), call-markaz to'lovni
- * qabul qiladi, admin /tariflar/boshqaruv da yoqadi.
+ * To'lov: 2026-12-11 dan Payme/Click (sozlangan bo'lsa) — tugma to'lov usulini tanlash oynasini ochadi, to'langach
+ * tarif avtomatik yoqiladi. Avvalgi yo'l ham qoladi: so'rov qoldiriladi (adminga Telegram xabari), call-markaz
+ * to'lovni qabul qiladi, admin /tariflar/boshqaruv da yoqadi.
  */
 export default function Tariflar() {
   const ilova = mobilIlova();
@@ -110,6 +112,8 @@ export default function Tariflar() {
   const [xato, setXato] = useState('');
   const [yuborilmoqda, setYuborilmoqda] = useState<TarifKod | null>(null);
   const [sorovOyna, setSorovOyna] = useState<{ tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[] } | null>(null);
+  // Onlayn to'lov (Payme / Click): usul tanlash oynasi — tanlangan variant shu yerda qotiriladi
+  const [usulOyna, setUsulOyna] = useState<{ tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[] } | null>(null);
   // Do'stlar tarifi: do'stlar raqamlari ilovaning o'zida (2026-11-30, @Hisobchi: "operatorga bog'lanish mushkul")
   const [dostRaqam, setDostRaqam] = useState<string[]>(['', '']);
   const [tanlangan, setTanlangan] = useState<TarifKod>('premium');
@@ -128,9 +132,16 @@ export default function Tariflar() {
 
   const yukla = () => api.tarif().then((r) => { setJavob(r); setXato(''); }).catch(() => { /* zaxira ro'yxat ko'rinadi */ });
   useEffect(() => { yukla(); }, []);
+  // Ilovada to'lov brauzerda tasdiqlandi (TolovKuzatuvchi) — joriy tarif yangilanadi
+  useEffect(() => {
+    const tolandi = () => { yukla(); };
+    window.addEventListener('tolov:tolandi', tolandi);
+    return () => window.removeEventListener('tolov:tolandi', tolandi);
+  }, []);
 
   const tariflar = (javob?.tariflar?.length ? javob.tariflar : TARIFLAR_ZAXIRA).map(tarifToldir).sort((a, b) => a.daraja - b.daraja);
   const kontakt: Kontakt = javob?.kontakt || TOLOV_KONTAKT_ZAXIRA;
+  const tizimlar = javob?.tolovTizimlari || [];
   const joriy = javob ? javob.joriy : holat.joriy;
   const daraja = javob ? javob.daraja : holat.daraja;
   const sorov = javob?.sorov && javob.sorov.tarif !== joriy?.kod ? javob.sorov : null;
@@ -159,26 +170,39 @@ export default function Tariflar() {
     { nom: 'Avtodrom amaliy mashg‘ulotlari', izoh: 'A, B, BC, D, CE', daraja: imk.avtodrom },
   ];
 
-  const sotibOl = async (x: Tarif) => {
-    if (yuborilmoqda) return;
-    setYuborilmoqda(x.kod);
-    setXato('');
+  /** Tanlangan variant: Do'stlar tarifida do'stlar raqamlari tekshiriladi (noto'g'ri bo'lsa — null) */
+  const variant = (x: Tarif) => {
     const d = dostlar && !!x.dostlar;
     const raqamlar = d ? dostRaqam.map(raqamNorm) : [];
     if (raqamlar.some((r) => r === null)) {
       setXato('Do‘stingizning telefon raqami noto‘g‘ri. Namuna: +998 90 123 45 67');
-      setYuborilmoqda(null);
-      return;
+      return null;
     }
-    const dostTelefonlar = [...new Set(raqamlar.filter((r): r is string => !!r))];
+    return { tarif: x, oy, dostlar: d, dostTelefonlar: [...new Set(raqamlar.filter((r): r is string => !!r))] };
+  };
+
+  /** Call-markaz orqali: so'rov qoldiriladi, operator bog'lanadi (onlayn to'lov sozlanmagan bo'lsa — yagona yo'l) */
+  const sorovYubor = async (v: { tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[] }) => {
+    if (yuborilmoqda) return;
+    setYuborilmoqda(v.tarif.kod);
+    setXato('');
     try {
-      const r = await api.tarifSorov(x.kod, oy, d, dostTelefonlar);
-      setSorovOyna({ tarif: x, oy, dostlar: d, dostTelefonlar: r?.dostTelefonlar ?? dostTelefonlar });
+      const r = await api.tarifSorov(v.tarif.kod, v.oy, v.dostlar, v.dostTelefonlar);
+      setSorovOyna({ ...v, dostTelefonlar: r?.dostTelefonlar ?? v.dostTelefonlar });
       yukla();
     } catch (e: any) {
       setXato(e?.message || 'So‘rovni yuborib bo‘lmadi. Internetni tekshiring yoki qo‘ng‘iroq qiling.');
     }
     setYuborilmoqda(null);
+  };
+
+  const sotibOl = (x: Tarif) => {
+    if (yuborilmoqda) return;
+    setXato('');
+    const v = variant(x);
+    if (!v) return;
+    if (tizimlar.length) setUsulOyna(v);
+    else sorovYubor(v);
   };
 
   const ustun = (kod: TarifKod) => 'tf2-q' + (kod === tanlangan ? ' tanlangan' : '');
@@ -378,11 +402,24 @@ export default function Tariflar() {
           <span>{dost && t.dostlar ? `Do‘stlar tarifi (${t.dostlar.odam} kishi), ` : ''}{oy} oy — {narxMatn(variantNarx(t, oy, dost))}</span>
         </button>
         <div className="tf2-tel">
-          To‘lov call-markaz orqali —{' '}
+          {tizimlar.length ? (
+            <>
+              Onlayn to‘lov: {tizimlar.map((x, i) => <span key={x}>{i ? ' yoki ' : ''}<span data-notr>{x === 'click' ? 'Click' : 'Payme'}</span></span>)}.
+              {' '}Savol bo‘lsa —{' '}
+            </>
+          ) : 'To‘lov call-markaz orqali — '}
           <a href={'tel:' + kontakt.tel} onClick={(e) => tel.bos(e, kontakt.telefon)}>{tel.nusxa ? 'nusxalandi' : kontakt.telefon}</a>
         </div>
       </div>
 
+      {usulOyna && (
+        <TolovUsuli
+          {...usulOyna}
+          tizimlar={tizimlar}
+          onSorov={() => { const v = usulOyna; setUsulOyna(null); sorovYubor(v); }}
+          onClose={() => setUsulOyna(null)}
+        />
+      )}
       {sorovOyna && <SorovOynasi tarif={sorovOyna.tarif} oy={sorovOyna.oy} dostlar={sorovOyna.dostlar} dostTelefonlar={sorovOyna.dostTelefonlar} kontakt={kontakt} onClose={() => setSorovOyna(null)} />}
     </div>
   );

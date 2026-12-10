@@ -115,7 +115,8 @@ export async function initNative() {
   });
 
   // Ilova orqa fondan qaytganda ham kutayotgan javoblarni jo'natamiz; fasl almashgan bo'lsa — belgi ham
-  App.addListener('resume', () => { navbatniYubor(); faslIkonasiniYangila(); });
+  // 'ilova:qaytdi' — brauzerda to'lab qaytganda to'lov holati tekshiriladi (tarif/TolovKuzatuvchi.tsx)
+  App.addListener('resume', () => { navbatniYubor(); faslIkonasiniYangila(); window.dispatchEvent(new Event('ilova:qaytdi')); });
 
   // Fasliy ilova belgisi (qish/kuz/bahor) — ilova fonga o'tganda almashadi (faslIkona.ts)
   faslIkonasiniYangila();

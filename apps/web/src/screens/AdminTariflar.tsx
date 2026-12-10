@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Menu, BadgeCheck, Plus, Trash2, Save, RotateCcw, Search, Users, X, GraduationCap } from 'lucide-react';
+import { Menu, BadgeCheck, Plus, Trash2, Save, RotateCcw, Search, Users, X, GraduationCap, Copy } from 'lucide-react';
 import {
   adminApi, hasAdmin, canManageQuestions, ensureAdminAuto, clearAdmin,
   type IlovaMatnlar, type ObunaQator, type TarifSorovQator, type KutilayotganQator, type UstozQator, type UstozArizaQator,
+  type TolovQator, type TolovSozlamaHolati,
 } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import AdminLogin from './AdminLogin';
@@ -13,9 +14,10 @@ import { TarifLogo, TaqiqBelgisi } from '../tarif/Logolar';
 import '../dashboard.css';
 import './adminTarif.css';
 
-type Bolim = 'sorovlar' | 'yoqish' | 'obunalar' | 'ustozlar' | 'xabarnoma' | 'matnlar';
+type Bolim = 'sorovlar' | 'tolovlar' | 'yoqish' | 'obunalar' | 'ustozlar' | 'xabarnoma' | 'matnlar';
 const BOLIMLAR: { id: Bolim; nom: string }[] = [
   { id: 'sorovlar', nom: 'So‘rovlar' },
+  { id: 'tolovlar', nom: 'Onlayn to‘lovlar' },
   { id: 'yoqish', nom: 'Tarif yoqish' },
   { id: 'obunalar', nom: 'Obunalar' },
   { id: 'ustozlar', nom: 'Ustozlar (bepul Premium)' },
@@ -35,11 +37,33 @@ const LINKLAR = [
 ];
 const raqamKorinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 const HOLAT_NOMI: Record<string, string> = { yangi: 'Yangi', bajarildi: 'Yoqildi', bekor: 'Bekor qilindi' };
+/* Onlayn to'lov (Payme / Click, 2026-12-11): buyurtma va tranzaksiya holatlari */
+const TIZIM_NOMI: Record<string, string> = { payme: 'Payme', click: 'Click' };
+const TR_HOLAT: Record<number, string> = { 1: 'jarayonda', 2: 'o‘tkazildi', [-1]: 'o‘tmadi', [-2]: 'pul qaytarildi' };
+function tolovHolati(t: TolovQator): { nom: string; cls: string } {
+  if (t.holat === 'tolandi') return { nom: 'To‘landi', cls: 'bajarildi' };
+  if (t.holat === 'qaytarildi') return { nom: 'Qaytarildi', cls: 'bekor' };
+  if (t.holat === 'bekor') return { nom: 'Bekor', cls: 'bekor' };
+  const oxirgi = t.tranzaksiyalar[t.tranzaksiyalar.length - 1];
+  return oxirgi?.holat === 1 ? { nom: 'To‘lanmoqda', cls: '' } : { nom: 'To‘lanmagan', cls: 'bekor' };
+}
 const vaqt = (s: string) => new Date(s).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const shaxs = (u: { firstName: string; phone: string | null; email: string | null } | null, id: number) =>
   u ? <><b>{u.firstName || 'Nomsiz'}</b><small>ID {id}{u.phone ? ' · ' + u.phone : ''}{u.email ? ' · ' + u.email : ''}</small></> : <><b>O‘chirilgan</b><small>ID {id}</small></>;
 
 type Tanlov = { id: number; nom: string };
+
+/** To'lov kabinetiga yoziladigan manzil — nusxalash tugmasi bilan */
+function Manzil({ url }: { url: string }) {
+  const [ok, setOk] = useState(false);
+  const nusxa = () => navigator.clipboard?.writeText(url).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => { /* bufer ishlamadi */ });
+  return (
+    <div className="atf-manzil">
+      <code>{url}</code>
+      <button type="button" className="adm-mini" onClick={nusxa} aria-label="Nusxalash"><Copy size={13} /> {ok ? 'Nusxalandi' : 'Nusxa'}</button>
+    </div>
+  );
+}
 
 /** Foydalanuvchi qidiruvi (ism, telefon, pochta) — tanlanganda onTanla */
 function FoydalanuvchiQidiruv({ onTanla, placeholder, chiqarib }: { onTanla: (u: Tanlov) => void; placeholder: string; chiqarib?: number[] }) {
@@ -95,6 +119,9 @@ export default function AdminTariflar() {
   const [faqatYangi, setFaqatYangi] = useState(true);
   // Do'st hali ro'yxatdan o'tmagan — kutilayotgan obunalar; ustozlar (bepul doimiy Premium)
   const [kutilayotgan, setKutilayotgan] = useState<KutilayotganQator[]>([]);
+  // Onlayn to'lovlar va sozlama holati (kalitlarning o'zi kelmaydi)
+  const [tolovlar, setTolovlar] = useState<TolovQator[]>([]);
+  const [tolovSozlama, setTolovSozlama] = useState<TolovSozlamaHolati | null>(null);
   const [ustozlar, setUstozlar] = useState<UstozQator[]>([]);
   // "Ustozlar sahifasi" (2026-12-10 gacha "Ustoz bo'lish") arizalari — ilovadan (2026-12-04, Avtomaktab)
   const [arizalar, setArizalar] = useState<UstozArizaQator[]>([]);
@@ -136,6 +163,7 @@ export default function AdminTariflar() {
       .then((r) => {
         setTariflar((r.tariflar?.length ? r.tariflar : TARIFLAR_ZAXIRA).map(tarifToldir)); setSorovlar(r.sorovlar || []);
         setObunalar(r.obunalar || []); setFaol(r.faol || {}); setKutilayotgan(r.kutilayotgan || []);
+        setTolovlar(r.tolovlar || []); setTolovSozlama(r.tolovSozlama || null);
       })
       .catch((e) => xato(e, 'Ma’lumotni yuklab bo‘lmadi'));
     adminApi.ustozlar().then((r) => setUstozlar(r.ustozlar || [])).catch(() => { /* eski server */ });
@@ -313,7 +341,8 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
                 </div>
               </div>
               <p className="atf-izoh">
-                To‘lov hozircha qo‘lda: foydalanuvchi “Sotib olish”ni bosadi, call-markaz to‘lovni qabul qiladi, siz bu yerda tarifni yoqasiz.
+                Onlayn to‘lovda (Payme / Click — “Onlayn to‘lovlar” bo‘limi) tarif to‘lov tasdiqlanishi bilan avtomatik yoqiladi.
+                Call-markaz orqali: foydalanuvchi so‘rov qoldiradi, call-markaz to‘lovni qabul qiladi, siz bu yerda tarifni yoqasiz.
                 Faol tarif bo‘lsa, yangi muddat uning oxiridan qo‘shiladi.
               </p>
 
@@ -383,6 +412,98 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
                                 ) : null}
                               </td>
                             </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {bolim === 'tolovlar' && (
+                <div className="atf-karta">
+                  <h3 className="atf-kichik-sarlavha">Sozlama</h3>
+                  {!tolovSozlama ? (
+                    <div className="adm-empty">Server bu bo‘limni hali bilmaydi — API yangilanishi kerak</div>
+                  ) : (
+                    <div className="atf-tizimlar">
+                      <div className="atf-tizim">
+                        <div className="atf-tizim-bosh">
+                          <b>Payme</b>
+                          <span className={'atf-holat ' + (tolovSozlama.payme.yoqilgan ? 'bajarildi' : 'bekor')}>
+                            {tolovSozlama.payme.yoqilgan ? (tolovSozlama.payme.test ? 'Yoqilgan — sinov rejimi' : 'Yoqilgan') : 'O‘chiq'}
+                          </span>
+                        </div>
+                        <small>Kabinetdagi manzil (Endpoint URL):</small>
+                        <Manzil url={tolovSozlama.payme.manzil} />
+                        <small>Hisob (account) maydoni: <code>{tolovSozlama.payme.hisob}</code></small>
+                      </div>
+                      <div className="atf-tizim">
+                        <div className="atf-tizim-bosh">
+                          <b>Click</b>
+                          <span className={'atf-holat ' + (tolovSozlama.click.yoqilgan ? 'bajarildi' : 'bekor')}>
+                            {tolovSozlama.click.yoqilgan ? 'Yoqilgan' : 'O‘chiq'}
+                          </span>
+                        </div>
+                        <small>Prepare URL:</small>
+                        <Manzil url={tolovSozlama.click.prepare} />
+                        <small>Complete URL:</small>
+                        <Manzil url={tolovSozlama.click.complete} />
+                      </div>
+                      <div className="atf-tizim">
+                        <div className="atf-tizim-bosh">
+                          <b>Fiskal chek</b>
+                          <span className={'atf-holat ' + (tolovSozlama.fiskal ? 'bajarildi' : 'bekor')}>{tolovSozlama.fiskal ? 'Sozlangan' : 'Sozlanmagan'}</span>
+                        </div>
+                        {tolovSozlama.fiskal ? (
+                          <small>
+                            MXIK <code>{tolovSozlama.mxik}</code> · qadoq <code>{tolovSozlama.qadoq}</code> · QQS {tolovSozlama.qqs}%
+                            {!tolovSozlama.click.fiskal && ' · Click cheki uchun CLICK_MERCHANT_USER_ID ham kerak'}
+                          </small>
+                        ) : (
+                          <small>Xizmatning MXIK (IKPU) va qadoq kodi kerak — tasnif.soliq.uz, buxgalter beradi</small>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <p className="atf-izoh">
+                    Kalitlar serverdagi apps/api/.env faylida: PAYME_MERCHANT_ID, PAYME_KEY (sinov: PAYME_TEST_KEY va PAYME_TEST=1),
+                    CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY, CLICK_MERCHANT_USER_ID; fiskal chek — TOLOV_MXIK, TOLOV_QADOQ,
+                    TOLOV_QQS. Kaliti qo‘yilmagan tizim foydalanuvchiga ko‘rinmaydi. Pulni qaytarish: Payme kabinetidan qaytarilsa — shu
+                    to‘lov yoqqan obunalar avtomatik to‘xtaydi; Click kabinetidan qaytarilsa — “Obunalar”da obunani o‘zingiz to‘xtating.
+                  </p>
+
+                  <h3 className="atf-kichik-sarlavha">To‘lovlar</h3>
+                  {tolovlar.length === 0 ? (
+                    <div className="adm-empty">Onlayn to‘lovlar hali yo‘q</div>
+                  ) : (
+                    <div className="atf-jadval-joy">
+                      <table className="atf-jadval">
+                        <thead><tr><th>№</th><th>Foydalanuvchi</th><th>Tarif</th><th>Summa</th><th>Sana</th><th>Holat</th></tr></thead>
+                        <tbody>
+                          {tolovlar.map((t) => {
+                            const h = tolovHolati(t);
+                            return (
+                              <tr key={t.id}>
+                                <td>{t.id}</td>
+                                <td className="atf-kim">
+                                  {t.user ? shaxs(t.user, t.user.id) : <b>O‘chirilgan foydalanuvchi</b>}
+                                  {t.dostTelefonlar.length > 0 && <small>Do‘stlar: {t.dostTelefonlar.map(raqamKorinish).join(', ')}</small>}
+                                </td>
+                                <td><span className="atf-tarif"><TarifLogo kod={t.tarif} size={22} />{t.nom}</span></td>
+                                <td>{narxMatn(t.summa)}<small className="atf-variant">{TIZIM_NOMI[t.tizim] || t.tizim} · {t.manba === 'ilova' ? 'ilova' : 'sayt'}</small></td>
+                                <td>{vaqt(t.createdAt)}{t.tolandi && <small className="atf-variant">to‘landi: {vaqt(t.tolandi)}</small>}</td>
+                                <td>
+                                  <span className={'atf-holat ' + h.cls}>{h.nom}</span>
+                                  {t.tranzaksiyalar.slice(-3).map((tr) => (
+                                    <small key={tr.id} className="atf-variant atf-tr" title={TIZIM_NOMI[t.tizim] + ' tranzaksiyasi: ' + tr.tashqiId}>
+                                      {tr.tashqiId.length > 14 ? '…' + tr.tashqiId.slice(-12) : tr.tashqiId} — {TR_HOLAT[tr.holat] || tr.holat}
+                                      {tr.sabab != null && tr.holat < 0 ? ` (sabab ${tr.sabab})` : ''}
+                                    </small>
+                                  ))}
+                                </td>
+                              </tr>
                             );
                           })}
                         </tbody>

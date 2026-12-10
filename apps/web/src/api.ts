@@ -449,6 +449,13 @@ export const api = {
    *  dostTelefonlar — Do'stlar tarifida do'stlar raqamlari (2 tagacha, 2026-11-30) */
   tarifSorov: (tarif: TarifKod, oy: 1 | 3 = 1, dostlar = false, dostTelefonlar: string[] = []): Promise<{ ok: boolean; kontakt: { telefon: string; tel: string }; dostTelefonlar?: string[] }> =>
     req('/tarif/sorov', { method: 'POST', body: JSON.stringify({ tarif, oy, dostlar, ...(dostlar ? { dostTelefonlar } : {}) }) }),
+  /** Onlayn to'lov (Payme / Click, 2026-12-11): buyurtma yaratiladi, javobda to'lov sahifasi manzili (url) */
+  tolovYarat: (d: { tarif: TarifKod; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[]; tizim: TolovTizim; ilova: boolean }): Promise<TolovBuyurtma & { kod: string; url: string }> =>
+    req('/tarif/tolov', { method: 'POST', body: JSON.stringify(d) }),
+  /** O'z buyurtmasi holati (ilova to'lovdan qaytganda) */
+  tolovMeniki: (id: number): Promise<TolovBuyurtma & { kod: string }> => req('/tarif/tolov/' + id, {}, false),
+  /** Qaytish sahifasi (/tolov/:kod) — kirmasdan ham ishlaydi */
+  tolovHolat: (kod: string): Promise<TolovHolat> => req('/tolov/holat/' + encodeURIComponent(kod), {}, false),
   /** Bayram tabriklari, xavfsizlik eslatmalari, reklama va "o'tkazib yubordingiz" matni (admin tahrirlaydi) */
   matnlar: (): Promise<IlovaMatnlar> => req('/tarif/matnlar'),
   updateMe: (data: any) => req('/me', { method: 'PATCH', body: JSON.stringify(data) }),
@@ -644,6 +651,33 @@ export interface TarifJavob extends TarifHolat {
   /** Kutilayotgan so'rov: tarif — kod, oy/dostlar — tanlangan variant (eski so'rovlarda oy = null) */
   sorov: { tarif: TarifKod; oy?: number | null; dostlar?: boolean; createdAt: string } | null;
   kontakt: { telefon: string; tel: string };
+  /** Sozlangan onlayn to'lov usullari (2026-12-11; eski serverda yo'q — faqat call-markaz) */
+  tolovTizimlari?: TolovTizim[];
+}
+/* ---------- Onlayn to'lov (Payme / Click, 2026-12-11) ---------- */
+export type TolovTizim = 'payme' | 'click';
+/** kutilmoqda — to'lov kutilmoqda; tolandi — tarif yoqildi; qaytarildi — pul qaytarilgan; bekor — bekor qilingan */
+export type TolovHolati = 'kutilmoqda' | 'tolandi' | 'bekor' | 'qaytarildi';
+export interface TolovBuyurtma {
+  id: number; tizim: TolovTizim; holat: TolovHolati; summa: number; tarif: TarifKod; oy: number | null; dostlar: boolean;
+  /** "Premium — Do'stlar tarifi (3 kishigacha), 3 oy" */
+  nom: string; manba: 'sayt' | 'ilova'; tolandi: string | null; createdAt: string;
+}
+export interface TolovHolat extends TolovBuyurtma {
+  muddatiOtgan: boolean;
+  /** Oxirgi urinish: jarayonda | bekor (karta rad etdi va h.k.) | tolandi; null — hali urinilmagan */
+  oxirgiUrinish: 'jarayonda' | 'bekor' | 'tolandi' | null;
+  /** Qayta to'lash manzili (buyurtma hali ochiq bo'lsa) */
+  url: string | null;
+}
+export interface TolovTranzaksiyaQator {
+  id: number; tashqiId: string; holat: number; yaratildi: string; otkazildi: string | null; bekorVaqti: string | null; sabab: number | null;
+}
+export interface TolovQator extends TolovBuyurtma { user: TarifShaxs | null; dostTelefonlar: string[]; tranzaksiyalar: TolovTranzaksiyaQator[] }
+export interface TolovSozlamaHolati {
+  payme: { yoqilgan: boolean; test: boolean; hisob: string; manzil: string };
+  click: { yoqilgan: boolean; fiskal: boolean; prepare: string; complete: string };
+  fiskal: boolean; mxik: string; qadoq: string; qqs: number;
 }
 export interface Bayram { sana: string; nom: string; matn: string }
 export interface IlovaMatnlar {
@@ -850,7 +884,11 @@ export const adminApi = {
   simSozlamaSaqla: (data: any): Promise<any> => areq('/admin/sim/sozlama', { method: 'PUT', body: JSON.stringify(data) }),
   simNatijalar: (sahifa = 1): Promise<{ jami: number; natijalar: any[] }> => areq('/admin/sim/natijalar?sahifa=' + sahifa),
   /* ---- Tariflar: to'lov qo'lda — foydalanuvchi so'rov qoldiradi, admin to'lovni olib yoqadi ---- */
-  tarif: (): Promise<{ tariflar: Tarif[]; sorovlar: TarifSorovQator[]; obunalar: ObunaQator[]; faol: Record<string, number>; kutilayotgan?: KutilayotganQator[] }> =>
+  tarif: (): Promise<{
+    tariflar: Tarif[]; sorovlar: TarifSorovQator[]; obunalar: ObunaQator[]; faol: Record<string, number>; kutilayotgan?: KutilayotganQator[];
+    /** Onlayn to'lovlar va sozlama holati (2026-12-11; eski serverda yo'q) */
+    tolovlar?: TolovQator[]; tolovSozlama?: TolovSozlamaHolati;
+  }> =>
     areq('/admin/tarif'),
   tarifYoq: (d: {
     userId: number; tarif: TarifKod; oy?: number; narx?: number; izoh?: string; sorovId?: number;

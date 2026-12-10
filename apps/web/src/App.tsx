@@ -74,6 +74,9 @@ const Simulyator = lazy(() => import('./simulyator/Simulyator'));
 // Unity avtodrom simulyatori (2026-12-08): O'rganish → Simulyator; three.js dagisi — u qo'shilmagan yig'ishlar uchun zaxira
 const Simulyator3D = lazy(() => import('./screens/ilova/Simulyator3D'));
 import DarajaTabrik from './ilova/DarajaTabrik';
+// Onlayn to'lov (Payme / Click, 2026-12-11): qaytish sahifasi va ilovada brauzerdan qaytgach natija
+import TolovNatija from './screens/TolovNatija';
+import TolovKuzatuvchi from './tarif/TolovKuzatuvchi';
 
 export default function App() {
   const [checking, setChecking] = useState(true);
@@ -133,7 +136,7 @@ export default function App() {
 
   // Kirish va ro'yxatdan o'tish oynasi to'liq ekran (2026-11-24): .app chekinishi va ilovadagi och yashil
   // fon (yashil-mavzu.css → --bg) chetlarida ko'rinib qolmasin
-  const kirishEkrani = !authed && !/^\/(hujjat|aloqa)(\/|$)/.test(loc.pathname);
+  const kirishEkrani = !authed && !/^\/(hujjat|aloqa|tolov)(\/|$)/.test(loc.pathname);
   useEffect(() => {
     document.documentElement.classList.toggle('kirish-ekran', kirishEkrani);
   }, [kirishEkrani]);
@@ -166,6 +169,13 @@ export default function App() {
 
   // Login shart — token yo'q bo'lsa: Landing → Kirish/Ro'yxat
   if (!authed) {
+    // To'lovdan qaytish sahifasi kirmasdan ham ochiladi: ilovadan to'langanda u tizim brauzerida ochiladi
+    if (/^\/tolov\/[^/]+\/?$/.test(loc.pathname))
+      return (
+        <Routes>
+          <Route path="/tolov/:kod" element={<TolovNatija />} />
+        </Routes>
+      );
     // Landing — saytning reklama sahifasi. Ilovada u ko'rinmaydi:
     // ilova ochilishi bilan Kirish oynasi chiqadi.
     if (!entered && !mobilIlova())
@@ -194,6 +204,8 @@ export default function App() {
     <div className="app">
       {/* Yangi darajaga chiqqanda tabrik (faqat ilovada) */}
       {mobilIlova() && <DarajaTabrik />}
+      {/* Payme/Click sahifasi brauzerda ochiladi — ilovaga qaytganda to'lov natijasi (TolovUsuli → tolovniKut) */}
+      {mobilIlova() && <TolovKuzatuvchi />}
       {/* "Bu imkoniyat tarifda" oynasi — tarifTaklif() bilan istalgan joydan ochiladi (ilova va sayt) */}
       <TarifTaklif />
       {/* Bosh sahifada kuniga bitta: bayram tabrigi / "kun o'tkazib yubordingiz" / tarif reklamasi */}
@@ -231,6 +243,7 @@ export default function App() {
         {!mobilIlova() && <Route path="/simulyator/boshqaruv" element={<AdminSimulyator />} />}
         {/* Tariflar: ilova va saytda bitta sahifa; boshqaruv (so'rovlar, yoqish, matnlar) — faqat admin, faqat saytda */}
         <Route path="/tariflar" element={<Tariflar />} />
+        <Route path="/tolov/:kod" element={<TolovNatija />} />
         {!mobilIlova() && <Route path="/tariflar/boshqaruv" element={<AdminTariflar />} />}
         <Route path="/amaliy" element={<Lessons />} />
         {/* O‘rganish → "Video darsliklar": nazariy video darslar (admin /amaliy/boshqaruv da "Nazariy" toifasida joylaydi) */}

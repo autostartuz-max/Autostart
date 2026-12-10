@@ -5,8 +5,11 @@ import { telegramgaYubor } from '../notify';
 import { pushSozlangan, pushYubor } from '../push';
 import {
   TARIFLAR, IMKONIYAT_DARAJA, TOLOV_KONTAKT, tarifTop, tarifDarajasi, mediaKalit, ilovaMatnlari, matnlarBirlashtir, STANDART_MATNLAR,
-  variantNarx, variantNomi, sorovKodi, sorovTahlil, telefonNorm, bepulPremiumRaqamlar, obunaQosh,
+  variantNarx, variantNomi, sorovKodi, sorovTahlil, telefonNorm, bepulPremiumRaqamlar, tarifniYoq,
 } from '../tarif';
+import {
+  yoqilganTizimlar, tolovKodi, tolovUrl, tolovJson, tolovSozlama, fiskalYoqilgan, paymeYoqilgan, clickYoqilgan, type Tizim,
+} from '../tolov';
 
 /** Kelgan raqamlar ro'yxati → normallashgan, takrorsiz, o'zinikisiz (ko'pi bilan `max` ta) */
 function telefonlar(raw: unknown, ozi: string | null, max: number): string[] {
@@ -51,7 +54,59 @@ tarifRouter.get(
       kalit: mediaKalit(userId, daraja),
       sorov: sorov ? sorovJson(sorov) : null,
       kontakt: TOLOV_KONTAKT,
+      // Onlayn to'lov usullari (sozlanganlari) — bo'sh bo'lsa faqat call-markaz orqali
+      tolovTizimlari: yoqilganTizimlar(),
     });
+  })
+);
+
+/**
+ * Onlayn to'lov (Payme / Click, 2026-12-11): buyurtma yaratib, to'lov sahifasi manzilini beradi.
+ * { tarif, oy?: 1 | 3, dostlar?, dostTelefonlar?, tizim: 'payme' | 'click', ilova?: boolean }.
+ * Summa shu yerda qotiriladi; to'lov tasdiqlangach tarif avtomatik yoqiladi (../tolov.ts).
+ */
+tarifRouter.post(
+  '/tolov',
+  ah(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const tizim = String(req.body?.tizim || '') as Tizim;
+    if (!yoqilganTizimlar().includes(tizim)) return res.status(400).json({ error: 'Bu to‘lov usuli hozircha ishlamaydi' });
+    const t = tarifTop(String(req.body?.tarif || ''));
+    if (!t) return res.status(400).json({ error: 'Tarif topilmadi' });
+    const oy = Number(req.body?.oy) === 3 ? 3 : 1;
+    const dostlar = !!req.body?.dostlar && !!t.dostlar;
+    const u = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true } });
+    if (!u) return res.status(401).json({ error: 'Qayta kiring' });
+    const dostTelefonlar = dostlar ? telefonlar(req.body?.dostTelefonlar, u.phone ?? null, t.dostlar!.odam - 1) : [];
+    const tarif = sorovKodi(t.kod, oy, dostlar);
+    const summa = variantNarx(t, oy, dostlar);
+    const manba = req.body?.ilova ? 'ilova' : 'sayt';
+    const soatOldin = new Date(Date.now() - 3600_000);
+    // Bir xil va hali to'lov boshlanmagan buyurtma (1 soat ichida) qayta ishlatiladi — tugmani qayta bosish yangisini ochmaydi
+    const bor = await prisma.tolov.findFirst({
+      where: { userId, tizim, tarif, summa, manba, holat: 'kutilmoqda', createdAt: { gt: soatOldin }, tranzaksiyalar: { none: {} } },
+      orderBy: { id: 'desc' },
+    });
+    let tolov = bor && bor.dostTelefonlar.join() === dostTelefonlar.join() ? bor : null;
+    if (!tolov) {
+      if ((await prisma.tolov.count({ where: { userId, createdAt: { gt: soatOldin } } })) >= 15) {
+        return res.status(429).json({ error: 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.' });
+      }
+      tolov = await prisma.tolov.create({ data: { userId, tizim, tarif, summa, dostTelefonlar, manba } });
+    }
+    res.json({ ...tolovJson(tolov), kod: tolovKodi(tolov.id), url: tolovUrl(tolov) });
+  })
+);
+
+/** O'z buyurtmasi holati (ilova to'lovdan qaytganda tekshiradi) */
+tarifRouter.get(
+  '/tolov/:id',
+  ah(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const id = Number(req.params.id);
+    const t = Number.isSafeInteger(id) && id > 0 ? await prisma.tolov.findFirst({ where: { id, userId } }) : null;
+    if (!t) return res.status(404).json({ error: 'To‘lov topilmadi' });
+    res.json({ ...tolovJson(t), kod: tolovKodi(t.id) });
   })
 );
 
@@ -143,12 +198,23 @@ tarifAdminRouter.get(
   '/',
   ah(async (_req, res) => {
     const userSel = { select: { id: true, firstName: true, phone: true, email: true } };
-    const [sorovlar, obunalar, faolSoni, kutilayotgan] = await Promise.all([
+    const [sorovlar, obunalar, faolSoni, kutilayotgan, tolovlar] = await Promise.all([
       prisma.tarifSorov.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { user: userSel } }),
       prisma.obuna.findMany({ orderBy: { createdAt: 'desc' }, take: 300, include: { user: userSel } }),
       prisma.obuna.groupBy({ by: ['tarif'], where: { tugaydi: { gt: new Date() } }, _count: { _all: true } }),
       prisma.kutilayotganObuna.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+      // Onlayn to'lovlar (Payme / Click): faqat to'lov boshlangan yoki yakunlanganlari — tugmani bosib qaytganlar emas
+      prisma.tolov.findMany({
+        where: { OR: [{ holat: { not: 'kutilmoqda' } }, { tranzaksiyalar: { some: {} } }] },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: {
+          user: userSel,
+          tranzaksiyalar: { orderBy: { id: 'asc' }, select: { id: true, tashqiId: true, holat: true, yaratildi: true, otkazildi: true, bekorVaqti: true, sabab: true } },
+        },
+      }),
     ]);
+    const s = tolovSozlama();
     // So'rovdagi do'stlar raqamlari: qaysi biri ro'yxatdan o'tgan (admin formasi o'zi tanlaydi)
     const raqamlar = [...new Set(sorovlar.flatMap((s) => s.dostTelefonlar))];
     const egalar = raqamlar.length
@@ -164,6 +230,16 @@ tarifAdminRouter.get(
       obunalar,
       faol: Object.fromEntries(faolSoni.map((f) => [f.tarif, f._count._all])),
       kutilayotgan,
+      tolovlar: tolovlar.map((t) => ({ ...tolovJson(t), user: t.user, dostTelefonlar: t.dostTelefonlar, tranzaksiyalar: t.tranzaksiyalar })),
+      // Sozlama holati (kalitlarning o'zi berilmaydi) va kabinetlarga yoziladigan manzillar
+      tolovSozlama: {
+        payme: { yoqilgan: paymeYoqilgan(), test: s.payme.test, hisob: s.payme.hisob, manzil: `${s.sayt}/api/tolov/payme` },
+        click: {
+          yoqilgan: clickYoqilgan(), fiskal: !!s.click.merchantUserId,
+          prepare: `${s.sayt}/api/tolov/click/prepare`, complete: `${s.sayt}/api/tolov/click/complete`,
+        },
+        fiskal: fiskalYoqilgan(), mxik: s.fiskal.mxik, qadoq: s.fiskal.qadoq, qqs: s.fiskal.qqs,
+      },
     });
   })
 );
@@ -234,15 +310,9 @@ tarifAdminRouter.post(
     // To'langan summa: admin kiritgani, bo'lmasa variant narxi (1 oy, 3 oy chegirmali, do'stlar)
     const narx = b.narx != null && Number.isFinite(Number(b.narx)) ? Math.max(0, Math.trunc(Number(b.narx))) : variantNarx(t, oy, dostlar);
     const adminIzoh = String(b.izoh || '').trim().slice(0, 200);
-    const guruh = dostlar ? `Do‘stlar tarifi (${1 + dostIdlar.length + kutadigan.length}/${t.dostlar!.odam})` : '';
-    const dostIzoh = [`${guruh} — to‘lovchi ID ${userId}`, adminIzoh].filter(Boolean).join('. ');
 
     const ob = await prisma.$transaction(async (tx) => {
-      const asosiy = await obunaQosh(tx, userId, t.kod, oy, narx, [guruh && guruh + ' — to‘lovchi', adminIzoh].filter(Boolean).join('. '));
-      for (const d of dostIdlar) await obunaQosh(tx, d, t.kod, oy, 0, dostIzoh);
-      for (const phone of kutadigan) {
-        await tx.kutilayotganObuna.create({ data: { phone, tarif: t.kod, oy, izoh: dostIzoh.slice(0, 300), tolovchiId: userId } });
-      }
+      const { asosiy } = await tarifniYoq(tx, { userId, t, oy, dostlar, narx, dostIdlar, kutadigan, izoh: adminIzoh });
       if (b.sorovId) await tx.tarifSorov.updateMany({ where: { id: Number(b.sorovId) }, data: { holat: 'bajarildi' } });
       else await tx.tarifSorov.updateMany({ where: { userId, tarif: { startsWith: t.kod }, holat: 'yangi' }, data: { holat: 'bajarildi' } });
       return asosiy;

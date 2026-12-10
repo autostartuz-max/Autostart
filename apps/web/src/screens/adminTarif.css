@@ -80,3 +80,16 @@
 
 /* Kutilayotgan do'st obunalari jadvali sarlavhasi (2026-11-30) */
 .atf-kichik-sarlavha { margin: 0 0 10px; color: var(--db-text); font-size: 15px; font-weight: 800; }
+
+/* Onlayn to'lovlar (Payme / Click, 2026-12-11): sozlama holati va kabinet manzillari */
+.atf-tizimlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.atf-tizim { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px;
+  background: var(--db-card2); border: 1px solid var(--db-border); min-width: 0; }
+.atf-tizim-bosh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atf-tizim-bosh b { font-size: 15px; }
+.atf-tizim small { font-size: 12.5px; opacity: .75; line-height: 1.4; }
+.atf-tizim code, .atf-manzil code { font-size: 12px; word-break: break-all; }
+.atf-manzil { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--db-card, rgba(255, 255, 255, .04)); }
+.atf-manzil code { flex: 1; min-width: 0; }
+.atf-manzil button { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.atf-tr { display: flex; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }

@@ -14,6 +14,7 @@ import { darslikRouter, darslikAdminRouter } from './routes/darslik';
 import { avtomaktabRouter, avtomaktabAdminRouter } from './routes/avtomaktab';
 import { simRouter, simAdminRouter } from './routes/sim';
 import { tarifRouter, tarifAdminRouter } from './routes/tarif';
+import { tolovTizimRouter, tolovOchiqRouter } from './routes/tolov';
 import { requireAdmin } from './auth';
 import { rateLimit } from './rateLimit';
 
@@ -24,6 +25,9 @@ app.set('trust proxy', 1);
 // ishlatilayotganini oshkor qiladi — hujumchiga kerakli ma'lumot.
 app.disable('x-powered-by');
 app.use(cors());
+// Payme / Click serverimizni chaqiradi (2026-12-11): o'z o'quvchisi bor (Payme — text/json, Click — form) va
+// so'rov chegarasiga tushmasligi kerak — to'lov tasdig'i 429 bilan qaytsa, pul yechilib tarif yoqilmay qolardi
+app.use('/api/tolov', tolovTizimRouter);
 app.use(express.json({ limit: '5mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, devAuth: DEV_AUTH }));
@@ -65,6 +69,7 @@ app.use('/api/oktagon', oktagonRouter);
 app.use('/api/sim', simRouter);
 app.use('/api/admin/sim', requireAdmin, simAdminRouter);
 app.use('/api/tarif', tarifRouter);
+app.use('/api/tolov', tolovOchiqRouter);
 app.use('/api/admin/tarif', requireAdmin, tarifAdminRouter);
 app.use('/api/ball', ballRouter);
 // Shablon videolari, Smart darslar, avatar, dars jadvali (2026-12-03)

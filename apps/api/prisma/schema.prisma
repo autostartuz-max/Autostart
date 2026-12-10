@@ -158,6 +158,8 @@ model User {
   simNatijalar     SimNatija[]
   obunalar         Obuna[]
   tarifSorovlari   TarifSorov[]
+  // Onlayn to'lovlar (Payme / Click, 2026-12-11)
+  tolovlar         Tolov[]
   // Avtomaktab (2026-12-04): ustoz arizasi, ustozning guruhlari, o'quvchining guruhi, imtihon natijalari
   ustozAriza       UstozAriza?
   guruhlar         Guruh[]           @relation("GuruhUstozi")
@@ -457,6 +459,59 @@ model TarifSorov {
 
   @@index([holat, createdAt])
   @@index([userId])
+}
+
+/// Onlayn to'lov buyurtmasi (Payme / Click, 2026-12-11). Foydalanuvchi tarifni tanlab "Payme/Click orqali to'lash"ni
+/// bosganda yaratiladi; summa o'sha paytdagi narx va keyin o'zgarmaydi. To'lov tizimi tasdiqlasa (Payme
+/// PerformTransaction, Click Complete) tarif avtomatik yoqiladi — admin "Yoqish" bilan bir xil (do'stlar ham).
+/// Foydalanuvchi o'chirilsa yozuv qoladi (userId = null) — to'lov tizimi bilan solishtirish (GetStatement) uchun.
+model Tolov {
+  id             Int                @id @default(autoincrement())
+  userId         Int?
+  user           User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tizim          String // payme | click — buyurtma shu tizimga bog'langan, boshqasi orqali to'lanmaydi
+  tarif          String // variant: "premium:3:dostlar" (sorovKodi)
+  summa          Int // so'm
+  dostTelefonlar String[]           @default([])
+  /// kutilmoqda | tolandi | bekor | qaytarildi
+  holat          String             @default("kutilmoqda")
+  /// To'lov qayerdan boshlangan: sayt | ilova (qaytish sahifasidagi matn uchun)
+  manba          String             @default("sayt")
+  tolandi        DateTime?
+  /// To'lov bilan yoqilgan obunalar (to'lovchi va do'stlar) va kutilayotgan do'st obunalari — qaytarishda bekor qilinadi
+  obunalar       Int[]              @default([])
+  kutilayotgan   Int[]              @default([])
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  tranzaksiyalar TolovTranzaksiya[]
+
+  @@index([userId, createdAt])
+  @@index([holat, createdAt])
+}
+
+/// To'lov tizimidagi tranzaksiya. Payme'da bitta buyurtmaga bir nechta bo'lishi mumkin (biri bekor bo'lsa), Click'da —
+/// har urinish (click_trans_id). holat Payme qoidasida: 1 — yaratildi, 2 — o'tkazildi, -1 — o'tkazilmasdan bekor,
+/// -2 — o'tkazilgandan keyin bekor (pul qaytarildi).
+model TolovTranzaksiya {
+  id         Int       @id @default(autoincrement())
+  tolovId    Int
+  tolov      Tolov     @relation(fields: [tolovId], references: [id], onDelete: Cascade)
+  tizim      String // payme | click
+  tashqiId   String // Payme: tranzaksiya id (24 belgi), Click: click_trans_id
+  holat      Int       @default(1)
+  summa      Int // tiyin
+  /// Payme: tranzaksiya Payme'da yaratilgan vaqt (`time`) — GetStatement shu bo'yicha qidiradi
+  tizimVaqti DateTime?
+  yaratildi  DateTime  @default(now())
+  otkazildi  DateTime?
+  bekorVaqti DateTime?
+  sabab      Int?
+  /// Payme: account (kelganidek), fiskal chek ma'lumoti; Click: click_paydoc_id, fiskal chek natijasi
+  qoshimcha  Json?
+
+  @@unique([tizim, tashqiId])
+  @@index([tolovId])
+  @@index([tizim, tizimVaqti])
 }
 
 /// Bepul doimiy Premium — ustozlar (2026-11-30, @Hisobchi: "ma'lum raqamlar ustozlarga premium tarifni ochib

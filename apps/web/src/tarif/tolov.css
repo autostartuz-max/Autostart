@@ -1,0 +1,48 @@
+/* ===== Onlayn to'lov (Payme / Click, 2026-12-11): usul tanlash oynasi, qaytish sahifasi (/tolov/:kod),
+   ilovadagi "to'lov qabul qilindi" oynasi. Oynalar tarif.css dagi .tf-oyna (to'q karta) ustiga quriladi. ===== */
+
+/* ---------- To'lov usullari ---------- */
+.tl-usullar { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 12px; text-align: left; }
+.tl-usul { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px 10px 10px; box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; background: rgba(255, 255, 255, .06); color: var(--tf-matn);
+  font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s, background .15s; }
+.tl-usul:hover:not(:disabled) { border-color: rgba(255, 238, 0, .55); background: rgba(255, 255, 255, .09); }
+.tl-usul:active:not(:disabled) { transform: translateY(1px); }
+.tl-usul:disabled { opacity: .55; cursor: default; }
+.tl-usul:focus-visible { outline: 2px solid var(--tf-sariq); outline-offset: 2px; }
+/* Tizim nomi oq kvadratda o'z rangida (rasmiy logotip o'rniga — matn) */
+.tl-usul-belgi { flex: none; width: 52px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: #ffffff; font-size: 14px; font-weight: 900; letter-spacing: -.2px; }
+.tl-usul-payme .tl-usul-belgi { color: #0fb3bf; }
+.tl-usul-click .tl-usul-belgi { color: #1677ff; }
+.tl-usul-sorov .tl-usul-belgi { background: rgba(255, 238, 0, .14); color: var(--tf-sariq); }
+.tl-usul-sorov .tl-usul-belgi svg { width: 22px; height: 22px; }
+.tl-usul-matn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-usul-matn b { font-size: 16px; font-weight: 800; line-height: 1.2; }
+.tl-usul-matn small { color: var(--tf-xira); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.tl-usul-oxir { flex: none; width: 20px; height: 20px; color: var(--tf-xira); }
+.tl-aylan { animation: tl-aylan .8s linear infinite; }
+@keyframes tl-aylan { to { transform: rotate(360deg); } }
+.tl-izoh { margin: 0 0 4px !important; font-size: 13px !important; }
+.tl-xato { text-align: left; }
+
+/* ---------- Qaytish sahifasi: /tolov/:kod (kirmasdan ham ochiladi) ---------- */
+.tl-sahifa { position: fixed; inset: 0; z-index: 5; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column;
+  align-items: center; padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 80% at 50% 0%, #34322f 0%, #1f1e1d 60%); color: #fff;
+  font-family: 'Exo 2', system-ui, -apple-system, Roboto, sans-serif; }
+.tl-brend { margin: 4px 0 auto; font-size: 15px; font-weight: 900; letter-spacing: 3px; color: #ffee00; }
+.tl-natija { margin: 24px 0 auto; animation: none; max-height: none; overflow: visible; }
+.tl-natija .spinner { margin: 6px auto 16px; border-color: rgba(255, 255, 255, .14); border-top-color: #ffee00; }
+.tl-natija .tf-tugma + .tf-tugma, .tl-natija .tf-tugma + .tl-ikkinchi { margin-top: 10px; }
+.tl-ikkinchi { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 16px; background: none; color: var(--tf-matn);
+  font: inherit; font-size: 15px; font-weight: 800; text-decoration: none; cursor: pointer; }
+.tl-ikkinchi svg { width: 18px; height: 18px; }
+.tl-belgi-ogoh { background: rgba(255, 176, 32, .16) !important; color: #ffb020 !important; }
+.tl-belgi-kut { background: rgba(255, 238, 0, .12) !important; color: var(--tf-sariq) !important; }
+.tl-belgi-xira { background: rgba(255, 255, 255, .08) !important; color: var(--tf-xira) !important; }
+.tl-qongiroq { margin-top: 14px; color: var(--tf-xira); font-size: 13px; font-weight: 600; }
+.tl-qongiroq a { color: var(--tf-matn); font-weight: 800; text-decoration: none; white-space: nowrap; }
+.tl-qaytish { padding: 10px 12px; border-radius: 12px; background: rgba(59, 217, 127, .12); color: #c9f5dc !important; font-size: 14px !important; }
+@media (prefers-reduced-motion: reduce) { .tl-aylan { animation-duration: 2.4s; } }

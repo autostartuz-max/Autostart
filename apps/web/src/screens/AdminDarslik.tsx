@@ -344,11 +344,11 @@ export default function AdminDarslik() {
               <div className="adm-head">
                 <div className="adm-head-l">
                   <span className="am-ic"><GraduationCap size={20} /></span>
-                  <h1 className="adm-title">Darslik ({darsSoni} dars)</h1>
+                  <h1 className="adm-title">Darslik qo‘shish ({darsSoni} dars)</h1>
                 </div>
               </div>
               <p className="xt-lead">
-                Ilovadagi <b>O‘rganish → Darslik</b> bo‘limi. Darslar boblarga bo‘linadi, dars matni bloklardan tuziladi:
+                Ilova va saytdagi <b>O‘rganish → Darslik</b> bo‘limi. Darslar boblarga bo‘linadi, dars matni bloklardan tuziladi:
                 sarlavha, matn, rasm, eslatma, ro‘yxat va yo‘l belgilari (raqami yoziladi — rasmi «Yo‘l belgilari»
                 katalogidan olinadi). <b>Qoralama</b> darsni faqat admin ko‘radi. Matn lotinda yoziladi — kirill yozuviga
                 ilova o‘zi o‘giradi.

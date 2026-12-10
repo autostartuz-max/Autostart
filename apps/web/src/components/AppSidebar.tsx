@@ -143,9 +143,10 @@ export default function AppSidebar({ active, open = false, onClose, wrong = 0 }:
             <button className={'db-navi' + (active === '/smart/boshqaruv' ? ' active' : '')} onClick={() => go('/smart/boshqaruv')}>
               <Sparkles size={18} /> <span>Smart darslar</span>
             </button>
-            {/* Darslik (2026-12-04): ilovadagi "O'rganish → Darslik" nazariy darslari */}
+            {/* Darslik boshqaruvi (2026-12-04): "O'rganish → Darslik" nazariy darslarini yozish.
+                2026-12-10 egasi: nomi "Darslik qo'shish" — O'rganishdagi o'qish bandi "Darslik" bilan adashmasin */}
             <button className={'db-navi' + (active === '/darslik/boshqaruv' ? ' active' : '')} onClick={() => go('/darslik/boshqaruv')}>
-              <GraduationCap size={18} /> <span>Darslik</span>
+              <GraduationCap size={18} /> <span>Darslik qo‘shish</span>
             </button>
             <button className={'db-navi' + (active === '/belgilar/boshqaruv' ? ' active' : '')} onClick={() => go('/belgilar/boshqaruv')}>
               <SignpostBig size={18} /> <span>Yo‘l belgilari</span>

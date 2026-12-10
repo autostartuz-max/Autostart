@@ -11,17 +11,43 @@ import {
 export { NAMUNA_SONIYA, AUDIO_NAMUNA_SONIYA };
 
 /**
- * SIQILGAN NUSXA (720p) VA MUQOVA
+ * SIQILGAN NUSXA (1080p) VA MUQOVA
  *
  * Asl fayl — 4K, 20–30 Mbit/s, 1,5–2,7 GB. Ko'rish uchun sayt ham, ilova ham yonidagi siqilgan nusxani
- * oladi (~0,9 Mbit/s, 20 baravar yengil) — 4K ni server ham, talabaning interneti ham tez bera olmasdi
- * (2026-11-14). Ro'yxatlarda esa videoning o'zi emas, kichik JPEG muqova ko'rsatiladi.
+ * oladi — 4K ni server ham, talabaning interneti ham tez bera olmasdi (2026-11-14). Ro'yxatlarda esa
+ * videoning o'zi emas, kichik JPEG muqova ko'rsatiladi.
  * 2026-12-04 dan siqish tugagach asl fayl o'chiriladi (aslniAlmashtir, pastda) — disk yetmay qolayotgan edi.
  *
  * Siqish ffmpeg bilan, fonda bajariladi — admin yuklash tugagach kutib
  * turmaydi. ffmpeg o'rnatilmagan bo'lsa hech narsa buzilmaydi: nusxa
  * yaratilmaydi, ilova asl faylni oladi (avvalgidek).
  */
+
+/**
+ * Siqish sozlamasi (2026-12-10, egasi: "Shablon video sifati juda yomon — 1.5 GB li videoni 18 MB qilib qo'yibdi").
+ * Avval 720p, CRF 28, "veryfast" edi: 9:49 lik 19-shablon videosi ~0,25 Mbit/s bo'lib qolgan, ustoz ko'rsatayotgan
+ * ekrandagi test matni o'qib bo'lmas darajada xira chiqqan. Endi:
+ *   - 1080p — uzun tomoni 1920 gacha (tik video ham), kichik video kattalashtirilmaydi;
+ *   - CRF 23, "fast" — ekrandagi mayda matn tiniq; jim sahna (ustoz + ekran) ~1 Mbit/s: 10 daqiqa ≈ 70–130 MB;
+ *   - 3 Mbit/s cho'qqi chegarasi — harakatli avtodrom videosi ham mobil internetda oqadi;
+ *   - yuv420p, High profil — 10 bitli telefon videosi ham hamma Android'da ochilsin;
+ *   - ovoz 128 kbit/s.
+ * Sinov (4K, mayda matnli ekran, kamera shovqini bilan): eski — 0,22 Mbit/s, matn yoyilib ketgan; yangi — 1,1 Mbit/s,
+ * matn tiniq; CRF 21 + 4 Mbit/s (3,7 Mbit/s) ko'zga deyarli farq qilmadi — keraksiz og'ir.
+ * Eski (xira) nusxalarni qayta siqib bo'lmaydi — asli o'chirilgan; admin videoni qayta yuklaydi.
+ */
+const KODLASH = [
+  '-vf', "scale='if(gte(iw,ih),min(1920,iw),-2)':'if(gte(iw,ih),-2,min(1920,ih))'",
+  '-c:v', 'libx264', '-preset', 'fast', '-crf', '23', '-maxrate', '3M', '-bufsize', '6M',
+  '-pix_fmt', 'yuv420p', '-profile:v', 'high',
+  '-c:a', 'aac', '-b:a', '128k',
+  '-movflags', '+faststart',
+];
+
+/** Linux serverda ffmpeg eng past ustuvorlikda (nice 19) — siqish faqat bo'sh protsessor vaqtini oladi, sayt sekinlashmaydi */
+function ffmpegFonda(args: string[]) {
+  return process.platform === 'win32' ? spawn('ffmpeg', args) : spawn('nice', ['-n', '19', 'ffmpeg', ...args]);
+}
 
 /** Bir vaqtda bitta ffmpeg — server boshqa ish qilolmay qolmasin */
 const navbat: string[] = [];
@@ -82,7 +108,7 @@ export function muqovaYasa(fileName: string): Promise<boolean> {
  * urinishlar — kodlash variantlari (birinchisi o'tmasa keyingisi: tez nusxalash, keyin qayta siqish).
  */
 const COPY_MP4 = ['-c', 'copy', '-movflags', '+faststart'];
-const SIQ_MP4 = ['-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart'];
+const SIQ_MP4 = KODLASH;
 const kesishJarayon = new Map<string, Promise<boolean>>();
 function boshiniKes(kirish: string, chiqish: string, soniya: number, urinishlar: string[][], format: string): Promise<boolean> {
   try { if (fs.statSync(chiqish).size > 0) return Promise.resolve(true); } catch { /* hali yo'q */ }
@@ -109,7 +135,7 @@ function boshiniKes(kirish: string, chiqish: string, soniya: number, urinishlar:
   return p;
 }
 
-/** Amaliy mashg'ulot namunasi: siqilgan nusxa bo'lsa undan (-c copy, bir soniyada), bo'lmasa asl fayldan 720p ga siqib */
+/** Amaliy mashg'ulot namunasi: siqilgan nusxa bo'lsa undan (-c copy, bir soniyada), bo'lmasa asl fayldan siqib */
 export function namunaYasa(fileName: string): Promise<boolean> {
   const mobil = mobilNusxaBormi(fileName);
   const kirish = mobil ? mobilFilePath(fileName) : lessonFilePath(fileName);
@@ -285,7 +311,7 @@ export async function asllarniAlmashtir() {
   if (jami) console.log(`[video] eski asl fayllar: ${(jami / 1024 ** 3).toFixed(1)} GB bo'shadi`);
 }
 
-/** Bitta faylni siqadi: 720p, H.264, faststart (birinchi kadr tez ochilsin) */
+/** Bitta faylni siqadi: 1080p, H.264 (KODLASH), faststart (birinchi kadr tez ochilsin) */
 export function siq(fileName: string): Promise<void> {
   const kirish = lessonFilePath(fileName);
   const chiqish = mobilFilePath(fileName);
@@ -295,13 +321,9 @@ export function siq(fileName: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!fs.existsSync(kirish)) return reject(new Error('asl fayl yo‘q: ' + fileName));
 
-    const p = spawn('ffmpeg', [
+    const p = ffmpegFonda([
       '-y', '-i', kirish,
-      // Balandligi 720 dan katta bo'lsa kichraytiramiz, kichigiga tegmaymiz
-      '-vf', "scale='min(1280,iw)':-2",
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28',
-      '-c:a', 'aac', '-b:a', '96k',
-      '-movflags', '+faststart',
+      ...KODLASH,
       // Format ochiq ko'rsatiladi: chiqish fayli `.tmp` bilan tugagani uchun
       // ffmpeg uni kengaytmasidan aniqlay olmaydi va "Unable to find a
       // suitable output format" deb to'xtab qoladi.

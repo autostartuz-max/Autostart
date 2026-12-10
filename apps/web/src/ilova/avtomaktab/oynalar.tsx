@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, KeyRound, Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, Crown, KeyRound, Pencil, Trash2 } from 'lucide-react';
 import PastkiOyna from '../../components/PastkiOyna';
-import { api, type AvtomaktabHolat } from '../../api';
+import { api, type AvtomaktabHolat, type UstozTopilgan } from '../../api';
+import { Avatar } from '../avatarlar';
+import { telKorinish } from './yordam';
 import './avtomaktab.css';
 
 /** Avtomaktab pastki oynalari (2026-12-04): ustoz arizasi, guruh ochish/nomi, tasdiq, guruh menyusi */
@@ -26,27 +28,47 @@ function useBajar() {
   return { band, xato, bajar };
 }
 
-/** "Ustoz bo'lish" — ism va avtomaktab nomi bilan ariza; admin tasdiqlaydi */
-export function UstozArizaOyna({ holat, ism: boshIsm, onClose, onYuborildi }: {
-  holat: AvtomaktabHolat;
+/** Raqam maydonida 9 ta raqam (operator kodi bilan) yoki +998 bilan 12 ta bo'lsa — to'liq */
+const raqamToliq = (t: string) => {
+  const d = t.replace(/\D/g, '');
+  return d.length === 9 || (d.length === 12 && d.startsWith('998'));
+};
+
+/**
+ * "Ustozlar sahifasi" (2026-12-04 — "Ustoz bo'lish"; 2026-12-10, @Hisobchi: "«Ustozlar sahifasi» deylik, «Ustoz
+ * bo'lish» o'xshamayapti" va "ustoz o'zining tel raqamini qo'shsin"): ism, avtomaktab va o'quvchilar ustozni
+ * topadigan raqam. Ustoz bo'lmasa — ariza (admin tasdiqlaydi); ustoz bo'lsa (profil: true) — ma'lumotini yangilaydi.
+ */
+export function UstozArizaOyna({ holat, ism: boshIsm, profil, onClose, onYuborildi }: {
+  holat: Pick<AvtomaktabHolat, 'ariza' | 'telefon' | 'hisobTelefon'>;
   ism: string;
+  /** Ustozning o'z profili (raqam, ism, avtomaktab) — ariza emas */
+  profil?: boolean;
   onClose: () => void;
   onYuborildi: (a: AvtomaktabHolat['ariza']) => void;
 }) {
   const [ism, setIsm] = useState(holat.ariza?.ism || boshIsm);
   const [maktab, setMaktab] = useState(holat.ariza?.maktab || '');
+  const [telefon, setTelefon] = useState(() => telKorinish(holat.ariza?.telefon || holat.hisobTelefon || ''));
   const { band, xato, bajar } = useBajar();
-  const kutilmoqda = holat.ariza?.holat === 'kutilmoqda';
+  const kutilmoqda = !profil && holat.ariza?.holat === 'kutilmoqda';
 
   return (
-    <PastkiOyna title="Ustoz bo‘lish" subtitle="Avtomaktabda dars beruvchi ustozlar uchun" onClose={onClose} className="avt-oyna">
-      <ul className="avt-afzal">
-        <li>O‘quvchilaringizni guruhga yig‘asiz — har birining imtihonga tayyorligini foizda ko‘rasiz</li>
-        <li>Kim qaysi savollarda xato qilayotgani, nechta bilet yechgani va imtihondan o‘tgani</li>
-        <li>Barcha imkoniyatlar ustozlar uchun bepul ochiladi</li>
-      </ul>
+    <PastkiOyna
+      title={profil ? 'Ustoz profili' : 'Ustozlar sahifasi'}
+      subtitle={profil ? 'O‘quvchilaringiz sizni shu ma’lumot bo‘yicha topadi' : 'Avtomaktabda dars beruvchi ustozlar uchun'}
+      onClose={onClose}
+      className="avt-oyna"
+    >
+      {!profil && (
+        <ul className="avt-afzal">
+          <li>O‘quvchilaringiz sizni telefon raqamingiz yoki ismingiz bo‘yicha topib, guruhingizga qo‘shiladi</li>
+          <li>Har birining imtihonga tayyorligi, qaysi mavzu va testlarda qiynalayotgani, nechta test yechgani ko‘rinadi</li>
+          <li>Barcha imkoniyatlar ustozlar uchun bepul ochiladi</li>
+        </ul>
+      )}
       {kutilmoqda && <div className="avt-ogoh">Arizangiz yuborilgan — admin ko‘rib chiqmoqda. Ma’lumotni o‘zgartirib, qayta yuborishingiz mumkin.</div>}
-      {holat.ariza?.holat === 'rad' && <div className="avt-ogoh qizil">Oldingi arizangiz tasdiqlanmagan. Ma’lumotni aniqlashtirib, qayta yuboring.</div>}
+      {!profil && holat.ariza?.holat === 'rad' && <div className="avt-ogoh qizil">Oldingi arizangiz tasdiqlanmagan. Ma’lumotni aniqlashtirib, qayta yuboring.</div>}
       {!holat.telefon && <div className="avt-ogoh qizil">Ariza uchun hisobingizda telefon raqami bo‘lishi kerak (telefon bilan ro‘yxatdan o‘ting).</div>}
       <label className="avt-maydon">
         <span>Ism-familiyangiz</span>
@@ -56,18 +78,118 @@ export function UstozArizaOyna({ holat, ism: boshIsm, onClose, onYuborildi }: {
         <span>Qaysi avtomaktabda dars berasiz</span>
         <input value={maktab} onChange={(e) => setMaktab(e.target.value)} maxLength={120} placeholder="Masalan: Autostart, Chilonzor filiali" />
       </label>
+      <label className="avt-maydon">
+        <span>Telefon raqamingiz</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          value={telefon}
+          onChange={(e) => setTelefon(e.target.value.replace(/[^\d+ ()-]/g, '').slice(0, 20))}
+          placeholder="+998 90 123 45 67"
+          autoComplete="tel"
+          data-notr
+        />
+        <small className="avt-maydon-izoh">O‘quvchilar sizni shu raqam (yoki uning oxirgi raqamlari) bo‘yicha topib, guruhingizga qo‘shiladi</small>
+      </label>
       {xato && <div className="avt-xato" role="alert">{xato}</div>}
       <button
         type="button"
         className="avt-tugma"
-        disabled={band || !holat.telefon || ism.trim().length < 2 || maktab.trim().length < 2}
+        disabled={band || !holat.telefon || ism.trim().length < 2 || maktab.trim().length < 2 || !raqamToliq(telefon)}
         onClick={async () => {
           let a: AvtomaktabHolat['ariza'] = null;
-          if (await bajar(async () => { a = (await api.ustozAriza(ism.trim(), maktab.trim())).ariza; })) onYuborildi(a);
+          if (await bajar(async () => { a = (await api.ustozAriza(ism.trim(), maktab.trim(), telefon)).ariza; })) onYuborildi(a);
         }}
       >
-        {band ? 'Yuborilmoqda…' : kutilmoqda ? 'Qayta yuborish' : 'Ariza yuborish'}
+        {band ? (profil ? 'Saqlanmoqda…' : 'Yuborilmoqda…') : profil ? 'Saqlash' : kutilmoqda ? 'Qayta yuborish' : 'Ariza yuborish'}
       </button>
+    </PastkiOyna>
+  );
+}
+
+/** Premium taklifi: ustoz guruhiga qo'shilish Premium tarifida (qidirib topish ham, kod ham) */
+function PremiumBlok({ onPremium, onClose }: { onPremium: () => void; onClose: () => void }) {
+  return (
+    <div className="avt-premium">
+      <Crown aria-hidden="true" />
+      <b>Ustoz guruhiga qo‘shilish — Premium tarifida</b>
+      <p>Ustozingiz imtihonga tayyorligingizni, qaysi mavzu va testlarda qiynalayotganingizni ko‘rib, sizga yo‘l-yo‘riq beradi. Premiumda barcha video darslar, avtodrom mashg‘ulotlari va audio sharhlar ham ochiladi.</p>
+      <button type="button" className="avt-tugma" onClick={onPremium}>Premium tarifini olish</button>
+      <button type="button" className="avt-tugma ikkinchi" onClick={onClose}>Keyinroq</button>
+    </div>
+  );
+}
+
+/** Guruh kodi bilan qo'shilmoqchi bo'lgan, lekin Premium'da bo'lmagan o'quvchiga */
+export function PremiumOyna({ onClose, onPremium }: { onClose: () => void; onPremium: () => void }) {
+  return (
+    <PastkiOyna title="Ustoz guruhiga qo‘shilish" onClose={onClose} className="avt-oyna">
+      <PremiumBlok onPremium={onPremium} onClose={onClose} />
+    </PastkiOyna>
+  );
+}
+
+/**
+ * Topilgan ustoz (2026-12-10, @Hisobchi): o'quvchi tanlaydi va "Ustoz guruhiga qo'shilish"ni bosadi. Premium bo'lmasa
+ * qo'shilish o'rniga Premium taklifi ("bosishdan avval Premiumni sotib olishni tavsiya qiladi; oldin Premiumda turgan
+ * o'quvchi bemalol qo'shiladi"). Ustozning bir nechta guruhi bo'lsa — o'quvchi guruhini tanlaydi.
+ */
+export function UstozTanlashOyna({ ustoz, premium, onClose, onQoshil, onPremium }: {
+  ustoz: UstozTopilgan;
+  premium: boolean;
+  onClose: () => void;
+  /** Qo'shilish (guruhId — bir nechta guruh bo'lsa tanlangani). Xato bo'lsa — matni bilan otiladi */
+  onQoshil: (guruhId?: number) => Promise<unknown>;
+  onPremium: () => void;
+}) {
+  const [guruhId, setGuruhId] = useState<number | undefined>(ustoz.guruhlar.length > 1 ? undefined : ustoz.guruhlar[0]?.id);
+  const [premiumKerak, setPremiumKerak] = useState(!premium);
+  const { band, xato, bajar } = useBajar();
+  const tanlash = ustoz.guruhlar.length > 1;
+  return (
+    <PastkiOyna title="Ustoz guruhiga qo‘shilish" onClose={onClose} className="avt-oyna">
+      <div className="avt-ustoz-karta">
+        <Avatar url={ustoz.av} ism={ustoz.ism} className="avt-qator-av" />
+        <span className="avt-guruh-t">
+          <b>{ustoz.ism}</b>
+          <small>{ustoz.maktab}</small>
+          {ustoz.tel && <small data-notr>{ustoz.tel}</small>}
+        </span>
+      </div>
+      {premiumKerak ? (
+        <PremiumBlok onPremium={onPremium} onClose={onClose} />
+      ) : (
+        <>
+          {tanlash && (
+            <div className="avt-tanlov" role="radiogroup" aria-label="Guruhni tanlang">
+              <span className="avt-xira">Qaysi guruhda o‘qiysiz?</span>
+              {ustoz.guruhlar.map((g) => (
+                <button key={g.id} type="button" role="radio" aria-checked={guruhId === g.id}
+                  className={'avt-menyu-band' + (guruhId === g.id ? ' tanlangan' : '')} onClick={() => setGuruhId(g.id)}>
+                  <span><b>{g.nom}</b><small>{g.soni} o‘quvchi</small></span>
+                </button>
+              ))}
+            </div>
+          )}
+          {xato && <div className="avt-xato" role="alert">{xato}</div>}
+          <button
+            type="button"
+            className="avt-tugma"
+            disabled={band || (tanlash && !guruhId)}
+            onClick={() => bajar(async () => {
+              try {
+                await onQoshil(guruhId);
+              } catch (e: any) {
+                // Tarif tugagan bo'lishi mumkin — server Premium so'radi
+                if (e?.status === 402) { setPremiumKerak(true); return; }
+                throw e;
+              }
+            })}
+          >
+            {band ? 'Qo‘shilmoqda…' : 'Ustoz guruhiga qo‘shilish'}
+          </button>
+        </>
+      )}
     </PastkiOyna>
   );
 }

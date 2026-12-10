@@ -47,6 +47,13 @@
   text-overflow: ellipsis;
 }
 .ilv .ilv-pr-id { color: var(--ilv-matn2); font-size: var(--ilv-shr-yozuv); font-weight: 600; line-height: 16px; }
+/* "✓ Autostart o'quvchisi" (2026-12-10): telefoni avtomaktab tizimida (ERP) topilgan. Ism kartasi yorug' mavzuda ham
+   to'q — rang ikkala mavzuda bir xil */
+.ilv .ilv-pr-autostart {
+  display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; margin-top: 4px; padding: 3px 9px 3px 7px;
+  border-radius: 999px; background: rgba(59, 217, 127, .16); color: #3bd97f; font-size: 12px; font-weight: 800; line-height: 16px;
+}
+.ilv .ilv-pr-autostart svg { width: 13px; height: 13px; stroke-width: 3.2; }
 
 /* Daraja nomi — .ilv-asosiy-sarlavha ("TEST YECHISH": 32px 800 italic katta harf, sariq);
    ostida keyingi daraja, pastda ball sonlari va progress (.ilv-asosiy-sonlar / -progress) */
@@ -210,7 +217,7 @@
 .ilv .ilv-pr-sozlama > .ilv-pr-sozlama-ik { color: var(--ilv-sariq); }
 .ilv .ilv-pr-sozlama > .ilv-pr-sozlama-strelka { color: var(--ilv-matn2); }
 
-/* ---------- Avtomaktab (2026-12-04, egasining maketi): Guruhim, Ustoz bo'lish / Guruhlarim ---------- */
+/* ---------- Avtomaktab (2026-12-04, egasining maketi): Guruhim, Ustozlar sahifasi / Guruhlarim ---------- */
 .ilv .ilv-pr-avt-sarlavha {
   margin: 6px 4px 8px; color: var(--ilv-matn2); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
 }

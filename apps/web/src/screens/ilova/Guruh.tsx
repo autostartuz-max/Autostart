@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Copy, MoreVertical, Share2, Users } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import { api, type GuruhBatafsil } from '../../api';
 import { qolganKun, sanaKaliti } from '../../components/ImtihonSanasi';
 import { Avatar } from '../../ilova/avatarlar';
-import { AvtEkran, AvtTepa, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
+import { AvtEkran, AvtTepa, TAYYOR_FOIZ, YAQIN_FOIZ, faollikMatn, foizRang, tayyorlikToifa } from '../../ilova/avtomaktab/yordam';
 import { GuruhMenyu, MaydonOyna, TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
+
+/** Ro'yxatda birdaniga ko'rinadigan o'quvchilar ("Yana N ta" bilan qolgani) */
+const KORINADI = 25;
 
 /**
  * Ilova: ustozning guruh sahifasi (/guruhlar/:id, maket 2-rasm): o'rtacha tayyorlik, imtihongacha qolgan kun,
  * tayyor/yaqin/qolgan, taklif kodi va o'quvchilar tayyorlik bo'yicha (faqat ustozga ko'rinadi).
+ * 2026-12-10: guruh qiynalayotgan mavzular, faollik bo'yicha tartib va haftadagi savollar soni.
  */
 export default function Guruh() {
   const { id } = useParams();
@@ -21,6 +25,9 @@ export default function Guruh() {
   const [xato, setXato] = useState('');
   const [oyna, setOyna] = useState<'' | 'menyu' | 'nom' | 'sana' | 'kod' | 'ochir'>('');
   const [xabar, setXabar] = useState('');
+  // Tartib: tayyorlik (maketdagidek, o'rin bilan) yoki faollik (oxirgi ishlagani yuqorida) — 2026-12-10
+  const [tartib, setTartib] = useState<'tayyorlik' | 'faollik'>('tayyorlik');
+  const [hammasi, setHammasi] = useState(false);
 
   const yukla = useCallback(() => {
     api.guruh(gid).then(setG).catch((e: any) => setXato(e?.message || 'Yuklab bo‘lmadi'));
@@ -31,7 +38,7 @@ export default function Guruh() {
     if (!g) return;
     const matn =
       `Autostart ilovasida «${g.nom}» guruhimga qo‘shiling.\n` +
-      `Profil → Avtomaktab → Guruhim bo‘limida shu kodni kiriting: ${g.kod}`;
+      `Profil → Avtomaktab → «Ustozimni guruhiga qo‘shilish» bo‘limida shu kodni kiriting: ${g.kod}`;
     setXabar('');
     try {
       const { Share } = await import('@capacitor/share');
@@ -51,6 +58,17 @@ export default function Guruh() {
   const k = sanaKaliti(g?.imtihon);
   const qoldi = k ? qolganKun(k) : -1;
   const qolgan = g ? n - g.tayyor - g.yaqin : 0;
+  // Server tayyorlik bo'yicha beradi (o'rin); faollik — oxirgi javob vaqti, keyin haftadagi savollar
+  const orinlar = useMemo(() => new Map((g?.oquvchilar || []).map((o, i) => [o.id, i + 1])), [g]);
+  const tartibli = useMemo(() => {
+    const l = [...(g?.oquvchilar || [])];
+    if (tartib === 'faollik') {
+      const t = (s: string | null) => (s ? new Date(s).getTime() : 0);
+      l.sort((a, b) => t(b.oxirgi) - t(a.oxirgi) || (b.hafta || 0) - (a.hafta || 0));
+    }
+    return l;
+  }, [g, tartib]);
+  const korinadi = hammasi ? tartibli : tartibli.slice(0, KORINADI);
 
   return (
     <AvtEkran>
@@ -70,7 +88,7 @@ export default function Guruh() {
             <div className="avt-umumiy-bosh">
               <div>
                 <b className="avt-katta-foiz">{g.ortacha}%</b>
-                <span className="avt-xira">o‘rtacha tayyorlik · {n} o‘quvchi</span>
+                <span className="avt-xira">o‘rtacha tayyorlik · {n} o‘quvchi{g.faol ? ` · ${g.faol} faol` : ''}</span>
               </div>
               <button type="button" className={'avt-kun' + (qoldi < 0 ? ' bosh' : '')} onClick={() => setOyna('sana')}>
                 {qoldi >= 0 ? <><b>{qoldi}</b><span>{qoldi === 0 ? 'imtihon bugun' : 'kun qoldi'}</span></> : <span>Imtihon sanasi</span>}
@@ -87,29 +105,61 @@ export default function Guruh() {
             </ul>
           </section>
 
+          {/* Guruh qiynalayotgan mavzular (2026-12-10): o'quvchilarning ochiq xatolari mavzu bo'yicha */}
+          {!!g.qiyinMavzular?.length && (
+            <section className="avt-karta">
+              <div className="avt-karta-bosh">
+                <h2>Qiynalayotgan mavzular</h2>
+              </div>
+              <p className="avt-karta-izoh">Oxirgi javobi xato bo‘lgan savollar — shu mavzularni darsda qayta tushuntiring</p>
+              <ul className="avt-mavzular">
+                {g.qiyinMavzular.map((m) => (
+                  <li key={m.id}>
+                    <div className="avt-mavzu-bosh">
+                      <span>{m.nom}</span>
+                      <b className={'avt-rang-' + foizRang(m.foiz)}>{m.foiz}%</b>
+                    </div>
+                    <div className="avt-chiziq" aria-hidden="true"><i className={foizRang(m.foiz)} style={{ width: m.foiz + '%' }} /></div>
+                    <small>{m.xato} ta ochiq xato · {m.odam} o‘quvchida</small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <div className="avt-bolim">
             <b>O‘quvchilar · {n}</b>
-            <span>tayyorlik bo‘yicha · faqat sizga ko‘rinadi</span>
+            {n > 1 ? (
+              <span className="avt-saralash" role="group" aria-label="Tartib">
+                <button type="button" className={tartib === 'tayyorlik' ? 'on' : ''} aria-pressed={tartib === 'tayyorlik'} onClick={() => setTartib('tayyorlik')}>Tayyorlik</button>
+                <button type="button" className={tartib === 'faollik' ? 'on' : ''} aria-pressed={tartib === 'faollik'} onClick={() => setTartib('faollik')}>Faollik</button>
+              </span>
+            ) : (
+              <span>faqat sizga ko‘rinadi</span>
+            )}
           </div>
           {n === 0 && (
             <div className="avt-bosh">
               <Users aria-hidden="true" />
-              <p>Hali hech kim qo‘shilmagan. Guruh kodini o‘quvchilaringizga yuboring.</p>
+              <p>Hali hech kim qo‘shilmagan. O‘quvchilaringizga raqamingizni yoki guruh kodini yuboring.</p>
             </div>
           )}
           <div className="avt-royxat">
-            {g.oquvchilar.map((o, i) => (
+            {korinadi.map((o) => (
               <button key={o.id} type="button" className="avt-karta avt-oquvchi-qator" onClick={() => nav(`/guruhlar/${g.id}/oquvchi/${o.id}`)}>
-                <span className="avt-orin">{i + 1}</span>
+                {tartib === 'tayyorlik' && <span className="avt-orin">{orinlar.get(o.id)}</span>}
                 <Avatar url={o.av} ism={o.ism} className="avt-qator-av" />
                 <span className="avt-guruh-t">
                   <b>{o.ism}</b>
-                  <small>{faollikMatn(o.oxirgi)}</small>
+                  <small>{faollikMatn(o.oxirgi)}{o.hafta ? ` · haftada ${o.hafta} savol` : ''}</small>
                 </span>
                 <span className={'avt-foiz ' + tayyorlikToifa(o.tayyorlik)}>{o.tayyorlik}%</span>
               </button>
             ))}
           </div>
+          {!hammasi && n > KORINADI && (
+            <button type="button" className="avt-tugma ikkinchi avt-yana" onClick={() => setHammasi(true)}>Yana {n - KORINADI} ta o‘quvchi</button>
+          )}
 
           {/* Taklif kodi — maketda yo'q, lekin o'quvchilar shu bilan qo'shiladi: ro'yxat ostida */}
           <section className="avt-karta avt-kod-karta">
@@ -120,7 +170,7 @@ export default function Guruh() {
               </button>
             </div>
             <button type="button" className="avt-tugma kichik" onClick={ulash}><Share2 aria-hidden="true" /> Ulashish</button>
-            <p className="avt-kod-izoh">O‘quvchilar ilovada Profil → Avtomaktab → «Guruhim»da shu kodni kiritadi.</p>
+            <p className="avt-kod-izoh">O‘quvchilar ilovada Profil → Avtomaktab → «Ustozimni guruhiga qo‘shilish»da sizni raqamingiz yoki ismingiz bo‘yicha topadi yoki shu kodni kiritadi.</p>
             {xabar && <div className="avt-xabar" role="status">{xabar}</div>}
           </section>
         </>

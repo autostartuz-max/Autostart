@@ -2,17 +2,21 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
-import { api, type OquvchiBatafsil } from '../../api';
+import { api } from '../../api';
 import { AvtEkran, AvtTepa, OquvchiTana, qachondanBeri } from '../../ilova/avtomaktab/yordam';
 import { TasdiqOyna } from '../../ilova/avtomaktab/oynalar';
+import Tahlil from '../../ilova/avtomaktab/Tahlil';
 
-/** Ilova: o'quvchi sahifasi — ustoz ko'radi (/guruhlar/:id/oquvchi/:uid, maket 1-rasm). Savat — guruhdan chiqarish */
+/**
+ * Ilova: o'quvchi sahifasi — ustoz ko'radi (/guruhlar/:id/oquvchi/:uid, maket 1-rasm). Savat — guruhdan chiqarish.
+ * 2026-12-10: ostida tahlil — qiynalayotgan mavzular, shablon testlari, xato savollari, oxirgi 7 kun, imtihonlar.
+ */
 export default function Oquvchi() {
   const { id, uid } = useParams();
   const gid = Number(id);
   const oid = Number(uid);
   const orqaga = useOrqaga('/guruhlar/' + gid);
-  const [d, setD] = useState<{ guruh: { id: number; nom: string; soni: number }; qoshilgan: string; orin: number; oquvchi: OquvchiBatafsil } | null>(null);
+  const [d, setD] = useState<Awaited<ReturnType<typeof api.guruhOquvchi>> | null>(null);
   const [xato, setXato] = useState('');
   const [ochir, setOchir] = useState(false);
 
@@ -43,6 +47,8 @@ export default function Oquvchi() {
           }
         />
       )}
+      {/* Qaysi mavzu va testlarda qiynalayotgani (2026-12-10; eski serverda yo'q) */}
+      {d?.tahlil && <Tahlil t={d.tahlil} />}
       {ochir && d && (
         <TasdiqOyna
           title="Guruhdan chiqarish"

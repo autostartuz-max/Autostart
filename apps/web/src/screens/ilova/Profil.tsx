@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { CalendarClock, ChevronRight, Crown, GraduationCap, MapPin, Pencil, Presentation, Receipt, Share2, Trophy, Zap } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, Crown, GraduationCap, MapPin, Pencil, Presentation, Receipt, Share2, Trophy, Zap } from 'lucide-react';
 import { KalendarGlif, SozlamaGlif } from '../../ilova/komponentlar/Glif';
 import ReytingOyna from '../../ilova/ReytingOyna';
 import CoinOyna, { COIN_SABABLAR } from '../../ilova/CoinOyna';
@@ -75,7 +75,7 @@ export default function ProfilIlova() {
   const [xabar, setXabar] = useState('');
   // Profil oynalari: imtihon sanasi, toifa, hudud, reyting (hudud bo'yicha), to'lovlarim, coinlar nima evaziga
   const [oyna, setOyna] = useState<'' | 'sana' | 'toifa' | 'hudud' | 'reyting' | 'tolovlar' | 'coin' | 'avatar' | 'jadval' | 'ustoz'>('');
-  // Avtomaktab (2026-12-04): guruhim, ustoz bo'lish / guruhlarim
+  // Avtomaktab (2026-12-04): guruhim, ustozlar sahifasi / guruhlarim
   const [avt, setAvt] = useState<AvtomaktabHolat | null>(null);
   const tarif = useTarif();
   // Saqlangandan keyin: javobdagi foydalanuvchini qo'yamiz va /me ni yangilaymiz (Bosh sahifa ham shundan oladi)
@@ -175,6 +175,10 @@ export default function ProfilIlova() {
                 ID: {id}{Number.isFinite(yil) ? ` · ${yil}-yildan beri a’zo` : ''}
               </span>
             )}
+            {/* ERP'da topilgan (telefoni Autostart avtomaktabi o'quvchisi) — 2026-12-10, @Hisobchi */}
+            {avt?.autostart && (
+              <span className="ilv-pr-autostart"><Check aria-hidden="true" /> Autostart o‘quvchisi</span>
+            )}
           </div>
           {ball && d && <DarajaLogo nom={d.nom} size={58} className="ilv-pr-logo" />}
         </div>
@@ -252,21 +256,38 @@ export default function ProfilIlova() {
         <ChevronRight aria-hidden="true" className="ilv-pr-sozlama-strelka" />
       </button>
 
-      {/* Avtomaktab (2026-12-04, egasining maketi): o'quvchi — ustoz guruhiga qo'shiladi; ustoz — guruhlari */}
+      {/* Avtomaktab (2026-12-04, egasining maketi): o'quvchi — ustoz guruhiga qo'shiladi; ustoz — guruhlari.
+          2026-12-10 (@Hisobchi): guruhsiz o'quvchiga "Ustozimni guruhiga qo'shilish" (ustozni raqami/ismi bo'yicha
+          topadi), "Ustoz bo'lish" o'rniga "Ustozlar sahifasi", Autostart o'quvchisiga ERP'dagi ism-sharifi va guruhi */}
       {avt && (
         <section className="ilv-pr-avt" aria-labelledby="ilv-pr-avt">
           <h2 id="ilv-pr-avt" className="ilv-pr-avt-sarlavha">Avtomaktab</h2>
           <div className="ilv-pr-avt-karta">
             <button type="button" className="ilv-pr-avt-qator" onClick={() => nav('/guruhim')}>
               <span className="ilv-pr-avt-ik"><GraduationCap aria-hidden="true" /></span>
-              <span className="ilv-pr-avt-t"><b>Guruhim</b></span>
-              <span className="ilv-pr-avt-qiymat">{avt.guruhim ? avt.guruhim.nom : 'Qo‘shilish'}</span>
+              {avt.guruhim ? (
+                <>
+                  <span className="ilv-pr-avt-t">
+                    <b>Guruhim</b>
+                    {avt.autostart && <small>Autostart o‘quvchisi · {avt.autostart.ism}</small>}
+                  </span>
+                  <span className="ilv-pr-avt-qiymat">{avt.guruhim.nom}</span>
+                </>
+              ) : (
+                <span className="ilv-pr-avt-t">
+                  <b>Ustozimni guruhiga qo‘shilish</b>
+                  <small>Ustozingizni raqami yoki ismi bo‘yicha toping</small>
+                </span>
+              )}
               <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
             </button>
             {avt.ustoz ? (
               <button type="button" className="ilv-pr-avt-qator" onClick={() => nav('/guruhlar')}>
                 <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
-                <span className="ilv-pr-avt-t"><b>Guruhlarim</b><small>Ustoz sifatida</small></span>
+                <span className="ilv-pr-avt-t">
+                  <b>Guruhlarim</b>
+                  <small>Ustoz sifatida{avt.oquvchilarSoni ? ` · ${avt.oquvchilarSoni} o‘quvchi` : ''}</small>
+                </span>
                 <span className="ilv-pr-avt-qiymat">{avt.guruhlarSoni || ''}</span>
                 <ChevronRight aria-hidden="true" className="ilv-pr-avt-strelka" />
               </button>
@@ -274,7 +295,7 @@ export default function ProfilIlova() {
               <button type="button" className="ilv-pr-avt-qator" onClick={() => setOyna('ustoz')}>
                 <span className="ilv-pr-avt-ik"><Presentation aria-hidden="true" /></span>
                 <span className="ilv-pr-avt-t">
-                  <b>Ustoz bo‘lish {avt.ariza?.holat !== 'kutilmoqda' && <em className="ilv-pr-avt-yangi">Yangi</em>}</b>
+                  <b>Ustozlar sahifasi {avt.ariza?.holat !== 'kutilmoqda' && <em className="ilv-pr-avt-yangi">Yangi</em>}</b>
                   <small>Avtomaktabda dars beruvchi ustozlar uchun maxsus imkoniyat</small>
                 </span>
                 {avt.ariza?.holat === 'kutilmoqda' && <span className="ilv-pr-avt-qiymat kutish">Ko‘rib chiqilmoqda</span>}

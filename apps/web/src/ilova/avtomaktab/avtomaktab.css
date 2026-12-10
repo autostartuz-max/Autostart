@@ -3,9 +3,9 @@
    Nunito shrifti, yashil/sariq/ko'k urg'ular. Egasi: "1, 2 va 3-rasmlardagi ko'rinish qilib ber" — avval och
    yashil (test oynasi uslubi) qilingan edi, 2026-12-04 da maketga o'tkazildi.
    Ranglar o'zgaruvchilarda: pastki oynalar (PastkiOyna) ham shu klasslarni ishlatadi. Profil ichida ochilgan oyna
-   (Ustoz bo'lish) ilovaning boshqa oynalaridek och yashil qoladi, Avtomaktab ekranlari ichidagi oynalar — to'q. */
+   (Ustozlar sahifasi) ilovaning boshqa oynalaridek och yashil qoladi, Avtomaktab ekranlari ichidagi oynalar — to'q. */
 
-/* Och yashil oyna (Profil → "Ustoz bo'lish") */
+/* Och yashil oyna (Profil → "Ustozlar sahifasi", 2026-12-10 gacha "Ustoz bo'lish") */
 .avt-oyna {
   --a-katak: #ffffff; --a-chet: #c4e5cd; --a-past: #a9d6b5;
   --a-matn: #1f2d3d; --a-matn2: #3b4b5c; --a-xira: #5b6b7c; --a-jim: #a3b1bf;
@@ -13,6 +13,7 @@
   --a-qizil: #e03131; --a-qizil-past: #a51d1d;
   --a-xato-fon: #ffe3e3; --a-xato: #c92a2a; --a-ogoh-fon: #fff4cc; --a-ogoh: #7a5b00;
   --a-ochiq: #b7c9bd; --a-ochiq-past: #a2b5a8; --a-urgu: #2f9e44;
+  --a-sariq: #e8a600; --a-kok: #1971c2;
 }
 
 /* To'q — maketdagi ranglar (Avtomaktab ekranlari va ular ichidagi oynalar) */
@@ -196,6 +197,8 @@ div.avt-kun { cursor: default; }
 .avt-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 12px; background: var(--a-katak);
   color: var(--a-matn2); font-size: 13.5px; font-weight: 700; }
 .avt-chip.kok { background: #163643; color: var(--a-kok); }
+.avt-chip.yashil { gap: 5px; background: rgba(88, 204, 2, .14); color: var(--a-yashil); }
+.avt-chip.yashil svg { width: 15px; height: 15px; stroke-width: 3; }
 
 /* Tayyorlik kartasi: halqa va yonida daraja, tarif, faollik */
 .avt-tayyor { display: flex !important; align-items: center; gap: 22px; }
@@ -275,9 +278,130 @@ div.avt-kun { cursor: default; }
 .avt-och .avt-chiziq .korilmagan, .avt-och .avt-izoh .korilmagan { background: #d5dde3; }
 .avt-och .avt-chip { background: #ffffff; border: 1px solid #c4e5cd; color: #3b4b5c; }
 .avt-och .avt-chip.kok { background: #e7f3fd; border-color: #b3d7f5; color: #1971c2; }
+.avt-och .avt-chip.yashil { background: #ebfbee; border-color: #b2f2bb; color: #2b8a3e; }
 .avt-och-yuklanmoqda { padding: 28px 0; text-align: center; color: #5b6b7c; font-weight: 700; }
+
+/* ---------- Ustozni topib qo'shilish, ustoz profili (2026-12-10) ---------- */
+.avt-maydon-izoh { color: var(--a-xira); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.avt-ustoz-karta {
+  display: flex; align-items: center; gap: 12px; margin: 16px 0 14px; padding: 12px 14px; border-radius: 16px;
+  border: 2px solid var(--a-chet); border-bottom-width: 3px; background: var(--a-katak);
+}
+.avt-ustoz-karta .avt-guruh-t b { white-space: normal; }
+/* Premium taklifi (ustoz guruhiga qo'shilishdan oldin) */
+.avt-premium {
+  display: grid; justify-items: center; gap: 8px; margin: 0 0 4px; padding: 18px 16px 6px; text-align: center;
+}
+.avt-premium > svg { width: 40px; height: 40px; color: var(--a-sariq); }
+.avt-premium > b { color: var(--a-matn); font-size: 17px; font-weight: 800; line-height: 1.3; }
+.avt-premium > p { margin: 0 0 6px; color: var(--a-matn2); font-size: 14px; font-weight: 600; line-height: 1.45; }
+/* Guruh tanlash (ustozning bir nechta guruhi bo'lsa) */
+.avt-tanlov { display: grid; gap: 8px; margin: 0 0 12px; }
+.avt-tanlov > .avt-xira { margin: 2px 2px 0; }
+.avt-tanlov .avt-menyu-band::before {
+  content: ''; flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--a-chet);
+}
+.avt-menyu-band.tanlangan { border-color: var(--a-urgu); }
+.avt-tanlov .avt-menyu-band.tanlangan::before { border: 6px solid var(--a-urgu); }
+
+/* Qidiruv maydoni (lupa bilan) */
+.avt-qidiruv-joy { position: relative; }
+.avt-qidiruv-joy > svg { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--a-xira); pointer-events: none; }
+.avt-maydon .avt-qidiruv-joy input { padding-left: 44px; }
+.avt-qidiruv-holat { margin: 4px 2px 0; color: var(--a-xira); font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+.avt-qidiruv-natija { margin-top: 12px; }
+.avt-yoki {
+  display: flex; align-items: center; gap: 12px; margin: 22px 4px 14px; color: var(--a-jim);
+  font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+}
+.avt-yoki::before, .avt-yoki::after { content: ''; flex: 1; height: 1px; background: var(--a-chet); }
+.avt-belgi {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; min-height: 26px; padding: 0 10px; border-radius: 9px;
+  background: rgba(88, 204, 2, .14); color: var(--a-yashil); font-size: 12.5px; font-weight: 800;
+}
+.avt-belgi svg { width: 14px; height: 14px; stroke-width: 3; }
+
+/* Ustoz profili kartasi (Guruhlarim tepasida) */
+.avt-profil { display: flex !important; align-items: center; gap: 14px; }
+.avt-profil-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.avt-profil-t b { color: var(--a-matn); font-size: 17px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.avt-profil-t small { color: var(--a-xira); font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.avt-profil-t .avt-tel { color: var(--a-kok); font-size: 15px; font-weight: 800; }
+.avt-profil .avt-tugma.kichik { flex: none; }
+.avt-profil.ogoh { border-color: rgba(255, 200, 0, .45); }
+
+/* Saralash (Faollik / Tayyorlik) */
+.avt-saralash { display: inline-flex; align-self: center; gap: 2px; padding: 3px; border-radius: 12px; background: var(--a-katak); }
+.avt-saralash button {
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--a-xira);
+  font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.avt-saralash button.on { background: #2f4054; color: var(--a-matn); }
+
+/* Mavzu qatori: nomi, foizi, chiziq va izoh (guruh va o'quvchi tahlili) */
+.avt-mavzular { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.avt-mavzu-bosh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.avt-mavzu-bosh span { min-width: 0; color: var(--a-matn); font-size: 15px; font-weight: 700; line-height: 1.3; }
+.avt-mavzu-bosh b { flex: none; font-size: 15px; font-weight: 800; }
+.avt-mavzular small { display: block; margin-top: 6px; color: var(--a-xira); font-size: 13px; font-weight: 700; }
+.avt-mavzular .avt-chiziq { height: 9px; }
+.avt-rang-qizil { color: var(--a-qizil); } .avt-chiziq i.qizil { background: var(--a-qizil); }
+.avt-rang-sariq { color: var(--a-sariq); } .avt-chiziq i.sariq { background: var(--a-sariq); }
+.avt-rang-yashil { color: var(--a-yashil); } .avt-chiziq i.yashil { background: var(--a-yashil); }
+.avt-yana { margin-top: 12px; }
+
+/* Oxirgi 7 kun: ustunlar (to'g'ri — yashil, xato — qizil) */
+.avt-hafta { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; }
+.avt-hafta-kun { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.avt-hafta-kun > b { color: var(--a-matn2); font-size: 12.5px; font-weight: 800; }
+.avt-hafta-ustun { display: flex; flex-direction: column-reverse; width: 100%; max-width: 30px; height: 84px; overflow: hidden; border-radius: 8px; background: #233142; }
+.avt-hafta-ustun i { display: block; width: 100%; }
+.avt-hafta-ustun i.togri { background: var(--a-yashil); }
+.avt-hafta-ustun i.xato { background: var(--a-qizil); }
+.avt-hafta-kun > span { color: var(--a-jim); font-size: 12px; font-weight: 800; }
+.avt-hafta-kun.bugun > span { color: var(--a-kok); }
+
+/* Shablon (bilet) testlari panjarasi */
+.avt-shablonlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.avt-shablon {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 10px;
+  background: #233142; color: var(--a-jim); font-size: 13px; font-weight: 800;
+}
+.avt-shablon.otdi { background: rgba(88, 204, 2, .18); color: var(--a-yashil); }
+.avt-shablon.chala { background: rgba(255, 200, 0, .14); color: var(--a-sariq); }
+.avt-shablon.yiqildi { background: rgba(255, 75, 75, .16); color: var(--a-qizil); }
+.avt-izoh .otdi { background: var(--a-yashil); }
+.avt-izoh .chala { background: var(--a-sariq); }
+.avt-izoh .yiqildi { background: var(--a-qizil); }
+.avt-izoh .yoq { background: #45556a; }
+
+/* Xato qilayotgan savollari (to'g'ri javobi bilan) */
+.avt-xatolar { display: grid; gap: 12px; }
+.avt-xs { padding: 14px 14px 12px; border-radius: 16px; background: rgba(255, 255, 255, .03); border: 1px solid var(--a-chet); }
+.avt-xs-bosh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-bottom: 8px;
+  color: var(--a-xira); font-size: 12.5px; font-weight: 800; }
+.avt-xs-bosh b { color: var(--a-qizil); }
+.avt-xs p { margin: 0; color: var(--a-matn); font-size: 15px; font-weight: 600; line-height: 1.45; }
+.avt-xs img { display: block; width: 100%; max-height: 220px; margin: 10px 0 0; border-radius: 12px; object-fit: contain; background: #0f171c; }
+.avt-xs-togri { margin-top: 10px; padding: 9px 11px; border-radius: 12px; background: rgba(88, 204, 2, .1); color: var(--a-yashil);
+  font-size: 14px; font-weight: 700; line-height: 1.4; }
+.avt-xs-togri span { display: block; margin-bottom: 2px; color: var(--a-xira); font-size: 12px; font-weight: 800; }
+.avt-xs-togri div { color: var(--a-matn); }
+
+/* Haqiqiy imtihonlar */
+.avt-imtihonlar { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.avt-imtihonlar li { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--a-matn2); font-size: 14.5px; font-weight: 700; }
+.avt-imtihonlar li b { color: var(--a-matn); }
+.avt-natija { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; }
+.avt-natija.otdi { background: rgba(88, 204, 2, .16); color: var(--a-yashil); }
+.avt-natija.otmadi { background: rgba(255, 75, 75, .14); color: var(--a-qizil); }
+.avt-karta-bosh small { color: var(--a-xira); font-size: 13px; font-weight: 700; }
+.avt-karta-izoh { margin: -8px 0 14px; color: var(--a-xira); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.avt-karta > p.avt-xira { margin: 0; line-height: 1.45; }
+.avt-karta > p.avt-xira + .avt-mavzular { margin-top: 14px; }
 
 @media (max-width: 360px) {
   .avt-tayyor { gap: 14px; }
   .avt-izoh { grid-template-columns: 1fr; }
+  .avt-hafta { gap: 5px; }
 }

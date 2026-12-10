@@ -16,6 +16,11 @@ import './avtomaktab.css';
 export const TAYYOR_FOIZ = 95;
 export const YAQIN_FOIZ = 70;
 export const tayyorlikToifa = (f: number) => (f >= TAYYOR_FOIZ ? 'tayyor' : f >= YAQIN_FOIZ ? 'yaqin' : 'qolgan');
+/**
+ * Mavzudagi to'g'ri javoblar ulushi rangi (qiynalayotgan mavzular): imtihonda 20 savoldan 2 xato mumkin — 90%+ yashil,
+ * 70%+ sariq, qolgani qizil
+ */
+export const foizRang = (f: number) => (f >= 90 ? 'yashil' : f >= 70 ? 'sariq' : 'qizil');
 
 const OYLAR = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 /** Toshkent vaqti bo'yicha kun kaliti "YYYY-MM-DD" */
@@ -27,6 +32,26 @@ export function qachondanBeri(iso?: string | null) {
   const [, oy, kun] = tkKun(new Date(iso)).split('-').map(Number);
   return `${kun}-${OYLAR[oy - 1]}dan beri`;
 }
+
+/** "9-dekabr, 14:05" (Toshkent vaqti) */
+export function sanaVaqt(iso: string) {
+  const t = new Date(new Date(iso).getTime() + 5 * 3600_000).toISOString();
+  const [, oy, kun] = t.slice(0, 10).split('-').map(Number);
+  return `${kun}-${OYLAR[oy - 1]}, ${t.slice(11, 16)}`;
+}
+
+/** "+998911088668" → "+998 91 108 86 68"; boshqa ko'rinish — o'zicha */
+export function telKorinish(t: string | null | undefined) {
+  const d = String(t || '').replace(/\D/g, '');
+  const n = d.length === 9 ? '998' + d : d;
+  return n.length === 12 && n.startsWith('998')
+    ? `+998 ${n.slice(3, 5)} ${n.slice(5, 8)} ${n.slice(8, 10)} ${n.slice(10)}`
+    : String(t || '');
+}
+
+/** Oxirgi 3 kunda faol (server bilan bir xil — FAOL_KUN) */
+export const FAOL_KUN = 3;
+export const faolmi = (iso?: string | null) => !!iso && Date.now() - new Date(iso).getTime() <= FAOL_KUN * 86400_000;
 
 /** Oxirgi faollik: "bugun" / "kecha" / "3 kun oldin" / "hali yo'q" */
 export function faollikMatn(iso?: string | null) {

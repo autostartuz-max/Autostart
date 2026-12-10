@@ -96,7 +96,7 @@ export default function AdminTariflar() {
   // Do'st hali ro'yxatdan o'tmagan — kutilayotgan obunalar; ustozlar (bepul doimiy Premium)
   const [kutilayotgan, setKutilayotgan] = useState<KutilayotganQator[]>([]);
   const [ustozlar, setUstozlar] = useState<UstozQator[]>([]);
-  // "Ustoz bo'lish" arizalari — ilovadan (2026-12-04, Avtomaktab)
+  // "Ustozlar sahifasi" (2026-12-10 gacha "Ustoz bo'lish") arizalari — ilovadan (2026-12-04, Avtomaktab)
   const [arizalar, setArizalar] = useState<UstozArizaQator[]>([]);
   const kutilayotganAriza = arizalar.filter((a) => a.holat === 'kutilmoqda').length;
   const [ustozRaqam, setUstozRaqam] = useState('');
@@ -470,19 +470,21 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
 
               {bolim === 'ustozlar' && arizalar.length > 0 && (
                 <div className="atf-karta atf-forma">
-                  <h3>Ustoz bo‘lish arizalari</h3>
+                  <h3>Ustozlar sahifasi — arizalar</h3>
                   <p className="atf-izoh">
-                    Ilovada Profil → Avtomaktab → «Ustoz bo‘lish» orqali yuboriladi. Tasdiqlansa raqam pastdagi ustozlar ro‘yxatiga
+                    Ilovada Profil → Avtomaktab → «Ustozlar sahifasi» orqali yuboriladi. Tasdiqlansa hisob raqami pastdagi ustozlar ro‘yxatiga
                     qo‘shiladi: foydalanuvchi guruh ochib, o‘quvchilarining tayyorligini kuzatadi va Premium bepul ochiladi.
+                    O‘quvchilar ustozni «Ustoz raqami» yoki ismi bo‘yicha topib, guruhiga qo‘shiladi.
                   </p>
                   <div className="atf-jadval-joy">
                     <table className="atf-jadval">
-                      <thead><tr><th>Ism</th><th>Avtomaktab</th><th>Hisob</th><th>Sana</th><th>Holat</th><th /></tr></thead>
+                      <thead><tr><th>Ism</th><th>Avtomaktab</th><th>Ustoz raqami</th><th>Hisob</th><th>Sana</th><th>Holat</th><th /></tr></thead>
                       <tbody>
                         {arizalar.map((a) => (
                           <tr key={a.id}>
                             <td>{a.ism}</td>
                             <td>{a.maktab}</td>
+                            <td>{a.telefon ? raqamKorinish(a.telefon) : '—'}</td>
                             <td className="atf-kim"><b>{a.user.firstName}</b><small>ID {a.user.id}{a.user.phone ? ' · ' + raqamKorinish(a.user.phone) : ''}</small></td>
                             <td>{vaqt(a.createdAt)}</td>
                             <td>{a.holat === 'kutilmoqda' ? 'Kutilmoqda' : a.holat === 'tasdiqlandi' ? 'Tasdiqlangan' : 'Rad etilgan'}</td>

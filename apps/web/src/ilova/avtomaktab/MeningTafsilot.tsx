@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { api, type Guruhim } from '../../api';
 import { OquvchiTana, qachondanBeri } from './yordam';
 
@@ -32,6 +32,7 @@ export default function MeningTafsilot({ onXato }: { onXato: () => void }) {
         chiplar={
           g ? (
             <>
+              {d.manba === 'erp' && <span className="avt-chip yashil"><Check aria-hidden="true" /> Autostart o‘quvchisi</span>}
               <button type="button" className="avt-chip kok tugma" onClick={() => nav(d.manba === 'erp' ? '/guruhim/guruh' : '/guruhim')}>
                 {g.nom} <ChevronRight aria-hidden="true" />
               </button>

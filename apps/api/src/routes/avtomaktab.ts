@@ -2,12 +2,14 @@ import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../prisma';
 import { requireUser } from '../auth';
-import { bepulPremiumRaqamlar, tarifDarajasi } from '../tarif';
+import { bepulPremiumRaqamlar, tarifDarajasi, telefonNorm } from '../tarif';
 import { daraja } from '../ball';
 import { nashrSavollari } from './user';
 import { telegramgaYubor, esc } from '../notify';
 import { pushSozlangan, pushYubor } from '../push';
 import { erpGuruh, erpGuruhNomi, erpQisqaIsm, type ErpGuruh } from '../erp';
+import { qidiruvSozi } from '../qidiruv';
+import { keshla } from '../kesh';
 
 /**
  * Avtomaktab (2026-12-04, egasi: "Foydalanuvchi oynasi shunaqa bo'lishi kerak" — maket: Profil → AVTOMAKTAB →
@@ -15,6 +17,10 @@ import { erpGuruh, erpGuruhNomi, erpQisqaIsm, type ErpGuruh } from '../erp';
  * Egasining qarorlari: ustoz — ariza, admin tasdiqlaydi (raqami ustozlar/BepulPremium ro'yxatiga qo'shiladi);
  * o'quvchi — ustoz bergan taklif kodi yoki havola bilan o'zi qo'shiladi; o'quvchi "Guruhim"da faqat o'z
  * natijasi va o'rnini ko'radi, boshqalarning foizi faqat ustozga.
+ * 2026-12-10 (@Hisobchi, #39/#40; egasi: "ustozga o'z guruhidagi o'quvchilar natijalari ko'rinishi kerak, aynan qaysi
+ * testlarda qiynalishmoqda"): "Ustoz bo'lish" → "Ustozlar sahifasi", ustoz o'z raqamini qo'shadi; o'quvchi
+ * "Ustozimni guruhiga qo'shilish"da ustozni raqami yoki ismi bo'yicha topib qo'shiladi (Premium tarifida — kod bilan
+ * ham); ustoz o'quvchining qiynalayotgan mavzulari, shablon testlari va xato savollarini ko'radi.
  *
  * Tayyorlik — oxirgi javobi to'g'ri savollar ulushi. Savol holati (har savolning OXIRGI javobi bo'yicha):
  *   o'zlashtirilgan — to'g'ri va hech qachon xato qilinmagan; takrorlashda — to'g'ri, lekin avval xato bo'lgan;
@@ -35,6 +41,15 @@ export const TAYYOR_FOIZ = 95;
 export const YAQIN_FOIZ = 70;
 const GURUH_CHEGARA = 30; // bir ustozda guruhlar
 const AZO_CHEGARA = 300; // bir guruhda o'quvchilar
+/**
+ * Ustoz sahifasida avval oxirgi 3 kunda faol o'quvchilar (2026-12-10, @Hisobchi ovozli xabari: "yuzlab o'quvchi
+ * bo'lib ketsa, oxirgi uch kunda kirgan 10–25 tasi birinchi chiqib tursin"); ro'yxatning boshida ko'pi bilan 25 ta.
+ */
+const FAOL_KUN = 3;
+const FAOLLAR_CHEGARA = 25;
+/** Ustoz guruhiga qo'shilish — Premium tarifida (@Hisobchi: "bosishdan avval Premiumni sotib olishni tavsiya qiladi;
+ * oldin Premiumda turgan o'quvchi bemalol guruhlarga qo'shiladi") */
+const PREMIUM_DARAJA = 3;
 // Taklif kodi: chalkash belgilarsiz (0/O, 1/I/L)
 const KOD_BELGILAR = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -230,27 +245,249 @@ async function oquvchiBatafsil(userId: number) {
   };
 }
 
+/* ────────────────────────────── Ustoz uchun tahlil (2026-12-10) ────────────────────────────── */
+/**
+ * @Hisobchi (2026-12-09, ovozli xabar): "ustoz o'z o'quvchilarini nazorat qila olishi kerak — qaysi testni nechta
+ * yechyapti, qaysi mavzuda qiynalyapti". Egasi: "ustozga o'z guruhidagi o'quvchilar natijalari ko'rinishi kerak,
+ * aynan qaysi testlarda qiynalishmoqda". Hammasi har savolning OXIRGI javobi bo'yicha (tayyorlik bilan bir xil qoida).
+ */
+
+/** Mavzu nomlari (42 ta, kam o'zgaradi) */
+const mavzuNomlari = keshla(10 * 60_000, async () =>
+  new Map((await prisma.topic.findMany({ select: { id: true, name: true } })).map((t) => [t.id, t.name])));
+
+const faolmi = (oxirgi: Date | string | null | undefined) =>
+  !!oxirgi && Date.now() - new Date(oxirgi).getTime() <= FAOL_KUN * 86400_000;
+
+/** Oxirgi 7 kunda berilgan javoblar soni (har o'quvchiga) — "bu hafta N savol"; (userId, answeredAt) indeksi bilan */
+async function haftalik(idlar: number[]): Promise<Map<number, number>> {
+  if (!idlar.length) return new Map();
+  const r = await prisma.$queryRaw<{ u: number; n: number }[]>`
+    SELECT "userId" AS u, count(*)::int AS n FROM "UserAnswer"
+    WHERE "userId" = ANY(${idlar}) AND "answeredAt" > now() - interval '7 days'
+    GROUP BY "userId"`;
+  return new Map(r.map((x) => [x.u, x.n]));
+}
+
+/**
+ * "Qiynalayotgan mavzu" tartibi: to'g'ri javob ulushi eng pasti yuqorida (katta mavzular xato SONI bo'yicha doim
+ * tepada qolardi — 87% to'g'ri bo'lsa ham). Tasodif bo'lmasin: kamida 5 ta javob bo'lgan mavzular avval.
+ */
+const QIYIN_KAM_JAVOB = 5;
+const qiyinTartib = (a: { javob: number; foiz: number; xato: number }, b: { javob: number; foiz: number; xato: number }) =>
+  Number(b.javob >= QIYIN_KAM_JAVOB) - Number(a.javob >= QIYIN_KAM_JAVOB) || a.foiz - b.foiz || b.xato - a.xato;
+
+/**
+ * Guruh qiynalayotgan mavzular: o'quvchilar oxirgi javobi xato bo'lgan savollar mavzu bo'yicha — to'g'ri ulushi eng
+ * pastlari yuqorida (qiyinTartib). Guruh sahifasi tez-tez ochiladi — 1 daqiqa kesh.
+ */
+const guruhMavzuKesh = new Map<number, { t: number; v: { id: number; nom: string; xato: number; odam: number; foiz: number }[] }>();
+async function guruhQiyinMavzular(guruhId: number, idlar: number[]) {
+  const k = guruhMavzuKesh.get(guruhId);
+  if (k && Date.now() - k.t < KESH_MS) return k.v;
+  let v: { id: number; nom: string; xato: number; odam: number; foiz: number }[] = [];
+  if (idlar.length) {
+    const [r, nomlar] = await Promise.all([
+      prisma.$queryRaw<{ t: number; javob: number; xato: number; odam: number }[]>`
+        WITH s AS (
+          SELECT ua."userId" AS u, ua."questionId" AS q,
+            (array_agg(ua."isCorrect" ORDER BY ua."answeredAt" DESC, ua.id DESC))[1] AS oxirgi
+          FROM "UserAnswer" ua WHERE ua."userId" = ANY(${idlar})
+          GROUP BY ua."userId", ua."questionId"
+        )
+        SELECT qq."topicId" AS t, count(*)::int AS javob,
+          count(*) FILTER (WHERE NOT s.oxirgi)::int AS xato,
+          count(DISTINCT s.u) FILTER (WHERE NOT s.oxirgi)::int AS odam
+        FROM s JOIN "Question" qq ON qq.id = s.q AND qq.status = 'published'
+        WHERE qq."topicId" IS NOT NULL
+        GROUP BY qq."topicId"`,
+      mavzuNomlari(),
+    ]);
+    v = r
+      .filter((x) => x.xato > 0)
+      .map((x) => ({ id: x.t, nom: nomlar.get(x.t) || 'Mavzu', xato: x.xato, odam: x.odam, javob: x.javob, foiz: Math.round(((x.javob - x.xato) / x.javob) * 100) }))
+      .sort(qiyinTartib)
+      .slice(0, 5)
+      .map(({ javob: _j, ...m }) => m);
+  }
+  guruhMavzuKesh.set(guruhId, { t: Date.now(), v });
+  if (guruhMavzuKesh.size > 500) for (const [g, x] of guruhMavzuKesh) if (Date.now() - x.t > KESH_MS) guruhMavzuKesh.delete(g);
+  return v;
+}
+
+/** Toshkent kuni "YYYY-MM-DD" */
+const tkKun = (d: Date) => new Date(d.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
+
+/**
+ * O'quvchi tahlili (ustoz sahifasi): qiynalayotgan mavzular, xato qilayotgan savollari (to'g'ri javobi bilan),
+ * shablon testlari (bilet) holati, oxirgi 7 kun faolligi va haqiqiy imtihonlar.
+ */
+async function oquvchiTahlil(userId: number) {
+  const [savollar, nomlar, qatorlar, kunlar, imtihonlar] = await Promise.all([
+    nashrSavollari(),
+    mavzuNomlari(),
+    prisma.$queryRaw<{ q: number; oxirgi: boolean; xato: number; vaqt: Date }[]>`
+      SELECT ua."questionId" AS q,
+        (array_agg(ua."isCorrect" ORDER BY ua."answeredAt" DESC, ua.id DESC))[1] AS oxirgi,
+        count(*) FILTER (WHERE NOT ua."isCorrect")::int AS xato,
+        max(ua."answeredAt") AS vaqt
+      FROM "UserAnswer" ua WHERE ua."userId" = ${userId}
+      GROUP BY ua."questionId"`,
+    // Toshkent vaqti bilan kunlar (answeredAt — UTC)
+    prisma.$queryRaw<{ kun: string; n: number; togri: number }[]>`
+      SELECT to_char("answeredAt" + interval '5 hours', 'YYYY-MM-DD') AS kun,
+        count(*)::int AS n, count(*) FILTER (WHERE "isCorrect")::int AS togri
+      FROM "UserAnswer"
+      WHERE "userId" = ${userId} AND "answeredAt" > now() - interval '8 days'
+      GROUP BY 1`,
+    prisma.imtihonNatija.findMany({
+      where: { userId }, orderBy: { createdAt: 'desc' }, take: 5,
+      select: { createdAt: true, jami: true, xato: true, otdi: true },
+    }),
+  ]);
+  const savol = new Map(savollar.map((q) => [q.id, q]));
+
+  // Mavzular: jami savol, javob berilgan, oxirgisi to'g'ri / xato
+  const mavzu = new Map<number, { jami: number; javob: number; togri: number; xato: number }>();
+  const shablon = new Map<number, { jami: number; javob: number; xato: number }>();
+  for (const q of savollar) {
+    if (q.topicId != null) {
+      const m = mavzu.get(q.topicId) || { jami: 0, javob: 0, togri: 0, xato: 0 };
+      m.jami++;
+      mavzu.set(q.topicId, m);
+    }
+    if (q.shablon != null) {
+      const s = shablon.get(q.shablon) || { jami: 0, javob: 0, xato: 0 };
+      s.jami++;
+      shablon.set(q.shablon, s);
+    }
+  }
+  for (const r of qatorlar) {
+    const q = savol.get(r.q);
+    if (!q) continue; // nashrdan olingan savol
+    const m = q.topicId != null ? mavzu.get(q.topicId) : undefined;
+    if (m) { m.javob++; if (r.oxirgi) m.togri++; else m.xato++; }
+    const s = q.shablon != null ? shablon.get(q.shablon) : undefined;
+    if (s) { s.javob++; if (!r.oxirgi) s.xato++; }
+  }
+
+  // Xato qilayotgan savollari: ko'p marta xato qilingani, keyin yaqindagisi yuqorida
+  const xatolar = qatorlar
+    .filter((r) => !r.oxirgi && savol.has(r.q))
+    .sort((a, b) => b.xato - a.xato || new Date(b.vaqt).getTime() - new Date(a.vaqt).getTime())
+    .slice(0, 20)
+    .map((r) => {
+      const q = savol.get(r.q)!;
+      const togri = q.options.find((o) => o.isCorrect);
+      return {
+        id: q.id,
+        matn: q.textLat,
+        matnK: q.textCyr,
+        rasm: q.imageUrl,
+        shablon: q.shablon,
+        mavzu: q.topicId != null ? nomlar.get(q.topicId) || null : null,
+        xato: r.xato,
+        vaqt: r.vaqt,
+        togri: togri ? { matn: togri.textLat, matnK: togri.textCyr } : null,
+      };
+    });
+
+  // Oxirgi 7 kun (bugun ham), bo'sh kunlar 0
+  const kunMap = new Map(kunlar.map((k) => [k.kun, k]));
+  const hafta = Array.from({ length: 7 }, (_, i) => {
+    const kun = tkKun(new Date(Date.now() - (6 - i) * 86400_000));
+    const k = kunMap.get(kun);
+    return { kun, n: k?.n || 0, togri: k?.togri || 0 };
+  });
+
+  return {
+    mavzular: [...mavzu.entries()]
+      .filter(([, m]) => m.javob > 0)
+      .map(([id, m]) => ({ id, nom: nomlar.get(id) || 'Mavzu', ...m, foiz: Math.round((m.togri / m.javob) * 100) }))
+      // Qiynalayotgani yuqorida: ochiq xatosi borlari, ular orasida to'g'ri ulushi eng pasti (qiyinTartib)
+      .sort((a, b) => Number(b.xato > 0) - Number(a.xato > 0) || qiyinTartib(a, b)),
+    xatolar,
+    shablonlar: [...shablon.entries()].sort((a, b) => a[0] - b[0]).map(([n, s]) => ({ n, ...s })),
+    hafta,
+    imtihonlar: imtihonlar.map((x) => ({ vaqt: x.createdAt, jami: x.jami, xato: x.xato, otdi: x.otdi })),
+  };
+}
+
+/** "+998911088668" → "+998 91 ••• 86 68": qidiruv natijasida ustozning to'liq raqami chiqmaydi */
+function telYashir(t: string | null) {
+  const d = String(t || '').replace(/\D/g, '');
+  return d.length === 12 ? `+998 ${d.slice(3, 5)} ••• ${d.slice(8, 10)} ${d.slice(10)}` : '';
+}
+
+/**
+ * O'quvchini guruhga a'zo qilish (taklif kodi ham, ustozni qidirib topish ham shu yerdan): boshqa guruhda bo'lsa —
+ * 409 (ilova so'raydi va almashtir: true bilan qayta yuboradi). Ustozga push: yangi o'quvchi qo'shildi.
+ */
+async function azoQil(res: Response, men: number, guruh: { id: number; nom: string; ustozId: number }, almashtir: boolean) {
+  const joriy = await prisma.guruhAzo.findUnique({ where: { userId: men }, select: { guruhId: true, guruh: { select: { nom: true } } } });
+  if (joriy?.guruhId === guruh.id) return res.json({ guruh: { id: guruh.id, nom: guruh.nom } });
+  if (joriy && !almashtir) {
+    return res.status(409).json({ error: `Siz «${joriy.guruh.nom}» guruhidasiz`, joriy: joriy.guruh.nom, yangi: guruh.nom });
+  }
+  if ((await prisma.guruhAzo.count({ where: { guruhId: guruh.id } })) >= AZO_CHEGARA) {
+    return res.status(400).json({ error: 'Guruh to‘lgan. Ustozingizga ayting' });
+  }
+  await prisma.guruhAzo.upsert({
+    where: { userId: men },
+    update: { guruhId: guruh.id, createdAt: new Date() },
+    create: { userId: men, guruhId: guruh.id },
+  });
+  if (pushSozlangan()) {
+    const u = await prisma.user.findUnique({ where: { id: men }, select: { firstName: true } });
+    void pushYubor(
+      { sarlavha: 'Yangi o‘quvchi', matn: `${u?.firstName || 'O‘quvchi'} «${guruh.nom}» guruhingizga qo‘shildi`, link: '/guruhlar/' + guruh.id },
+      [guruh.ustozId],
+    ).catch(() => {});
+  }
+  res.json({ guruh: { id: guruh.id, nom: guruh.nom } });
+}
+
+/** Premium (yoki xodim/ustoz) — ustoz guruhiga qo'shila oladi */
+async function premiumTalab(men: number, res: Response) {
+  if ((await tarifDarajasi(men)).daraja >= PREMIUM_DARAJA) return true;
+  res.status(402).json({ error: 'Ustoz guruhiga qo‘shilish Premium tarifida', premium: true });
+  return false;
+}
+
 /* ────────────────────────────── Profil: Avtomaktab bo'limi ────────────────────────────── */
 avtomaktabRouter.get(
   '/avtomaktab',
   requireUser,
   ah(async (req, res) => {
     const men = uid(req);
-    const [ustoz, ariza, azo, u, guruhlarSoni] = await Promise.all([
+    const [ustoz, ariza, azo, u, guruhlarSoni, oquvchilarSoni] = await Promise.all([
       ustozmi(men),
-      prisma.ustozAriza.findUnique({ where: { userId: men }, select: { holat: true, maktab: true, ism: true } }),
+      prisma.ustozAriza.findUnique({ where: { userId: men }, select: { holat: true, maktab: true, ism: true, telefon: true } }),
       prisma.guruhAzo.findUnique({ where: { userId: men }, select: { guruh: { select: { id: true, nom: true } } } }),
       prisma.user.findUnique({ where: { id: men }, select: { phone: true } }),
       prisma.guruh.count({ where: { ustozId: men } }),
+      prisma.guruhAzo.count({ where: { guruh: { ustozId: men } } }),
     ]);
     // Autostart o'quvchisi — guruhi ERP'dan (ilovadagi kod bilan qo'shilgan guruhdan ustun)
     const erp = u?.phone ? await erpGuruh(u.phone) : null;
     const guruhim = erp ? { id: 0, nom: erpGuruhNomi(erp.guruh) } : azo?.guruh ?? null;
-    res.json({ ustoz, ariza, telefon: !!u?.phone, guruhim, guruhlarSoni });
+    res.json({
+      ustoz, ariza, telefon: !!u?.phone,
+      // Ustoz formasidagi raqam maydoni shu bilan to'ldiriladi (o'z raqami — o'ziga)
+      hisobTelefon: u?.phone || null,
+      guruhim, guruhlarSoni, oquvchilarSoni,
+      // "Autostart o'quvchisi" belgisi (2026-12-10, @Hisobchi): ERP'dagi ism-sharifi va guruhi
+      autostart: erp ? { ism: erp.oquvchi.ism, guruh: erpGuruhNomi(erp.guruh) } : null,
+    });
   })
 );
 
-/** "Ustoz bo'lish" arizasi. Admin tasdiqlasa raqam ustozlar ro'yxatiga qo'shiladi (shuning uchun telefon shart) */
+/**
+ * "Ustozlar sahifasi" formasi (2026-12-04 — ariza; 2026-12-10, @Hisobchi: "ustoz o'zining tel raqamini qo'shsin —
+ * o'quvchilar shu raqam bo'yicha topib, guruhiga qo'shiladi"). Ustoz bo'lmasa — ariza, admin tasdiqlasa hisob raqami
+ * ustozlar ro'yxatiga qo'shiladi (shuning uchun hisobda telefon shart). Allaqachon ustoz bo'lsa — profilini
+ * (ism, avtomaktab, raqam) yangilaydi va darhol qidiruvda chiqadi.
+ */
 avtomaktabRouter.post(
   '/avtomaktab/ariza',
   requireUser,
@@ -262,18 +499,142 @@ avtomaktabRouter.post(
     if (maktab.length < 2) return res.status(400).json({ error: 'Qaysi avtomaktabda dars berishingizni yozing' });
     const u = await prisma.user.findUnique({ where: { id: men }, select: { phone: true } });
     if (!u?.phone) return res.status(400).json({ error: 'Ariza uchun hisobingizda telefon raqami bo‘lishi kerak' });
-    if (await ustozmi(men)) return res.status(400).json({ error: 'Siz allaqachon ustozsiz — guruh ochishingiz mumkin' });
+    // Eski ilova raqam yubormaydi — hisob raqami olinadi
+    const telefon = req.body?.telefon === undefined ? u.phone : telefonNorm(req.body.telefon);
+    if (!telefon) return res.status(400).json({ error: 'Telefon raqamingizni to‘liq yozing, masalan: 90 123 45 67' });
+    // Bir raqam — bitta ustoz: o'quvchi qidirganda adashmasin
+    const band = await prisma.ustozAriza.findFirst({ where: { telefon, userId: { not: men }, holat: { not: 'rad' } }, select: { id: true } });
+    if (band) return res.status(400).json({ error: 'Bu raqam boshqa ustozga biriktirilgan. O‘z raqamingizni yozing' });
+    const ustoz = await ustozmi(men);
+    const holat = ustoz ? 'tasdiqlandi' : 'kutilmoqda';
     const ariza = await prisma.ustozAriza.upsert({
       where: { userId: men },
-      update: { ism, maktab, holat: 'kutilmoqda' },
-      create: { userId: men, ism, maktab },
-      select: { holat: true, maktab: true, ism: true },
+      update: { ism, maktab, telefon, holat },
+      create: { userId: men, ism, maktab, telefon, holat },
+      select: { holat: true, maktab: true, ism: true, telefon: true },
     });
-    void telegramgaYubor(
-      `🧑‍🏫 <b>Yangi ustoz arizasi</b>\n${esc(ism)} — ${esc(maktab)}\nTelefon: ${esc(u.phone)} · ID ${men}\n` +
-        'Admin panel → Tariflar → Ustozlar bo‘limida tasdiqlang.',
-    ).catch(() => {});
-    res.json({ ariza });
+    if (!ustoz) {
+      void telegramgaYubor(
+        `🧑‍🏫 <b>Yangi ustoz arizasi</b>\n${esc(ism)} — ${esc(maktab)}\nUstoz raqami: ${esc(telefon)}\n` +
+          `Hisob: ${esc(u.phone)} · ID ${men}\nAdmin panel → Tariflar → Ustozlar bo‘limida tasdiqlang.`,
+      ).catch(() => {});
+    }
+    res.json({ ariza, ustoz });
+  })
+);
+
+/* ────────────────────────────── O'quvchi: ustozni topib qo'shilish (2026-12-10) ────────────────────────────── */
+/**
+ * @Hisobchi: "O'quvchi poiskda ustoz raqami yoki ismini yozsa ustozi chiqishi kerak; o'shandan tanlab ustoz guruhiga
+ * qo'shilishni bosadi". Raqamdan kamida 4 ta raqam (masalan "8668") yoki ismdan / avtomaktab nomidan 3 ta harf.
+ * Faqat tasdiqlangan va hali ham ustoz bo'lganlar; raqam yashirilgan holda qaytadi.
+ */
+avtomaktabRouter.get(
+  '/ustozlar/qidir',
+  requireUser,
+  ah(async (req, res) => {
+    const men = uid(req);
+    const q = String(req.query.q || '').slice(0, 60);
+    const raqam = q.replace(/\D/g, '');
+    const soz = qidiruvSozi(q.replace(/[\d+()\-]/g, ' '));
+    let idlar: number[] = [];
+    if (raqam.length >= 4) {
+      const r = await prisma.ustozAriza.findMany({
+        where: { holat: 'tasdiqlandi', telefon: { contains: raqam.slice(-9) } },
+        select: { userId: true }, take: 40,
+      });
+      idlar = r.map((x) => x.userId);
+    } else if (soz.replace(/[^\p{L}]/gu, '').length >= 3) {
+      const naqsh = '%' + soz.replace(/[\\%_]/g, (m) => '\\' + m) + '%';
+      const xom = '%' + q.trim().toLowerCase().replace(/[\\%_]/g, (m) => '\\' + m) + '%';
+      // Apostrof turlari (o‘ / o' / oʻ) bir xil — qidiruv.ts dagidek
+      const apos = '‘’ʻʼ`´';
+      const bir = "''''''";
+      const r = await prisma.$queryRaw<{ u: number }[]>`
+        SELECT "userId" AS u FROM "UstozAriza"
+        WHERE holat = 'tasdiqlandi' AND (
+          translate(lower(ism), ${apos}, ${bir}) LIKE ${naqsh} OR lower(ism) LIKE ${xom}
+          OR translate(lower(maktab), ${apos}, ${bir}) LIKE ${naqsh} OR lower(maktab) LIKE ${xom}
+        )
+        ORDER BY "updatedAt" DESC LIMIT 40`;
+      idlar = r.map((x) => x.u);
+    } else {
+      return res.status(400).json({ error: 'Ustoz raqamidan kamida 4 ta raqam yoki ismidan 3 ta harf yozing' });
+    }
+    idlar = idlar.filter((x) => x !== men);
+    if (!idlar.length) return res.json({ list: [] });
+    const [arizalar, users, guruhlar, bepul] = await Promise.all([
+      prisma.ustozAriza.findMany({ where: { userId: { in: idlar } }, select: { userId: true, ism: true, maktab: true, telefon: true } }),
+      prisma.user.findMany({ where: { id: { in: idlar } }, select: { id: true, role: true, phone: true, avatarUrl: true } }),
+      prisma.guruh.findMany({
+        where: { ustozId: { in: idlar } }, orderBy: { createdAt: 'asc' },
+        select: { id: true, nom: true, ustozId: true, _count: { select: { azolar: true } } },
+      }),
+      bepulPremiumRaqamlar(),
+    ]);
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const list = arizalar
+      .filter((a) => {
+        // Ro'yxatdan olib tashlangan (Premium yopilgan) ustoz qidiruvda chiqmaydi
+        const u = userMap.get(a.userId);
+        return !!u && (u.role === 'owner' || u.role === 'admin' || (!!u.phone && bepul.has(u.phone)));
+      })
+      .sort((a, b) => idlar.indexOf(a.userId) - idlar.indexOf(b.userId))
+      .slice(0, 15)
+      .map((a) => ({
+        id: a.userId,
+        ism: a.ism,
+        maktab: a.maktab,
+        tel: telYashir(a.telefon),
+        av: userMap.get(a.userId)?.avatarUrl || null,
+        guruhlar: guruhlar.filter((g) => g.ustozId === a.userId).map((g) => ({ id: g.id, nom: g.nom, soni: g._count.azolar })),
+      }));
+    res.json({ list });
+  })
+);
+
+/**
+ * Topilgan ustoz guruhiga qo'shilish. Premium shart (402 — ilova Premium taklifini ko'rsatadi). Ustozning guruhi
+ * bitta bo'lsa — o'sha, bir nechta bo'lsa — o'quvchi tanlaydi (guruhId), hali guruh ochmagan bo'lsa — "<Ism> guruhi"
+ * avtomatik ochiladi (ustoz keyin nomini o'zgartiradi).
+ */
+avtomaktabRouter.post(
+  '/ustozlar/:id/qoshil',
+  requireUser,
+  ah(async (req, res) => {
+    const men = uid(req);
+    const ustozId = Number(req.params.id);
+    if (!Number.isInteger(ustozId) || ustozId <= 0) return res.status(400).json({ error: 'Ustoz topilmadi' });
+    if (ustozId === men) return res.status(400).json({ error: 'Bu o‘zingiz — o‘quvchilaringiz sizni topib qo‘shiladi' });
+    const ariza = await prisma.ustozAriza.findUnique({ where: { userId: ustozId }, select: { holat: true, ism: true } });
+    if (!ariza || ariza.holat !== 'tasdiqlandi' || !(await ustozmi(ustozId))) return res.status(404).json({ error: 'Ustoz topilmadi' });
+    if (!(await premiumTalab(men, res))) return;
+    const guruhlar = await prisma.guruh.findMany({
+      where: { ustozId }, orderBy: { createdAt: 'asc' },
+      select: { id: true, nom: true, ustozId: true, _count: { select: { azolar: true } } },
+    });
+    const guruhId = Number(req.body?.guruhId) || 0;
+    let guruh: { id: number; nom: string; ustozId: number } | undefined =
+      guruhId ? guruhlar.find((g) => g.id === guruhId) : guruhlar.length === 1 ? guruhlar[0] : undefined;
+    if (guruhId && !guruh) return res.status(404).json({ error: 'Guruh topilmadi' });
+    // Qidiruvdan keyin ustoz yana guruh ochgan bo'lsa — ilova ro'yxatni yangilab, tanlatadi
+    if (!guruh && guruhlar.length > 1) {
+      return res.status(400).json({ error: 'Guruhni tanlang', guruhlar: guruhlar.map((g) => ({ id: g.id, nom: g.nom, soni: g._count.azolar })) });
+    }
+    if (!guruh) {
+      for (let i = 0; i < 5 && !guruh; i++) {
+        try {
+          guruh = await prisma.guruh.create({
+            data: { ustozId, nom: `${ariza.ism} guruhi`.slice(0, 60), kod: yangiKod() },
+            select: { id: true, nom: true, ustozId: true },
+          });
+        } catch (e: any) {
+          if (e?.code !== 'P2002') throw e; // kod band — boshqasi
+        }
+      }
+      if (!guruh) return res.status(500).json({ error: 'Qayta urinib ko‘ring' });
+    }
+    await azoQil(res, men, guruh, req.body?.almashtir === true);
   })
 );
 
@@ -301,6 +662,8 @@ avtomaktabRouter.get(
         qoshilgan: erp.oquvchi.shartnomaSana,
         orin: r.ilovada.findIndex((x) => x.id === men) + 1,
         men: batafsil,
+        // ERP'dagi ism-sharifi — "Autostart o'quvchisi" belgisi bilan (2026-12-10, @Hisobchi)
+        autostart: { ism: erp.oquvchi.ism },
       });
     }
     const azo = await prisma.guruhAzo.findUnique({
@@ -352,7 +715,10 @@ avtomaktabRouter.get(
   })
 );
 
-/** Taklif kodi bilan qo'shilish. Boshqa guruhda bo'lsa — 409, ilova so'raydi va almashtir: true bilan qayta yuboradi */
+/**
+ * Taklif kodi bilan qo'shilish. Boshqa guruhda bo'lsa — 409, ilova so'raydi va almashtir: true bilan qayta yuboradi.
+ * 2026-12-10 dan ustozni qidirib qo'shilish bilan bir xil: Premium shart (402).
+ */
 avtomaktabRouter.post(
   '/guruhim/qoshil',
   requireUser,
@@ -363,20 +729,10 @@ avtomaktabRouter.post(
     const guruh = await prisma.guruh.findUnique({ where: { kod }, select: { id: true, nom: true, ustozId: true } });
     if (!guruh) return res.status(404).json({ error: 'Bunday kodli guruh topilmadi. Kodni ustozingizdan qayta so‘rang' });
     if (guruh.ustozId === men) return res.status(400).json({ error: 'Bu o‘zingizning guruhingiz — o‘quvchilaringiz qo‘shiladi' });
-    const joriy = await prisma.guruhAzo.findUnique({ where: { userId: men }, select: { guruhId: true, guruh: { select: { nom: true } } } });
-    if (joriy?.guruhId === guruh.id) return res.json({ guruh: { id: guruh.id, nom: guruh.nom } });
-    if (joriy && req.body?.almashtir !== true) {
-      return res.status(409).json({ error: `Siz «${joriy.guruh.nom}» guruhidasiz`, joriy: joriy.guruh.nom, yangi: guruh.nom });
-    }
-    if ((await prisma.guruhAzo.count({ where: { guruhId: guruh.id } })) >= AZO_CHEGARA) {
-      return res.status(400).json({ error: 'Guruh to‘lgan. Ustozingizga ayting' });
-    }
-    await prisma.guruhAzo.upsert({
-      where: { userId: men },
-      update: { guruhId: guruh.id, createdAt: new Date() },
-      create: { userId: men, guruhId: guruh.id },
-    });
-    res.json({ guruh: { id: guruh.id, nom: guruh.nom } });
+    const joriy = await prisma.guruhAzo.findUnique({ where: { userId: men }, select: { guruhId: true } });
+    // Allaqachon shu guruhda bo'lsa — Premium so'ralmaydi
+    if (joriy?.guruhId !== guruh.id && !(await premiumTalab(men, res))) return;
+    await azoQil(res, men, guruh, req.body?.almashtir === true);
   })
 );
 
@@ -392,7 +748,7 @@ avtomaktabRouter.post(
 /* ────────────────────────────── Ustoz: guruhlar ────────────────────────────── */
 async function ustozTalab(req: Request, res: Response) {
   if (await ustozmi(uid(req))) return true;
-  res.status(403).json({ error: 'Bu bo‘lim faqat ustozlar uchun. Profil → Avtomaktab → "Ustoz bo‘lish"' });
+  res.status(403).json({ error: 'Bu bo‘lim faqat ustozlar uchun. Profil → Avtomaktab → "Ustozlar sahifasi"' });
   return false;
 }
 
@@ -420,20 +776,48 @@ avtomaktabRouter.get(
   requireUser,
   ah(async (req, res) => {
     if (!(await ustozTalab(req, res))) return;
-    const guruhlar = await prisma.guruh.findMany({
-      where: { ustozId: uid(req) },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, nom: true, kod: true, imtihon: true, azolar: { select: { userId: true } } },
-    });
-    const [{ jami }, h] = await Promise.all([bankOlchami(), holatlar(guruhlar.flatMap((g) => g.azolar.map((a) => a.userId)))]);
+    const men = uid(req);
+    const [guruhlar, profil, hisob] = await Promise.all([
+      prisma.guruh.findMany({
+        where: { ustozId: men },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true, nom: true, kod: true, imtihon: true,
+          azolar: { select: { userId: true, user: { select: { firstName: true, avatarUrl: true } } } },
+        },
+      }),
+      // Ustoz profili (o'quvchilar qidiradigan raqam) — sahifa tepasida
+      prisma.ustozAriza.findUnique({ where: { userId: men }, select: { ism: true, maktab: true, telefon: true, holat: true } }),
+      // Profil formasi bo'sh bo'lsa — hisobdagi ism va raqam bilan to'ldiriladi
+      prisma.user.findUnique({ where: { id: men }, select: { firstName: true, phone: true } }),
+    ]);
+    const idlar = guruhlar.flatMap((g) => g.azolar.map((a) => a.userId));
+    const [{ jami }, h, hafta] = await Promise.all([bankOlchami(), holatlar(idlar), haftalik(idlar)]);
+    // Oxirgi 3 kunda faol o'quvchilar — barcha guruhlardan, eng yaqinda ishlagani yuqorida (ko'pi bilan 25)
+    const faollar = guruhlar
+      .flatMap((g) => g.azolar.map((a) => {
+        const x = h.get(a.userId) || BOSH_HOLAT;
+        return {
+          id: a.userId, ism: a.user.firstName, av: a.user.avatarUrl, guruhId: g.id, guruh: g.nom,
+          tayyorlik: tayyorlikFoiz(x, jami), oxirgi: x.oxirgi, hafta: hafta.get(a.userId) || 0,
+        };
+      }))
+      .filter((o) => faolmi(o.oxirgi))
+      .sort((a, b) => new Date(b.oxirgi!).getTime() - new Date(a.oxirgi!).getTime());
     res.json({
       list: guruhlar.map((g) => {
         const foizlar = g.azolar.map((a) => tayyorlikFoiz(h.get(a.userId) || BOSH_HOLAT, jami));
         return {
           id: g.id, nom: g.nom, kod: g.kod, imtihon: g.imtihon, soni: g.azolar.length,
           ortacha: foizlar.length ? Math.round(foizlar.reduce((s, x) => s + x, 0) / foizlar.length) : 0,
+          faol: g.azolar.filter((a) => faolmi(h.get(a.userId)?.oxirgi)).length,
         };
       }),
+      jami: idlar.length,
+      faolSoni: faollar.length,
+      faollar: faollar.slice(0, FAOLLAR_CHEGARA),
+      profil: profil && profil.holat !== 'rad' ? { ism: profil.ism, maktab: profil.maktab, telefon: profil.telefon } : null,
+      hisob: { ism: hisob?.firstName || '', telefon: hisob?.phone || null },
     });
   })
 );
@@ -471,14 +855,20 @@ avtomaktabRouter.get(
     if (!(await ustozTalab(req, res))) return;
     const g = await mening(req, res);
     if (!g) return;
-    const oquvchilar = await guruhReytingi(g.id);
+    const reyting = await guruhReytingi(g.id);
+    const idlar = reyting.map((x) => x.id);
+    const [hafta, qiyin] = await Promise.all([haftalik(idlar), guruhQiyinMavzular(g.id, idlar)]);
+    // Tartib — tayyorlik bo'yicha (o'rin); ilova "Faollik bo'yicha" ni o'zi saralaydi (oxirgi, hafta)
+    const oquvchilar = reyting.map((x) => ({ ...x, hafta: hafta.get(x.id) || 0 }));
     const n = oquvchilar.length;
     res.json({
       id: g.id, nom: g.nom, kod: g.kod, imtihon: g.imtihon,
       ortacha: n ? Math.round(oquvchilar.reduce((s, x) => s + x.tayyorlik, 0) / n) : 0,
       tayyor: oquvchilar.filter((x) => x.tayyorlik >= TAYYOR_FOIZ).length,
       yaqin: oquvchilar.filter((x) => x.tayyorlik >= YAQIN_FOIZ && x.tayyorlik < TAYYOR_FOIZ).length,
+      faol: oquvchilar.filter((x) => faolmi(x.oxirgi)).length,
       oquvchilar,
+      qiyinMavzular: qiyin,
     });
   })
 );
@@ -531,13 +921,15 @@ avtomaktabRouter.get(
     const oid = Number(req.params.uid);
     const azo = await prisma.guruhAzo.findUnique({ where: { userId: oid } });
     if (!azo || azo.guruhId !== g.id) return res.status(404).json({ error: 'O‘quvchi bu guruhda emas' });
-    const [reyting, batafsil] = await Promise.all([guruhReytingi(g.id), oquvchiBatafsil(oid)]);
+    const [reyting, batafsil, tahlil] = await Promise.all([guruhReytingi(g.id), oquvchiBatafsil(oid), oquvchiTahlil(oid)]);
     if (!batafsil) return res.status(404).json({ error: 'O‘quvchi topilmadi' });
     res.json({
       guruh: { id: g.id, nom: g.nom, soni: reyting.length },
       qoshilgan: azo.createdAt,
       orin: reyting.findIndex((x) => x.id === oid) + 1,
       oquvchi: batafsil,
+      // Qaysi mavzu va testlarda qiynalayotgani (2026-12-10)
+      tahlil,
     });
   })
 );

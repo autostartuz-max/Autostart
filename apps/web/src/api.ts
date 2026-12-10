@@ -264,6 +264,7 @@ async function req(path: string, opts: RequestInit = {}, kesh = true) {
       const err: any = new Error(body.error || res.statusText);
       err.serverdan = true; // server javob berdi — keshga tushmaymiz
       err.status = res.status; // 401/403 — token yaroqsiz; boshqasi — vaqtinchalik xato
+      err.body = body; // qo'shimcha maydonlar (masalan, ustoz guruhlari ro'yxati)
       throw err;
     }
     const data = await res.json();
@@ -485,8 +486,14 @@ export const api = {
   qidiruv: (q: string): Promise<{ list: QidiruvNatija[] }> => req('/qidiruv?q=' + encodeURIComponent(q), {}, false),
   /* Avtomaktab (2026-12-04): ustoz arizasi, guruhlar, o'quvchi sahifasi */
   avtomaktab: (): Promise<AvtomaktabHolat> => req('/avtomaktab'),
-  ustozAriza: (ism: string, maktab: string): Promise<{ ariza: AvtomaktabHolat['ariza'] }> =>
-    req('/avtomaktab/ariza', { method: 'POST', body: JSON.stringify({ ism, maktab }) }),
+  /** Ustoz arizasi yoki (ustoz bo'lsa) profilini yangilash; telefon — o'quvchilar ustozni shu raqam bo'yicha topadi */
+  ustozAriza: (ism: string, maktab: string, telefon: string): Promise<{ ariza: AvtomaktabHolat['ariza']; ustoz?: boolean }> =>
+    req('/avtomaktab/ariza', { method: 'POST', body: JSON.stringify({ ism, maktab, telefon }) }),
+  /** Ustozni raqami (kamida 4 raqam) yoki ismi bo'yicha qidirish (2026-12-10) */
+  ustozQidir: (q: string): Promise<{ list: UstozTopilgan[] }> => req('/ustozlar/qidir?q=' + encodeURIComponent(q), {}, false),
+  /** Topilgan ustoz guruhiga qo'shilish: 402 — Premium kerak; 409 — boshqa guruhda; 400 + guruhlar — guruhni tanlash */
+  ustozgaQoshil: (id: number, guruhId?: number, almashtir = false): Promise<{ guruh: { id: number; nom: string } }> =>
+    req(`/ustozlar/${id}/qoshil`, { method: 'POST', body: JSON.stringify({ guruhId, almashtir }) }),
   guruhim: (): Promise<Guruhim> => req('/guruhim'),
   /** Avtomaktab (ERP) guruhi sahifasi — guruhdoshlar reytingi */
   guruhimGuruh: (): Promise<ErpGuruhSahifa> => req('/guruhim/guruh'),
@@ -494,15 +501,18 @@ export const api = {
   guruhgaQoshil: (kod: string, almashtir = false): Promise<{ guruh: { id: number; nom: string } }> =>
     req('/guruhim/qoshil', { method: 'POST', body: JSON.stringify({ kod, almashtir }) }),
   guruhdanChiq: () => req('/guruhim/chiq', { method: 'POST' }),
-  guruhlar: (): Promise<{ list: GuruhQisqa[] }> => req('/guruhlar'),
+  guruhlar: (): Promise<GuruhlarJavob> => req('/guruhlar'),
   guruhOch: (nom: string, imtihon: string | null): Promise<GuruhQisqa> =>
     req('/guruhlar', { method: 'POST', body: JSON.stringify({ nom, imtihon }) }),
   guruh: (id: number): Promise<GuruhBatafsil> => req('/guruhlar/' + id),
   guruhTahrir: (id: number, data: { nom?: string; imtihon?: string | null; yangiKod?: boolean }): Promise<{ id: number; nom: string; kod: string; imtihon: string | null }> =>
     req('/guruhlar/' + id, { method: 'PATCH', body: JSON.stringify(data) }),
   guruhOchir: (id: number) => req('/guruhlar/' + id, { method: 'DELETE' }),
-  guruhOquvchi: (id: number, oid: number): Promise<{ guruh: { id: number; nom: string; soni: number }; qoshilgan: string; orin: number; oquvchi: OquvchiBatafsil }> =>
-    req(`/guruhlar/${id}/oquvchi/${oid}`),
+  guruhOquvchi: (id: number, oid: number): Promise<{
+    guruh: { id: number; nom: string; soni: number }; qoshilgan: string; orin: number; oquvchi: OquvchiBatafsil;
+    /** Eski serverda yo'q */
+    tahlil?: OquvchiTahlil;
+  }> => req(`/guruhlar/${id}/oquvchi/${oid}`),
   guruhdanOchir: (id: number, oid: number) => req(`/guruhlar/${id}/oquvchi/${oid}`, { method: 'DELETE' }),
   /** Haqiqiy imtihon tugadi — natija (o'tdi/o'tmadi) server tomonidan javoblardan hisoblanadi */
   imtihonNatija: (savollar: number[], boshlandi: number, kalit: string) =>
@@ -846,7 +856,7 @@ export const adminApi = {
   ustozQosh: (phone: string, ism: string): Promise<UstozQator> =>
     areq('/admin/tarif/ustozlar', { method: 'POST', body: JSON.stringify({ phone, ism }) }),
   ustozOchir: (id: number) => areq('/admin/tarif/ustozlar/' + id, { method: 'DELETE' }),
-  /** "Ustoz bo'lish" arizalari (ilovadan, 2026-12-04). Tasdiqlansa raqam ustozlar ro'yxatiga qo'shiladi */
+  /** "Ustozlar sahifasi" arizalari (ilovadan, 2026-12-04). Tasdiqlansa raqam ustozlar ro'yxatiga qo'shiladi */
   ustozArizalar: (): Promise<{ list: UstozArizaQator[] }> => areq('/admin/avtomaktab/arizalar'),
   ustozArizaHolat: (id: number, holat: 'tasdiqlandi' | 'rad') =>
     areq('/admin/avtomaktab/arizalar/' + id, { method: 'POST', body: JSON.stringify({ holat }) }),
@@ -1120,11 +1130,51 @@ export interface DarsJadvali { darslar: { tur: 'nazariy' | 'amaliy'; kunlar: num
 /* Avtomaktab (2026-12-04) */
 export interface AvtomaktabHolat {
   ustoz: boolean;
-  ariza: { holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; maktab: string; ism: string } | null;
+  /** telefon — o'quvchilar ustozni shu raqam bo'yicha topadi (2026-12-10) */
+  ariza: { holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; maktab: string; ism: string; telefon?: string | null } | null;
   /** Hisobda telefon bor (ariza uchun shart) */
   telefon: boolean;
+  /** Hisob raqami — ustoz formasidagi raqam maydoni shu bilan to'ldiriladi */
+  hisobTelefon?: string | null;
   guruhim: { id: number; nom: string } | null;
   guruhlarSoni: number;
+  /** Ustozning barcha guruhlaridagi o'quvchilar */
+  oquvchilarSoni?: number;
+  /** Autostart avtomaktabi o'quvchisi (ERP'da): ism-sharifi va guruhi */
+  autostart?: { ism: string; guruh: string } | null;
+}
+/** Qidiruvda topilgan ustoz: raqami yashirilgan ("+998 91 ••• 86 68") */
+export interface UstozTopilgan {
+  id: number; ism: string; maktab: string; tel: string; av: string | null;
+  guruhlar: { id: number; nom: string; soni: number }[];
+}
+/** Ustoz sahifasidagi o'quvchi qatori */
+export interface UstozOquvchi {
+  id: number; ism: string; av: string | null; tayyorlik: number; oxirgi: string | null;
+  /** Oxirgi 7 kunda javob bergan savollari */
+  hafta?: number;
+}
+export interface GuruhlarJavob {
+  list: GuruhQisqa[];
+  /** Eski serverda yo'q */
+  jami?: number;
+  faolSoni?: number;
+  /** Oxirgi 3 kunda faol o'quvchilar (barcha guruhlardan, ko'pi bilan 25) */
+  faollar?: (UstozOquvchi & { guruhId: number; guruh: string })[];
+  profil?: { ism: string; maktab: string; telefon: string | null } | null;
+  /** Hisobdagi ism va raqam — profil formasi bo'sh bo'lsa shu bilan to'ldiriladi */
+  hisob?: { ism: string; telefon: string | null };
+}
+/** Ustoz ko'radigan tahlil: qaysi mavzu va testlarda qiynalayotgani */
+export interface OquvchiTahlil {
+  mavzular: { id: number; nom: string; jami: number; javob: number; togri: number; xato: number; foiz: number }[];
+  xatolar: {
+    id: number; matn: string; matnK: string; rasm: string | null; shablon: number | null; mavzu: string | null;
+    xato: number; vaqt: string; togri: { matn: string; matnK: string } | null;
+  }[];
+  shablonlar: { n: number; jami: number; javob: number; xato: number }[];
+  hafta: { kun: string; n: number; togri: number }[];
+  imtihonlar: { vaqt: string; jami: number; xato: number; otdi: boolean }[];
 }
 /** O'quvchi sahifasi: tayyorlik, savollar holati va natijalar */
 export interface OquvchiBatafsil {
@@ -1151,6 +1201,8 @@ export interface Guruhim {
   orin?: number;
   /** O'z natijasi — guruh bo'lmasa ham ("Mening sahifam") */
   men?: OquvchiBatafsil;
+  /** Autostart o'quvchisi (ERP guruhi): ERP'dagi ism-sharifi (2026-12-10; eski serverda yo'q) */
+  autostart?: { ism: string };
 }
 /** ERP guruhi sahifasi (o'quvchi ko'radi): ilovadagi guruhdoshlar tayyorlik bo'yicha, qolganlari — ilovaga kirmagan */
 export interface ErpGuruhSahifa {
@@ -1159,14 +1211,21 @@ export interface ErpGuruhSahifa {
   oquvchilar: { id: number; ism: string; av: string | null; tayyorlik: number; yechgan: number; oxirgi: string | null; men: boolean }[];
   ilovadaYoq: { ism: string }[];
 }
-export interface GuruhQisqa { id: number; nom: string; kod: string; imtihon: string | null; soni: number; ortacha: number }
+export interface GuruhQisqa {
+  id: number; nom: string; kod: string; imtihon: string | null; soni: number; ortacha: number;
+  /** Oxirgi 3 kunda faol o'quvchilar soni */
+  faol?: number;
+}
 export interface GuruhBatafsil {
   id: number; nom: string; kod: string; imtihon: string | null;
   ortacha: number; tayyor: number; yaqin: number;
-  oquvchilar: { id: number; ism: string; av: string | null; tayyorlik: number; yechgan: number; oxirgi: string | null }[];
+  faol?: number;
+  oquvchilar: (UstozOquvchi & { yechgan: number })[];
+  /** Guruh qiynalayotgan mavzular (ochiq xatosi ko'p) */
+  qiyinMavzular?: { id: number; nom: string; xato: number; odam: number; foiz: number }[];
 }
 export interface UstozArizaQator {
-  id: number; userId: number; ism: string; maktab: string; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; createdAt: string;
+  id: number; userId: number; ism: string; maktab: string; telefon?: string | null; holat: 'kutilmoqda' | 'tasdiqlandi' | 'rad'; createdAt: string;
   user: { id: number; firstName: string; phone: string | null };
 }
 /** Shablon / Smart dars videosi va muqovasi (kalit bilan; tarifi yetmaganga server 20 soniyalik namuna beradi) */

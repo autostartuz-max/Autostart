@@ -603,6 +603,9 @@ model UstozAriza {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   ism       String
   maktab    String
+  /// Ustozning o'zi kiritgan raqami (+998XXXXXXXXX, 2026-12-10, @Hisobchi): o'quvchilar ustozni shu raqam (yoki uning
+  /// bir qismi, masalan "8668") bo'yicha topib, guruhiga qo'shiladi. Hisob raqamidan farq qilishi mumkin
+  telefon   String?
   /// kutilmoqda | tasdiqlandi | rad
   holat     String   @default("kutilmoqda")
   createdAt DateTime @default(now())

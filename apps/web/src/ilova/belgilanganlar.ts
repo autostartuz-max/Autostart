@@ -27,6 +27,19 @@ export function belgilanganlar(nom: string) {
     try { window.dispatchEvent(new Event(hodisa)); } catch { /* ignore */ }
   };
 
+  const yoz = (s: Set<number>) => {
+    try { localStorage.setItem(kalit(), JSON.stringify([...s])); } catch { /* joy yo'q */ }
+    try { window.dispatchEvent(new Event(hodisa)); } catch { /* ignore */ }
+  };
+  /** Bor bo'lsa — olib tashlaydi, yo'q bo'lsa — qo'shadi (Darslik: "Saralangan"); natija — endi belgilanganmi */
+  const almashtir = (id: number) => {
+    const s = oqi();
+    const endi = !s.has(id);
+    if (endi) s.add(id); else s.delete(id);
+    yoz(s);
+    return endi;
+  };
+
   const useBelgilar = () => {
     const [s, setS] = useState(oqi);
     useEffect(() => {
@@ -37,5 +50,5 @@ export function belgilanganlar(nom: string) {
     return s;
   };
 
-  return { oqi, belgila, useBelgilar };
+  return { oqi, belgila, almashtir, useBelgilar };
 }

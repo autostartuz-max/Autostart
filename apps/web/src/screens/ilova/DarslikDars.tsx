@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Menu, Lock, ListChecks, ChevronRight, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Menu, Lock, ListChecks, ChevronRight, CheckCircle2, ArrowLeft, Bookmark, BookmarkCheck } from 'lucide-react';
 import { useOrqaga } from '../../orqaga';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import AppSidebar from '../../components/AppSidebar';
 import { api, tarifniYangila, type DarslikDars as Dars } from '../../api';
 import DarslikBloklar from '../../darslik/DarslikBloklar';
-import { oqildiDeb, useOqilgan } from '../../darslik/oqilgan';
+import { oqildiDeb, saralashniAlmashtir, useOqilgan, useSaralangan } from '../../darslik/oqilgan';
 import '../../dashboard.css';
 import '../../darslik/darslik.css';
 
@@ -14,6 +14,8 @@ import '../../darslik/darslik.css';
  * Darslik: bitta dars (2026-12-04). Matn bloklari (DarslikBloklar), oxirida — shu mavzu bo'yicha test (savollar
  * bankidagi mavzu, bepul) va keyingi dars. Tarifi yetmasa — dastlabki bloklar namuna sifatida, so'ng tarif taklifi.
  * Sahifa oxiri ko'rinsa — dars "o'qildi" (ro'yxatda ✓).
+ * 2026-12-10: "Saralash" (☆) — dars Darslikdagi "Saralangan" bo'limiga tushadi; qidiruvdan ochilsa (?q=, ?blok=)
+ * topilgan so'zlar belgilanadi va sahifa o'sha joyga suriladi.
  */
 export default function DarslikDars() {
   const { id } = useParams();
@@ -25,6 +27,11 @@ export default function DarslikDars() {
   const kontent = useRef<HTMLDivElement>(null);
   const oxiri = useRef<HTMLDivElement>(null);
   const oqilgan = useOqilgan();
+  const saralangan = useSaralangan();
+  const [sp] = useSearchParams();
+  const qidiruv = sp.get('q') || '';
+  const blok = sp.get('blok');
+  const sozlar = useMemo(() => qidiruv.split(/\s+/).filter((x) => x.length >= 2), [qidiruv]);
 
   useEffect(() => {
     tarifniYangila();
@@ -47,7 +54,21 @@ export default function DarslikDars() {
     return () => { clearTimeout(t); io.disconnect(); };
   }, [d]);
 
+  // Qidiruvdan: topilgan blokka surish va bir zum ajratib ko'rsatish
+  useEffect(() => {
+    if (!d || blok == null) return;
+    const t = setTimeout(() => {
+      const el = kontent.current?.querySelector<HTMLElement>(`[data-blok="${CSS.escape(blok)}"]`);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.add('dk-blok-topildi');
+      setTimeout(() => el.classList.remove('dk-blok-topildi'), 2600);
+    }, 120);
+    return () => clearTimeout(t);
+  }, [d, blok]);
+
   const testgaOt = () => d?.mavzu && nav(`/test?mode=topic&topicId=${d.mavzu.id}&shuffle=0`);
+  const saralanganmi = !!d && saralangan.has(d.id);
 
   return (
     <div className="db">
@@ -62,14 +83,21 @@ export default function DarslikDars() {
           {!d && !err && <div className="adm-empty">Yuklanmoqda…</div>}
           {d && (
             <article className="dk-dars">
-              <div className="dk-bob-nom">{d.bob.nom}</div>
+              <div className="dk-dars-bosh">
+                <div className="dk-bob-nom">{d.bob.nom}</div>
+                <button type="button" className={'dk-saralash' + (saralanganmi ? ' on' : '')} aria-pressed={saralanganmi}
+                  onClick={() => saralashniAlmashtir(d.id)}>
+                  {saralanganmi ? <BookmarkCheck size={17} aria-hidden="true" /> : <Bookmark size={17} aria-hidden="true" />}
+                  {saralanganmi ? 'Saralangan' : 'Saralash'}
+                </button>
+              </div>
               <h1 className="dk-nom">{d.nom}</h1>
               {d.tavsif && <p className="dk-tavsif">{d.tavsif}</p>}
 
               {d.qulf ? (
                 <>
                   {d.bloklar.length > 0 && (
-                    <div className="dk-namuna"><DarslikBloklar bloklar={d.bloklar} belgilar={d.belgilar} /></div>
+                    <div className="dk-namuna"><DarslikBloklar bloklar={d.bloklar} belgilar={d.belgilar} sozlar={sozlar} /></div>
                   )}
                   <div className="sd-qulf-karta dk-qulf-karta">
                     <Lock size={22} aria-hidden="true" />
@@ -81,7 +109,7 @@ export default function DarslikDars() {
                 <>
                   {d.bloklar.length === 0
                     ? <div className="adm-empty">Dars matni tez orada qo‘shiladi.</div>
-                    : <DarslikBloklar bloklar={d.bloklar} belgilar={d.belgilar} />}
+                    : <DarslikBloklar bloklar={d.bloklar} belgilar={d.belgilar} sozlar={sozlar} />}
                   <div ref={oxiri} />
                   {oqilgan.has(d.id) && (
                     <div className="dk-oqildi-belgi" style={{ marginTop: 22 }}><CheckCircle2 size={17} /> Dars o‘qildi</div>

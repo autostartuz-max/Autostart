@@ -151,3 +151,39 @@
 .dk-adm-qosh .adm-btn { padding: 8px 12px; font-size: 13px; }
 .dk-adm-qosh-yorliq { width: 100%; color: var(--db-muted); font-size: 12px; font-weight: 700; }
 .dk-adm-saqlanmagan { color: #f59e0b; font-size: 12.5px; font-weight: 700; align-self: center; }
+
+/* ---------- Qidiruv va "Saralangan" (2026-12-10, @Hisobchi) ---------- */
+.dk-qidiruv { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 0 12px; height: 48px; border-radius: 14px;
+  background: var(--db-card); border: 1px solid var(--db-border); color: var(--db-muted); }
+.dk-qidiruv:focus-within { border-color: var(--db-green); }
+.dk-qidiruv input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--db-text);
+  font: inherit; font-size: 15px; font-weight: 600; }
+.dk-qidiruv input::-webkit-search-cancel-button { display: none; }
+.dk-qidiruv button { display: inline-flex; padding: 6px; border: 0; background: none; color: var(--db-muted); cursor: pointer; }
+.dk-tablar { display: flex; gap: 8px; margin: 0 0 16px; }
+.dk-tablar button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 12px;
+  border: 1px solid var(--db-border); background: var(--db-card); color: var(--db-muted); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.dk-tablar button.on { background: var(--db-green); border-color: var(--db-green); color: #fff; }
+.dk-saralangan-bosh { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; line-height: 1.5; }
+.dk-saralangan-bosh svg { color: var(--db-green); }
+.dk-natija-son { margin: 0 0 12px; color: var(--db-muted); font-size: 13px; font-weight: 700; }
+.dk-natija-dars { margin: 0 0 14px; border-radius: 16px; background: var(--db-card); border: 1px solid var(--db-border); overflow: hidden; }
+.dk-natija-bosh { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: none;
+  color: var(--db-text); font: inherit; text-align: left; cursor: pointer; }
+.dk-natija-bosh > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dk-natija-bosh small { color: var(--db-green); font-size: 11.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+.dk-natija-bosh b { font-size: 15px; font-weight: 800; line-height: 1.3; }
+.dk-natija-jumla { display: block; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--db-border); background: none;
+  color: var(--db-text); font: inherit; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; }
+.dk-natija-jumla:active, .dk-natija-bosh:active { background: var(--db-card2); }
+.dk-natija-yopiq { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--db-border);
+  color: var(--db-muted); font-size: 13px; font-weight: 700; }
+mark.dk-topildi { padding: 0 1px; border-radius: 4px; background: rgba(255, 196, 0, .45); color: inherit; }
+.dk-dars-bosh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dk-dars-bosh .dk-bob-nom { margin-bottom: 0; }
+.dk-saralash { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 99px;
+  border: 1px solid var(--db-border); background: var(--db-card); color: var(--db-text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.dk-saralash.on { background: var(--db-green); border-color: var(--db-green); color: #fff; }
+.dk-dars-bosh + .dk-nom { margin-top: 6px; }
+.dk-blok-topildi { animation: dk-topildi 2.6s ease; border-radius: 10px; }
+@keyframes dk-topildi { 0%, 60% { background: rgba(255, 196, 0, .22); box-shadow: 0 0 0 6px rgba(255, 196, 0, .22); } 100% { background: transparent; box-shadow: none; } }

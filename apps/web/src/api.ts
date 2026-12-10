@@ -470,6 +470,8 @@ export const api = {
   /** Darslik (nazariy darslar): boblar va e'lon qilingan darslar; qulf — tarif yetmaydi. Internet yo'qda oxirgi nusxa */
   darslik: (): Promise<{ boblar: DarslikBobQisqa[] }> => req('/darslik'),
   darslikDars: (id: number): Promise<DarslikDars> => req('/darslik/' + id),
+  /** Darslik ichidan atama/so'z bo'yicha qidiruv (2026-12-10): jumlalar; sozlar — serverdagi lotincha ko'rinishi (belgilash uchun) */
+  darslikQidir: (q: string): Promise<DarslikQidiruv> => req('/darslik/qidir?q=' + encodeURIComponent(q), {}, false),
   /** Avatar: o'z rasmi (FormData 'rasm') yoki tayyor avatar kaliti (null — olib tashlash) */
   avatarYukla: (file: File): Promise<{ avatarUrl: string }> => {
     const fd = new FormData();
@@ -1248,6 +1250,11 @@ export type DarslikBlokTuri = DarslikBlok['tur'];
 export type DarslikBelgilar = Record<string, { id: number; nom: string; rasm: string | null }>;
 export interface DarslikDarsQisqa { id: number; nom: string; tavsif: string; daraja: number; qulf: boolean; tarif: string | null }
 export interface DarslikBobQisqa { id: number; nom: string; darslar: DarslikDarsQisqa[] }
+/** Darslik qidiruvi: blok -1 — dars nomida topilgan, -2 — yopiq darsdagi jumla (o'zi ko'rsatilmaydi, matn null) */
+export interface DarslikTopilgan {
+  darsId: number; darsNom: string; bobNom: string; blok: number; matn: string | null; qulf: boolean; tarif: string | null;
+}
+export interface DarslikQidiruv { sozlar: string[]; natijalar: DarslikTopilgan[]; jami: number }
 export interface DarslikDars {
   id: number; nom: string; tavsif: string; bob: { id: number; nom: string };
   daraja: number; qulf: boolean; tarif: string | null;

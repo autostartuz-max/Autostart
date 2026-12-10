@@ -5,6 +5,7 @@ import { requireUser } from '../auth';
 import { TARIFLAR, tarifDarajasi } from '../tarif';
 import { keshla } from '../kesh';
 import { BELGI_TANLOV } from '../belgilar';
+import { qidiruvSozi } from '../qidiruv';
 
 /**
  * Darslik — nazariy darslar (2026-12-04, egasi: "darslik oynasiga darsliklarni qo'yadigan oyna kerak yo'q ekan").
@@ -126,6 +127,79 @@ darslikRouter.get('/darslik', requireUser, ah(async (req, res) => {
   });
 }));
 
+/* ────────────────────────── Ilova: atama bo'yicha qidiruv ────────────────────────── */
+/**
+ * Darslik ichidan qidiruv (2026-12-10, @Hisobchi: "Terminlar bo'yicha poiskni ochish va zarur so'zlarni yozganda shu
+ * mavzudagi jumlalarni oson topish"). Barcha e'lon qilingan darslar jumlalarga bo'linadi (1 daqiqa kesh); so'rovdagi
+ * har bir so'z (2 harfdan) jumlada bo'lsa — topildi. Katta-kichik harf va apostrof turlari farq qilmaydi, kirillcha
+ * yozilsa lotinchaga o'giriladi (qidiruvSozi). Tarifi yetmagan darsning faqat namuna bloklaridagi jumlasi ko'rinadi.
+ */
+type Jumla = { darsId: number; blok: number; matn: string; kalit: string };
+const kalitla = (s: string) => s.toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
+/** Xatboshi → jumlalar: gap oxiri (. ! ?) dan keyin bosh harf yoki raqam kelsa — yangi jumla */
+const jumlalargaBol = (s: string) =>
+  s.replace(/\*\*/g, '').split(/\n+/).flatMap((x) => x.split(/(?<=[.!?…])\s+(?=[A-ZА-ЯЁЎҚҒҲ0-9«"“(])/)).map((x) => x.trim()).filter(Boolean);
+const jumlalar = keshla(60_000, async () => {
+  const darslar = await prisma.darslikDars.findMany({ where: { status: 'published' }, select: { id: true, bloklar: true } });
+  const natija: Jumla[] = [];
+  for (const d of darslar) {
+    bloklarniTozala(d.bloklar).forEach((b, blok) => {
+      const matnlar = b.tur === 'royxat' ? b.bandlar : b.tur === 'rasm' ? [b.izoh] : b.tur === 'belgilar' ? [] : [b.matn];
+      for (const m of matnlar) for (const matn of jumlalargaBol(m)) natija.push({ darsId: d.id, blok, matn, kalit: kalitla(matn) });
+    });
+  }
+  return natija;
+});
+const QIDIRUV_CHEGARA = 60;
+const DARSDA_KOPI = 4;
+/** Uzun jumla — topilgan so'z atrofidan ~220 belgi */
+function parcha(matn: string, kalit: string, soz: string) {
+  if (matn.length <= 240) return matn;
+  const i = Math.max(0, kalit.indexOf(soz));
+  const bosh = Math.max(0, Math.min(i - 70, matn.length - 220));
+  return (bosh > 0 ? '…' : '') + matn.slice(bosh, bosh + 220).trim() + (bosh + 220 < matn.length ? '…' : '');
+}
+
+darslikRouter.get('/darslik/qidir', requireUser, ah(async (req, res) => {
+  const sozlar = [...new Set(qidiruvSozi(String(req.query.q || '')).split(' ').filter((s) => s.length >= 2))].slice(0, 6);
+  if (!sozlar.length) return res.json({ sozlar, natijalar: [], jami: 0 });
+  const [boblar, t, hammasi] = await Promise.all([tuzilma(), tarifDarajasi(uid(req)), jumlalar()]);
+  // Darslar ilovadagi tartibda (boblar ketma-ket) — natija ham shu tartibda
+  const darslar = new Map<number, { nom: string; bob: string; daraja: number; tartib: number }>();
+  boblar.forEach((b) => b.darslar.forEach((d) => darslar.set(d.id, { nom: d.nom, bob: b.nom, daraja: d.daraja, tartib: darslar.size })));
+  const topildi = (kalit: string) => sozlar.every((s) => kalit.includes(s));
+  const natijalar: { darsId: number; darsNom: string; bobNom: string; blok: number; matn: string | null; qulf: boolean; tarif: string | null }[] = [];
+  const darsdagi = new Map<number, number>();
+  let jami = 0;
+  // Dars nomida topilsa — darsning o'zi (blok -1, sahifa boshi)
+  for (const [id, d] of darslar) {
+    if (!topildi(kalitla(d.nom))) continue;
+    jami++;
+    darsdagi.set(id, 1);
+    natijalar.push({ darsId: id, darsNom: d.nom, bobNom: d.bob, blok: -1, matn: null, qulf: d.daraja > t.daraja, tarif: d.daraja > 0 ? tarifNomi(d.daraja) : null });
+  }
+  const mos = hammasi.filter((j) => darslar.has(j.darsId) && topildi(j.kalit))
+    .sort((a, b) => darslar.get(a.darsId)!.tartib - darslar.get(b.darsId)!.tartib || a.blok - b.blok);
+  for (const j of mos) {
+    jami++;
+    const n = darsdagi.get(j.darsId) || 0;
+    if (n >= DARSDA_KOPI || natijalar.length >= QIDIRUV_CHEGARA) continue;
+    darsdagi.set(j.darsId, n + 1);
+    const d = darslar.get(j.darsId)!;
+    const qulf = d.daraja > t.daraja;
+    // Yopiq darsdan faqat hammaga ko'rinadigan namuna bloklaridagi jumla
+    const korinadi = !qulf || j.blok < NAMUNA_BLOK;
+    natijalar.push({
+      // -2 — yopiq darsdagi jumla (o'zi ko'rsatilmaydi, ilova "yana N ta joyda" deydi); -1 — dars nomida topilgan
+      darsId: j.darsId, darsNom: d.nom, bobNom: d.bob, blok: korinadi ? j.blok : -2,
+      matn: korinadi ? parcha(j.matn, j.kalit, sozlar[0]) : null, qulf, tarif: d.daraja > 0 ? tarifNomi(d.daraja) : null,
+    });
+  }
+  // Natijalar darslar tartibida: nomda topilgan dars ham o'z o'rnida turadi
+  natijalar.sort((a, b) => darslar.get(a.darsId)!.tartib - darslar.get(b.darsId)!.tartib || a.blok - b.blok);
+  res.json({ sozlar, natijalar, jami });
+}));
+
 darslikRouter.get('/darslik/:id', requireUser, ah(async (req, res) => {
   const id = Number(req.params.id) || 0;
   const d = await prisma.darslikDars.findUnique({
@@ -219,6 +293,7 @@ darslikAdminRouter.post('/bob', ah(async (req, res) => {
   const oxirgi = await prisma.darslikBob.aggregate({ _max: { tartib: true } });
   const b = await prisma.darslikBob.create({ data: { nom, tartib: (oxirgi._max.tartib ?? -1) + 1 } });
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ bob: bobJson(b) });
 }));
 
@@ -230,6 +305,7 @@ darslikAdminRouter.patch('/bob/:id', ah(async (req, res) => {
   if (!bor) return res.status(404).json({ error: 'Bob topilmadi' });
   const b = await prisma.darslikBob.update({ where: { id }, data: { nom } });
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ bob: bobJson(b) });
 }));
 
@@ -240,6 +316,7 @@ darslikAdminRouter.delete('/bob/:id', ah(async (req, res) => {
   if (soni) return res.status(400).json({ error: `Bobda ${soni} ta dars bor — avval ularni o‘chiring yoki boshqa bobga o‘tkazing` });
   await prisma.darslikBob.deleteMany({ where: { id } });
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ ok: true });
 }));
 
@@ -275,6 +352,7 @@ darslikAdminRouter.put('/tartib', ah(async (req, res) => {
     ),
   ]);
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ ok: true });
 }));
 
@@ -286,6 +364,7 @@ darslikAdminRouter.post('/dars', ah(async (req, res) => {
   const oxirgi = await prisma.darslikDars.aggregate({ where: { bobId }, _max: { tartib: true } });
   const d = await prisma.darslikDars.create({ data: { bobId, nom, tartib: (oxirgi._max.tartib ?? -1) + 1 } });
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ dars: { ...darsJson(d), bloklar: [] } });
 }));
 
@@ -343,6 +422,7 @@ darslikAdminRouter.patch('/dars/:id', ah(async (req, res) => {
     });
   }
   tuzilma.tozala();
+  jumlalar.tozala();
   const toliq = bloklarniTozala(d.bloklar);
   res.json({ dars: { ...darsJson(d), bloklar: toliq }, belgilar: await belgilarniOl(toliq) });
 }));
@@ -350,6 +430,7 @@ darslikAdminRouter.patch('/dars/:id', ah(async (req, res) => {
 darslikAdminRouter.delete('/dars/:id', ah(async (req, res) => {
   await prisma.darslikDars.deleteMany({ where: { id: Number(req.params.id) || 0 } }); // rasmlari ham (Cascade)
   tuzilma.tozala();
+  jumlalar.tozala();
   res.json({ ok: true });
 }));
 

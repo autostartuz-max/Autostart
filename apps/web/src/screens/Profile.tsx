@@ -10,6 +10,7 @@ import {
 import { api, clearToken, hisobdanChiqish, ROLE_LABEL, type Role } from '../api';
 import AppSidebar from '../components/AppSidebar';
 import TilMavzuTugmalari from '../components/TilMavzuTugmalari';
+import PastkiOyna from '../components/PastkiOyna';
 import { mobilIlova } from '../native';
 import ImtihonSanasi, { qolganKun, sanaKaliti, sanaNuqtali } from '../components/ImtihonSanasi';
 import ToifaTanlash from '../toifa/ToifaTanlash';
@@ -75,6 +76,8 @@ export default function Profile() {
   const [ochirilmoqda, setOchirilmoqda] = useState(false);
   // Ilova: hisobdan chiqish (ikki bosqichli — tasodifan bosilmasin)
   const [chiqishSorov, setChiqishSorov] = useState(false);
+  // Ilova: tepadagi chiqish ikonkasi — tasdiq oynasi (2026-12-10, rasm bo'yicha)
+  const [chiqishOyna, setChiqishOyna] = useState(false);
   const [chiqilmoqda, setChiqilmoqda] = useState(false);
   const chiqish = async () => {
     setChiqilmoqda(true);
@@ -88,8 +91,8 @@ export default function Profile() {
   const [tafsilotXato, setTafsilotXato] = useState(false);
   const tarif = useTarif();
   const nav = useNavigate();
-  // Ilova (2026-12-10, @Hisobchi): "Hisob ma'lumotlari" — "Tahrirlash" tugmasi bosilganda ko'rinadi; tarif —
-  // "Mening sahifam" yozuvidan keyin; til va ko'rinish — tepada ikonkalar. Saytda sahifa avvalgidek.
+  // Ilova (2026-12-10, @Hisobchi): "Hisob ma'lumotlari" — tepadagi ✎ ikonkasi bosilganda ko'rinadi; tarif —
+  // "Mening sahifam" yozuvidan keyin; til, ko'rinish, tahrirlash va chiqish — tepada ikonkalar. Saytda sahifa avvalgidek.
   const ilova = mobilIlova();
   const [tahrir, setTahrir] = useState(false);
   const saqla = async (data: Record<string, unknown>) => {
@@ -169,7 +172,19 @@ export default function Profile() {
         <header className="db-top">
           <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>
           <OrqagaTugma className="adm-back" onClick={orqaga} />
-          {ilova && <TilMavzuTugmalari />}
+          {/* Ilova (2026-12-10, @Hisobchi rasmi): tepada 🌐 UZ, ko'rinish, ✎ tahrirlash va chiqish ikonkalari */}
+          {ilova && (
+            <TilMavzuTugmalari>
+              <button type="button" className={'ud-tepa-ikon' + (tahrir ? ' on' : '')} aria-expanded={tahrir}
+                aria-label={tahrir ? 'Hisob ma’lumotlarini yopish' : 'Hisob ma’lumotlarini tahrirlash'}
+                onClick={() => setTahrir((v) => !v)}>
+                {tahrir ? <X aria-hidden="true" /> : <Pencil aria-hidden="true" />}
+              </button>
+              <button type="button" className="ud-tepa-ikon qizil" aria-label="Hisobdan chiqish" onClick={() => setChiqishOyna(true)}>
+                <LogOut aria-hidden="true" />
+              </button>
+            </TilMavzuTugmalari>
+          )}
         </header>
 
         <div className="db-content">
@@ -200,16 +215,9 @@ export default function Profile() {
                     )}
                   </div>
                 </div>
-                {ilova && (
-                  <button type="button" className={'ud-tahrir-tugma' + (tahrir ? ' on' : '')} aria-expanded={tahrir}
-                    onClick={() => setTahrir((v) => !v)}>
-                    {tahrir ? <X size={15} aria-hidden="true" /> : <Pencil size={15} aria-hidden="true" />}
-                    {tahrir ? 'Yopish' : 'Tahrirlash'}
-                  </button>
-                )}
               </div>
 
-              {/* Ilova: "Tahrirlash" bosilganda — hisob ma'lumotlari (ism, toifa, imtihon sanasi, hudud...) shu yerda */}
+              {/* Ilova: tepadagi ✎ bosilganda — hisob ma'lumotlari (ism, toifa, imtihon sanasi, hudud...) shu yerda */}
               {ilova && tahrir && hisobKartasi}
 
               {/* Ilova (2026-12-04): "Faollik" o'rniga o'quvchi sahifasi maketidagi tafsilot; saytda — avvalgidek */}
@@ -331,6 +339,17 @@ export default function Profile() {
           )}
         </div>
       </div>
+      {chiqishOyna && (
+        <PastkiOyna title="Hisobdan chiqish" subtitle="Natijalaringiz serverda saqlanib qoladi — qayta kirganingizda hammasi joyida bo‘ladi."
+          ikonka={<LogOut aria-hidden="true" />} className="ud-chiqish-oyna" onClose={() => !chiqilmoqda && setChiqishOyna(false)}>
+          <div className="ud-chiqish-tugmalar">
+            <button type="button" className="ud-chiqish" disabled={chiqilmoqda} onClick={chiqish}>
+              <LogOut size={16} aria-hidden="true" /> {chiqilmoqda ? 'Chiqilmoqda…' : 'Ha, chiqish'}
+            </button>
+            <button type="button" className="adm-btn sec" disabled={chiqilmoqda} onClick={() => setChiqishOyna(false)}>Bekor qilish</button>
+          </div>
+        </PastkiOyna>
+      )}
       {oyna === 'sana' && <ImtihonSanasi joriy={sanaK} onClose={() => setOyna('')} onSaqla={(x) => saqla({ examDate: x })} />}
       {oyna === 'toifa' && <ToifaTanlash joriy={toifa} onClose={() => setOyna('')} onSaqla={(k) => saqla({ category: k })} />}
       {oyna === 'hudud' && (

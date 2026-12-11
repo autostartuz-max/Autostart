@@ -15,10 +15,13 @@ import { tarifTop, sorovTahlil, variantNomi, tarifniYoq } from './tarif';
  * → foydalanuvchi /tolov/<kod> sahifasiga qaytib natijani ko'radi.
  *
  * Sozlash — serverning apps/api/.env faylida. Kalit bo'lmasa o'sha tizim o'chiq: tugmasi chiqmaydi, chaqiruvlar rad etiladi.
- *   PAYME_MERCHANT_ID   — kassa ID (Payme Business → kassa → "Параметры разработчика")
+ *   PAYME_MERCHANT_ID   — kassa ID (Payme Business → G'aznalar → menyu → "IDdan nusxa ko'chirish")
  *   PAYME_KEY           — kassa kaliti; PAYME_TEST_KEY — песочница kaliti; PAYME_TEST=1 — sinov rejimi (test.paycom.uz)
  *   PAYME_HISOB         — kassa sozlamasidagi account maydoni nomi (standart: order_id)
- *   CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY — Click kabineti; CLICK_MERCHANT_USER_ID — fiskal chek (OFD) uchun
+ *   CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY — Click kabineti; CLICK_MERCHANT_USER_ID — fiskal chek (OFD) uchun;
+ *     CLICK_TEST=1 — Click sinov bosqichida (xizmat hali yoqilmagan)
+ *   Sinov rejimidagi tizim (PAYME_TEST=1 / CLICK_TEST=1) tugmasi FAQAT owner/admin'ga ko'rinadi — oddiy foydalanuvchi
+ *   sinov sahifasiga tushib qolmasin (foydalanuvchiTizimlari).
  *   TOLOV_MXIK, TOLOV_QADOQ — xizmatning MXIK (IKPU, 17 raqam) va qadoq kodi (tasnif.soliq.uz); TOLOV_QQS — QQS foizi
  *     (standart 0); TOLOV_STIR — tashkilot STIR. MXIK yoki qadoq kodi bo'lmasa fiskal chek ma'lumoti yuborilmaydi.
  *   SAYT_URL            — qaytish manzili uchun (standart: https://autostart.uz)
@@ -51,6 +54,7 @@ export function tolovSozlama() {
       merchantId: (e.CLICK_MERCHANT_ID || '').trim(),
       kalit: (e.CLICK_SECRET_KEY || '').trim(),
       merchantUserId: (e.CLICK_MERCHANT_USER_ID || '').trim(),
+      test: e.CLICK_TEST === '1',
     },
     fiskal: {
       mxik: (e.TOLOV_MXIK || '').replace(/\D/g, ''),
@@ -66,6 +70,19 @@ export const yoqilganTizimlar = (): Tizim[] => [
   ...(paymeYoqilgan() ? (['payme'] as const) : []),
   ...(clickYoqilgan() ? (['click'] as const) : []),
 ];
+/** Tizim sinov bosqichidami (Payme sandbox kaliti yoki Click xizmati hali yoqilmagan) */
+export const sinovdami = (t: Tizim) => tolovSozlama()[t].test;
+/**
+ * Shu foydalanuvchiga ko'rsatiladigan to'lov usullari: sinovdagi tizim faqat owner/admin'ga (u bilan sinov o'tkaziladi),
+ * qolganlarga — faqat jangovar rejimdagilar. Sinov yo'q bo'lsa bazaga murojaat qilinmaydi.
+ */
+export async function foydalanuvchiTizimlari(userId: number): Promise<Tizim[]> {
+  const hammasi = yoqilganTizimlar();
+  if (!hammasi.some(sinovdami)) return hammasi;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const admin = !!u && (u.role === 'owner' || u.role === 'admin');
+  return hammasi.filter((t) => admin || !sinovdami(t));
+}
 /** Fiskal chek ma'lumoti (Payme detail, Click OFD) — MXIK 17 raqam va qadoq kodi berilgan bo'lsa */
 export const fiskalYoqilgan = () => { const f = tolovSozlama().fiskal; return f.mxik.length === 17 && !!f.qadoq; };
 

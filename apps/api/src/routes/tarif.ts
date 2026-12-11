@@ -8,7 +8,7 @@ import {
   variantNarx, variantNomi, sorovKodi, sorovTahlil, telefonNorm, bepulPremiumRaqamlar, tarifniYoq,
 } from '../tarif';
 import {
-  yoqilganTizimlar, tolovKodi, tolovUrl, tolovJson, tolovSozlama, fiskalYoqilgan, paymeYoqilgan, clickYoqilgan, type Tizim,
+  foydalanuvchiTizimlari, tolovKodi, tolovUrl, tolovJson, tolovSozlama, fiskalYoqilgan, paymeYoqilgan, clickYoqilgan, type Tizim,
 } from '../tolov';
 
 /** Kelgan raqamlar ro'yxati → normallashgan, takrorsiz, o'zinikisiz (ko'pi bilan `max` ta) */
@@ -42,9 +42,10 @@ tarifRouter.get(
   '/',
   ah(async (req, res) => {
     const userId = (req as any).userId as number;
-    const [{ daraja, joriy }, sorov] = await Promise.all([
+    const [{ daraja, joriy }, sorov, tolovTizimlari] = await Promise.all([
       tarifDarajasi(userId),
       prisma.tarifSorov.findFirst({ where: { userId, holat: 'yangi' }, orderBy: { createdAt: 'desc' }, select: { tarif: true, createdAt: true } }),
+      foydalanuvchiTizimlari(userId),
     ]);
     res.json({
       tariflar: TARIFLAR,
@@ -54,8 +55,8 @@ tarifRouter.get(
       kalit: mediaKalit(userId, daraja),
       sorov: sorov ? sorovJson(sorov) : null,
       kontakt: TOLOV_KONTAKT,
-      // Onlayn to'lov usullari (sozlanganlari) — bo'sh bo'lsa faqat call-markaz orqali
-      tolovTizimlari: yoqilganTizimlar(),
+      // Onlayn to'lov usullari (sozlanganlari; sinovdagisi faqat adminga) — bo'sh bo'lsa faqat call-markaz orqali
+      tolovTizimlari,
     });
   })
 );
@@ -70,7 +71,7 @@ tarifRouter.post(
   ah(async (req, res) => {
     const userId = (req as any).userId as number;
     const tizim = String(req.body?.tizim || '') as Tizim;
-    if (!yoqilganTizimlar().includes(tizim)) return res.status(400).json({ error: 'Bu to‘lov usuli hozircha ishlamaydi' });
+    if (!(await foydalanuvchiTizimlari(userId)).includes(tizim)) return res.status(400).json({ error: 'Bu to‘lov usuli hozircha ishlamaydi' });
     const t = tarifTop(String(req.body?.tarif || ''));
     if (!t) return res.status(400).json({ error: 'Tarif topilmadi' });
     const oy = Number(req.body?.oy) === 3 ? 3 : 1;
@@ -235,7 +236,7 @@ tarifAdminRouter.get(
       tolovSozlama: {
         payme: { yoqilgan: paymeYoqilgan(), test: s.payme.test, hisob: s.payme.hisob, manzil: `${s.sayt}/api/tolov/payme` },
         click: {
-          yoqilgan: clickYoqilgan(), fiskal: !!s.click.merchantUserId,
+          yoqilgan: clickYoqilgan(), test: s.click.test, fiskal: !!s.click.merchantUserId,
           prepare: `${s.sayt}/api/tolov/click/prepare`, complete: `${s.sayt}/api/tolov/click/complete`,
         },
         fiskal: fiskalYoqilgan(), mxik: s.fiskal.mxik, qadoq: s.fiskal.qadoq, qqs: s.fiskal.qqs,

@@ -443,7 +443,7 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
                         <div className="atf-tizim-bosh">
                           <b>Click</b>
                           <span className={'atf-holat ' + (tolovSozlama.click.yoqilgan ? 'bajarildi' : 'bekor')}>
-                            {tolovSozlama.click.yoqilgan ? 'Yoqilgan' : 'O‘chiq'}
+                            {tolovSozlama.click.yoqilgan ? (tolovSozlama.click.test ? 'Yoqilgan — sinov rejimi' : 'Yoqilgan') : 'O‘chiq'}
                           </span>
                         </div>
                         <small>Prepare URL:</small>
@@ -469,8 +469,9 @@ Raqami ustozlar ro‘yxatiga qo‘shiladi: guruh ochadi va Premium bepul ochilad
                   )}
                   <p className="atf-izoh">
                     Kalitlar serverdagi apps/api/.env faylida: PAYME_MERCHANT_ID, PAYME_KEY (sinov: PAYME_TEST_KEY va PAYME_TEST=1),
-                    CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY, CLICK_MERCHANT_USER_ID; fiskal chek — TOLOV_MXIK, TOLOV_QADOQ,
-                    TOLOV_QQS. Kaliti qo‘yilmagan tizim foydalanuvchiga ko‘rinmaydi. Pulni qaytarish: Payme kabinetidan qaytarilsa — shu
+                    CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY, CLICK_MERCHANT_USER_ID (sinov: CLICK_TEST=1); fiskal chek —
+                    TOLOV_MXIK, TOLOV_QADOQ, TOLOV_QQS. Kaliti qo‘yilmagan tizim foydalanuvchiga ko‘rinmaydi, sinov rejimidagisi — faqat
+                    adminlarga. Pulni qaytarish: Payme kabinetidan qaytarilsa — shu
                     to‘lov yoqqan obunalar avtomatik to‘xtaydi; Click kabinetidan qaytarilsa — “Obunalar”da obunani o‘zingiz to‘xtating.
                   </p>
 

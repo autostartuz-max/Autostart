@@ -676,7 +676,7 @@ export interface TolovTranzaksiyaQator {
 export interface TolovQator extends TolovBuyurtma { user: TarifShaxs | null; dostTelefonlar: string[]; tranzaksiyalar: TolovTranzaksiyaQator[] }
 export interface TolovSozlamaHolati {
   payme: { yoqilgan: boolean; test: boolean; hisob: string; manzil: string };
-  click: { yoqilgan: boolean; fiskal: boolean; prepare: string; complete: string };
+  click: { yoqilgan: boolean; test?: boolean; fiskal: boolean; prepare: string; complete: string };
   fiskal: boolean; mxik: string; qadoq: string; qqs: number;
 }
 export interface Bayram { sana: string; nom: string; matn: string }

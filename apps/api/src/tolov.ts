@@ -103,8 +103,15 @@ export function koddanId(kod: unknown): number | null {
   return tengmi(m[2], imzo(id)) ? id : null;
 }
 
-/** To'lov sahifasi manzili: Payme — chek GET usulida (base64), Click — my.click.uz. Qaytish — /tolov/<kod> */
-export function tolovUrl(t: Pick<Tolov, 'id' | 'tizim' | 'summa'>) {
+/**
+ * To'lov sahifasi manzili: Payme — chek GET usulida (base64), Click — my.click.uz. Qaytish — /tolov/<kod>.
+ *
+ * Click (docs.click.uz/additional/mobile): telefonda Click ilovasi bor bo'lsa, shu havolani o'zi ushlab, to'lov
+ * ekranini summa va buyurtma raqami bilan ochadi; bo'lmasa — brauzerda Click sahifasi. "pay" dan keyingi "/" SHART:
+ * iPhone'da Click faqat /services/pay/* havolalarini ushlaydi (brauzerga farqi yo'q).
+ * Hamkor nomi va logotip havolada berilmaydi — ularni Click xizmat sozlamasidan oladi.
+ */
+export function tolovUrl(t: Pick<Tolov, 'id' | 'tizim' | 'summa' | 'manba'>) {
   const s = tolovSozlama();
   const qaytish = `${s.sayt}/tolov/${tolovKodi(t.id)}`;
   if (t.tizim === 'payme') {
@@ -114,9 +121,12 @@ export function tolovUrl(t: Pick<Tolov, 'id' | 'tizim' | 'summa'>) {
   }
   const q = new URLSearchParams({
     service_id: s.click.serviceId, merchant_id: s.click.merchantId, amount: String(t.summa),
-    transaction_param: String(t.id), return_url: qaytish,
+    transaction_param: String(t.id),
   });
-  return `https://my.click.uz/services/pay?${q.toString()}`;
+  // Ilovadan to'lashda qaytish manzili berilmaydi: Click to'lovdan keyin yopiladi va Autostart ilovasi ochilib qoladi
+  // (natijani TolovKuzatuvchi ko'rsatadi). Manzil berilsa, Click uni brauzerda ochib, odamni ilovadan chiqarib qo'yardi
+  if (t.manba !== 'ilova') q.set('return_url', qaytish);
+  return `https://my.click.uz/services/pay/?${q.toString()}`;
 }
 
 /** Buyurtma mijozga (foydalanuvchi ma'lumotisiz): variant nomi, summa, holat */

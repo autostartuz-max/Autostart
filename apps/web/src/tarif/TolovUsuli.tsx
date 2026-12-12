@@ -16,7 +16,8 @@ const raqamKorinish = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2
 /**
  * To'lov usulini tanlash (2026-12-11): Payme, Click (sozlanganlari) yoki avvalgidek call-markaz orqali.
  * Payme/Click tanlansa — buyurtma yaratilib, to'lov sahifasi ochiladi: saytda shu oynada (to'lovdan keyin
- * /tolov/<kod> ga qaytadi), ilovada tizim brauzerida — ilovaga qaytganda TolovKuzatuvchi natijani ko'rsatadi.
+ * /tolov/<kod> ga qaytadi), ilovada — Click ilovasida (telefonda bo'lsa) yoki tizim brauzerida; Autostart'ga
+ * qaytganda TolovKuzatuvchi natijani ko'rsatadi.
  */
 export default function TolovUsuli({ tarif, oy, dostlar, dostTelefonlar, tizimlar, onSorov, onClose }: {
   tarif: Tarif; oy: 1 | 3; dostlar: boolean; dostTelefonlar: string[]; tizimlar: TolovTizim[];
@@ -49,7 +50,8 @@ export default function TolovUsuli({ tarif, oy, dostlar, dostTelefonlar, tizimla
         setOchildi({ tizim, url: r.url });
         setBand(null);
       }
-      // Ilovada tashqi manzil tizim brauzerida ochiladi (Capacitor), saytda — shu oynada
+      // Ilovada tashqi manzilni telefonning o'zi ochadi (Capacitor): Click ilovasi bor bo'lsa — o'sha, bo'lmasa brauzer;
+      // saytda — shu oynada
       window.location.href = r.url;
     } catch (e: any) {
       setXato(e?.message || 'To‘lov sahifasini ochib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.');

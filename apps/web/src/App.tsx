@@ -87,6 +87,8 @@ export default function App() {
       localStorage.getItem('yhq_entered') === '1' ||
       new URLSearchParams(window.location.search).get('enter') === '1'
   );
+  // Kirgandan keyin ochiladigan sahifa: bosh sahifada (Landing) tarif tanlangan bo'lsa — Tariflar
+  const [keyin, setKeyin] = useState('/');
   useEffect(() => {
     initTelegram();
     (async () => {
@@ -165,6 +167,7 @@ export default function App() {
   const boshSahifa = () => {
     try { localStorage.removeItem('yhq_entered'); } catch { /* ignore */ }
     setEntered(false);
+    setKeyin('/');
   };
 
   // Login shart — token yo'q bo'lsa: Landing → Kirish/Ro'yxat
@@ -178,23 +181,32 @@ export default function App() {
       );
     // Landing — saytning reklama sahifasi. Ilovada u ko'rinmaydi:
     // ilova ochilishi bilan Kirish oynasi chiqadi.
-    if (!entered && !mobilIlova())
-      return (
-        <Landing
-          onStart={() => {
-            try { localStorage.setItem('yhq_entered', '1'); } catch { /* ignore */ }
-            setEntered(true);
-          }}
-        />
-      );
+    if (!entered && !mobilIlova()) {
+      // Hujjatlar va Aloqa havolasi birinchi marta kelgan odamda ham o'zi ochilsin (to'lov tizimlari va do'konlar
+      // ofertani shu havoladan tekshiradi) — avval ularning o'rniga Landing chiqardi
+      if (/^\/(hujjat\/[^/]+|aloqa)\/?$/.test(loc.pathname))
+        return (
+          <div className="app">
+            <Routes>
+              <Route path="/hujjat/:doc" element={<Legal mehmon />} />
+              <Route path="/aloqa" element={<Contact mehmon />} />
+            </Routes>
+          </div>
+        );
+      const boshla = () => {
+        try { localStorage.setItem('yhq_entered', '1'); } catch { /* ignore */ }
+        setEntered(true);
+      };
+      return <Landing onStart={boshla} onTarif={() => { setKeyin('/tariflar'); boshla(); }} />;
+    }
     return (
       <div className={'app' + (kirishEkrani ? ' app-kirish' : '')}>
         <Routes>
-          <Route path="/royxat" element={<Register onAuthed={() => setAuthed(true)} onHome={boshSahifa} />} />
+          <Route path="/royxat" element={<Register onAuthed={() => setAuthed(true)} onHome={boshSahifa} keyin={keyin} />} />
           {/* Huquqiy hujjatlar kirmasdan ham ochilishi kerak */}
           <Route path="/hujjat/:doc" element={<Legal />} />
           <Route path="/aloqa" element={<Contact />} />
-          <Route path="*" element={<Login onAuthed={() => setAuthed(true)} onHome={boshSahifa} />} />
+          <Route path="*" element={<Login onAuthed={() => setAuthed(true)} onHome={boshSahifa} keyin={keyin} />} />
         </Routes>
       </div>
     );

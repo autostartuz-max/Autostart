@@ -1,7 +1,12 @@
 import {
   ChevronRight, ClipboardCheck, BarChart3, TriangleAlert, Swords,
-  Volume2, Send, CircleCheck, Bookmark, Star,
+  Volume2, Send, CircleCheck, Bookmark, Star, PhoneCall, Users,
 } from 'lucide-react';
+import { IMKONIYAT_DARAJA, TARIF_BANDLARI, TARIFLAR_ZAXIRA, narxMatn } from '../tarif/holat';
+import { TarifLogo } from '../tarif/Logolar';
+import ToifaKodlari from '../toifa/ToifaKodlari';
+import { ALOQA_MARKAZI, telHavola } from '../contact';
+import { useTelefon } from '../telefon';
 import '../landing.css';
 
 const FEATURES = [
@@ -13,7 +18,29 @@ const FEATURES = [
   { Icon: Send, title: 'Telegram’da ham', text: 'Ayni ilova Telegram ichida ham ishlaydi — istalgan joyda tayyorlaning.' },
 ];
 
-export default function Landing({ onStart }: { onStart: () => void }) {
+/** Bepul karta va tariflar: narx va bandlar Tariflar sahifasi bilan bitta ro'yxatdan (tarif/holat.ts).
+ *  Har kartada shu tarif qo'shadigan bandlar, qolgani — "Standartdagi hammasi". */
+const BEPUL = ['Barcha testlar va biletlar', 'Xatolar ustida ishlash', 'Har bo‘limdan bittasi namuna sifatida ochiq'];
+const TARIFLAR = TARIFLAR_ZAXIRA.map((t, i) => ({
+  ...t,
+  oldingi: i ? TARIFLAR_ZAXIRA[i - 1].nom : 'Bepul',
+  bandlar: TARIF_BANDLARI.filter((b) => b.imkoniyat && IMKONIYAT_DARAJA[b.imkoniyat] === t.daraja),
+}));
+const DOSTLAR = TARIFLAR_ZAXIRA.find((t) => t.dostlar)?.dostlar;
+const faqatSon = (n: number) => narxMatn(n).replace(' so‘m', '');
+
+/** Call-markaz raqami: telefonda qo'ng'iroq, kompyuterda nusxalanadi */
+function Qongiroq() {
+  const tel = useTelefon();
+  return (
+    <a className="lp-tel" href={telHavola(ALOQA_MARKAZI.raqam)} onClick={(e) => tel.bos(e, ALOQA_MARKAZI.raqam)}>
+      <PhoneCall size={16} aria-hidden="true" /> <span>{tel.nusxa ? 'Raqam nusxalandi' : ALOQA_MARKAZI.raqam}</span>
+    </a>
+  );
+}
+
+/** onTarif — tarif tanlandi: kirish/ro'yxatdan keyin Tariflar sahifasi ochiladi */
+export default function Landing({ onStart, onTarif }: { onStart: () => void; onTarif: () => void }) {
   return (
     <div className="lp">
       {/* Nav */}
@@ -81,30 +108,47 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       {/* Tariffs */}
       <section className="lp-section" id="tariflar">
         <h2 className="lp-h2">Tariflar</h2>
-        <p className="lp-lead">Bepul boshlang — kerak bo‘lsa Premium’ga o‘ting.</p>
+        <p className="lp-lead">Barcha testlar bepul. Audio va video tushuntirishlar, smart darslar va avtodrom mashg‘ulotlari — tarifda.</p>
         <div className="lp-tariffs">
           <div className="lp-tcard">
             <div className="lp-tname">Bepul</div>
-            <div className="lp-tprice">0 so‘m</div>
+            <div className="lp-tprice">0 <small>so‘m</small></div>
+            <div className="lp-t3" />
             <ul>
-              <li><CircleCheck size={16} /> Barcha testlar va mavzular</li>
-              <li><CircleCheck size={16} /> Xatolar ustida ishlash</li>
-              <li><CircleCheck size={16} /> Yo‘l belgilari</li>
+              {BEPUL.map((b) => <li key={b}><CircleCheck size={16} /> <span>{b}</span></li>)}
             </ul>
             <button className="lp-btn outline block" onClick={onStart}>Boshlash</button>
           </div>
-          <div className="lp-tcard pro">
-            <div className="lp-tbadge">Ommabop</div>
-            <div className="lp-tname">Premium</div>
-            <div className="lp-tprice">tez orada</div>
-            <ul>
-              <li><CircleCheck size={16} /> Reklama yo‘q</li>
-              <li><CircleCheck size={16} /> Cheksiz Oktagon (PvP)</li>
-              <li><CircleCheck size={16} /> Kengaytirilgan statistika</li>
-            </ul>
-            <button className="lp-btn primary block" onClick={onStart}>Sinab ko‘rish</button>
-          </div>
+          {TARIFLAR.map((t) => (
+            <div className={'lp-tcard' + (t.kod === 'premium' ? ' pro' : '')} key={t.kod}>
+              {t.kod === 'premium' && <div className="lp-tbadge">Ommabop</div>}
+              <div className="lp-tname"><TarifLogo kod={t.kod} size={28} /> {t.nom}</div>
+              <div className="lp-tprice">{faqatSon(t.narx)} <small>so‘m / oy</small></div>
+              <div className="lp-t3">3 oy — <b>{narxMatn(t.narx3)}</b></div>
+              <ul>
+                <li className="hammasi"><CircleCheck size={16} /> <span>{t.oldingi}dagi hammasi</span></li>
+                {t.bandlar.map((b) => (
+                  <li key={b.nom}>
+                    <CircleCheck size={16} />
+                    <span>{b.nom}{b.izoh && <small><ToifaKodlari matn={b.izoh} /></small>}</span>
+                  </li>
+                ))}
+              </ul>
+              <button className={'lp-btn block ' + (t.kod === 'premium' ? 'primary' : 'outline')} onClick={onTarif}>Tanlash</button>
+            </div>
+          ))}
         </div>
+        {DOSTLAR && (
+          <div className="lp-dostlar">
+            <span className="lp-fic"><Users size={22} /></span>
+            <div className="lp-dostlar-t">
+              <b>Do‘stlar tarifi — {DOSTLAR.odam} kishigacha birga Premium</b>
+              <span>Oyiga {narxMatn(DOSTLAR.narx)}, 3 oyga {narxMatn(DOSTLAR.narx3)}</span>
+            </div>
+            <button className="lp-btn outline" onClick={onTarif}>Tanlash</button>
+          </div>
+        )}
+        <p className="lp-savol">Tariflar bo‘yicha savolingiz bo‘lsa, qo‘ng‘iroq qiling: <Qongiroq /></p>
       </section>
 
       {/* CTA */}
@@ -115,9 +159,22 @@ export default function Landing({ onStart }: { onStart: () => void }) {
       </section>
 
       <footer className="lp-footer">
-        <div className="lp-logo sm"><img src="/mark.png" className="lp-logo-mark" alt="" /><span className="lp-logo-word" data-notr><span className="la-a">AUTO</span><span className="la-s">START</span></span></div>
-        <div className="lp-fnote">© 2026 Autostart — YHQ imtihoniga tayyorlov</div>
-        <a className="lp-flink" href="https://t.me/Autostartuzbot" target="_blank" rel="noreferrer">Telegram bot</a>
+        <div className="lp-f-brend">
+          <div className="lp-logo sm"><img src="/mark.png" className="lp-logo-mark" alt="" /><span className="lp-logo-word" data-notr><span className="la-a">AUTO</span><span className="la-s">START</span></span></div>
+          <div className="lp-fnote">© 2026 Autostart — YHQ imtihoniga tayyorlov</div>
+        </div>
+        <div className="lp-f-ust">
+          <div className="lp-f-h">Aloqa</div>
+          <Qongiroq />
+          <a href="/aloqa">Filiallar va manzil</a>
+          <a href="https://t.me/Autostartuzbot" target="_blank" rel="noreferrer">Telegram bot</a>
+        </div>
+        <div className="lp-f-ust">
+          <div className="lp-f-h">Hujjatlar</div>
+          <a href="/hujjat/oferta">Ommaviy oferta</a>
+          <a href="/hujjat/maxfiylik">Maxfiylik siyosati</a>
+          <a href="/hujjat/shartlar">Foydalanish shartlari</a>
+        </div>
       </footer>
     </div>
   );

@@ -86,33 +86,63 @@
 .lp-fx { color: var(--lp-muted); font-size: 14.5px; line-height: 1.55; }
 
 /* Tariffs */
-.lp-tariffs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 760px; margin: 0 auto; }
-.lp-tcard { position: relative; background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: 20px; padding: 26px; }
+.lp-tariffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.lp-tcard { position: relative; display: flex; flex-direction: column; background: var(--lp-card); border: 1px solid var(--lp-border); border-radius: 20px; padding: 24px 20px 20px; }
 .lp-tcard.pro { border-color: rgba(59, 130, 246, 0.5); background: linear-gradient(180deg, rgba(37, 99, 235, 0.12), rgba(255, 255, 255, 0.03)); }
 .lp-tbadge { position: absolute; top: 16px; right: 16px; background: var(--lp-blue); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
-.lp-tname { font-size: 18px; font-weight: 700; color: var(--lp-muted); }
-.lp-tprice { font-size: 34px; font-weight: 800; margin: 6px 0 16px; }
-.lp-tcard ul { list-style: none; padding: 0; margin: 0 0 22px; }
-.lp-tcard li { display: flex; align-items: center; gap: 9px; padding: 8px 0; font-size: 14.5px; color: #cdd7e8; }
-.lp-tcard li svg { color: #22c55e; flex-shrink: 0; }
+.lp-tname { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 18px; font-weight: 700; color: var(--lp-muted); }
+.lp-tprice { font-size: 32px; font-weight: 800; margin-top: 10px; white-space: nowrap; }
+.lp-tprice small { font-size: 15px; font-weight: 600; color: var(--lp-muted); }
+.lp-t3 { min-height: 20px; margin: 4px 0 12px; font-size: 14px; line-height: 20px; color: var(--lp-muted); }
+.lp-t3 b { color: var(--lp-text); white-space: nowrap; }
+.lp-tcard ul { flex: 1; list-style: none; padding: 0; margin: 0 0 20px; }
+.lp-tcard li { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; font-size: 14.5px; line-height: 1.4; color: #cdd7e8; }
+.lp-tcard li svg { color: #22c55e; flex-shrink: 0; margin-top: 2px; }
+.lp-tcard li small { display: block; font-size: 13px; color: var(--lp-muted); }
+.lp-tcard li.hammasi { font-weight: 700; color: var(--lp-text); }
+.lp-tcard .lp-btn.primary { border: 1px solid transparent; } /* yonidagi chiziqli tugmalar bilan bir bo'yda */
+.lp-dostlar { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 18px 20px; border-radius: 20px;
+  background: var(--lp-card); border: 1px solid rgba(59, 130, 246, 0.5); }
+.lp-dostlar .lp-fic { flex-shrink: 0; margin: 0; }
+.lp-dostlar-t { flex: 1; min-width: 0; line-height: 1.45; }
+.lp-dostlar-t b { display: block; font-size: 16.5px; }
+.lp-dostlar-t span { color: var(--lp-muted); font-size: 14.5px; }
+.lp-savol { margin: 22px 0 0; text-align: center; color: var(--lp-muted); font-size: 15px; line-height: 1.6; }
+.lp .lp-tel { display: inline-flex; align-items: center; gap: 7px; color: var(--lp-text); font-weight: 700; white-space: nowrap; }
+.lp-savol .lp-tel { vertical-align: bottom; }
+.lp-tel svg { color: #7fb0ff; flex-shrink: 0; }
 
 /* Band + footer */
 .lp-band { text-align: center; padding: 60px 28px; max-width: 1180px; margin: 0 auto; }
 .lp-band h2 { font-size: 30px; font-weight: 800; }
 .lp-band p { color: var(--lp-muted); margin: 10px 0 24px; }
-.lp-footer { border-top: 1px solid var(--lp-border); padding: 26px 28px; max-width: 1180px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.lp-fnote { color: var(--lp-muted); font-size: 14px; }
-.lp-flink { color: #7fb0ff; font-weight: 600; }
+.lp-footer { border-top: 1px solid var(--lp-border); padding: 32px 28px 40px; max-width: 1180px; margin: 0 auto;
+  display: flex; align-items: flex-start; flex-wrap: wrap; gap: 30px 72px; }
+.lp-f-brend { margin-right: auto; }
+.lp-fnote { margin-top: 12px; color: var(--lp-muted); font-size: 14px; }
+.lp-f-ust { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 15px; }
+.lp-f-h { margin-bottom: 4px; color: var(--lp-muted); font-size: 13.5px; font-weight: 700; }
+.lp-f-ust a { padding: 6px 0; }
+.lp-f-ust a:hover { color: #9dc0ff; }
 
 /* Responsive */
+@media (max-width: 1080px) {
+  .lp-tariffs { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 860px) {
   .lp-links { display: none; }
   .lp-hero { grid-template-columns: 1fr; padding-top: 24px; gap: 30px; }
   .lp-title { font-size: 54px; }
   .lp-sub { font-size: 16px; }
   .lp-fgrid { grid-template-columns: 1fr; }
-  .lp-tariffs { grid-template-columns: 1fr; }
   .lp-nav { padding: 14px 18px; }
   .lp-section { padding: 34px 18px; }
+  .lp-footer { padding: 28px 18px 36px; }
+}
+@media (max-width: 600px) {
+  .lp-tariffs { grid-template-columns: 1fr; }
+  .lp-t3:empty { min-height: 0; }
+  .lp-dostlar { flex-wrap: wrap; }
+  .lp-dostlar .lp-btn { width: 100%; }
+  .lp-f-brend { width: 100%; }
 }

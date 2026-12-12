@@ -247,7 +247,8 @@ export function Oferta(): ReactNode {
   );
 }
 
-export default function Legal() {
+/** mehmon — saytga birinchi kelgan (kirish bosilmagan) odam: orqaga tugmasi bosh sahifaga (Landing) qaytaradi */
+export default function Legal({ mehmon }: { mehmon?: boolean }) {
   const nav = useNavigate();
   const orqaga = useOrqaga();
   const { doc } = useParams();
@@ -267,7 +268,11 @@ export default function Legal() {
       <div className="db-main">
         <header className="db-top">
           {kirgan && <button className="db-burger" onClick={() => setOpen(true)}><Menu size={22} /></button>}
-          <OrqagaTugma className="adm-back" onClick={() => (kirgan ? orqaga() : nav('/kirish'))} yozuv={kirgan ? undefined : 'Kirish'} />
+          <OrqagaTugma
+            className="adm-back"
+            onClick={() => { if (kirgan) orqaga(); else if (mehmon) { nav('/'); window.scrollTo(0, 0); } else nav('/kirish'); }}
+            yozuv={kirgan || mehmon ? undefined : 'Kirish'}
+          />
         </header>
 
         <div className="db-content">

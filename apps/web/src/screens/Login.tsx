@@ -10,7 +10,8 @@ const telKorinish = (r: string) =>
   [r.slice(0, 2), r.slice(2, 5), r.slice(5, 7), r.slice(7, 9)].filter(Boolean).join(' ');
 const OXIRGI_TEL = 'yhq_oxirgi_tel';
 
-export default function Login({ onAuthed, onHome }: { onAuthed: () => void; onHome?: () => void }) {
+/** keyin — kirgandan keyin ochiladigan sahifa (saytning bosh sahifasida tarif tanlangan bo'lsa — /tariflar) */
+export default function Login({ onAuthed, onHome, keyin = '/' }: { onAuthed: () => void; onHome?: () => void; keyin?: string }) {
   const nav = useNavigate();
   // Ilovada faqat telefon: +998 o'zgarmas, foydalanuvchi 9 ta raqamni kiritadi
   const mobil = mobilIlova();
@@ -36,7 +37,7 @@ export default function Login({ onAuthed, onHome }: { onAuthed: () => void; onHo
       // Keyingi safar raqam tayyor tursin
       if (mobil) try { localStorage.setItem(OXIRGI_TEL, raqam); } catch { /* ignore */ }
       onAuthed();
-      nav('/', { replace: true });
+      nav(keyin, { replace: true });
     } catch (e: any) {
       setErr(e.message || 'Telefon yoki parol xato');
     } finally {

@@ -79,6 +79,17 @@ export const TARIFLAR_ZAXIRA: Tarif[] = [
   },
 ];
 
+/** Imkoniyatlarning qisqa nomlari: Tariflar sahifasidagi solishtirish jadvali va saytning bosh sahifasidagi kartalar.
+ *  imkoniyat yo'q — tarifsiz ham ochiq. */
+export const TARIF_BANDLARI: { nom: string; izoh?: string; imkoniyat?: Imkoniyat }[] = [
+  { nom: 'Barcha testlar va biletlar' },
+  { nom: 'Har bir testga audio sharh', imkoniyat: 'audio' },
+  { nom: 'Yo‘l belgilari va qulay qidiruv', imkoniyat: 'belgilar' },
+  { nom: 'Har bir testga video dars', izoh: 'shablon video darslari', imkoniyat: 'video' },
+  { nom: 'Smart darslar', izoh: 'muhim mavzular: video + test', imkoniyat: 'mavzu' },
+  { nom: 'Avtodrom amaliy mashg‘ulotlari', izoh: 'A, B, BC, D, CE', imkoniyat: 'avtodrom' },
+];
+
 export const TOLOV_KONTAKT_ZAXIRA = { telefon: '78 555 07 17', tel: '+998785550717' };
 
 const KALIT = 'yhq_tarif';

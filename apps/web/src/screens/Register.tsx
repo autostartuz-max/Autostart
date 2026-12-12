@@ -6,7 +6,8 @@ import { mobilIlova } from '../native';
 import RozilikOynasi, { type HujjatKod } from '../components/RozilikOynasi';
 import '../auth.css';
 
-export default function Register({ onAuthed, onHome }: { onAuthed: () => void; onHome?: () => void }) {
+/** keyin — ro'yxatdan o'tgach ochiladigan sahifa (saytning bosh sahifasida tarif tanlangan bo'lsa — /tariflar) */
+export default function Register({ onAuthed, onHome, keyin = '/' }: { onAuthed: () => void; onHome?: () => void; keyin?: string }) {
   const nav = useNavigate();
   // Promokod maydoni faqat ilovada — saytdagi forma avvalgidek qoladi
   const mobil = mobilIlova();
@@ -57,7 +58,7 @@ export default function Register({ onAuthed, onHome }: { onAuthed: () => void; o
       const r = await api.register(name, phone, password, '', mobil ? promo.trim() : '');
       setToken(r.token);
       onAuthed();
-      nav('/', { replace: true });
+      nav(keyin, { replace: true });
     } catch (e: any) {
       // Server kodni topmasa (400) — xato aynan promokod qatorida ko'rsatiladi
       if (mobil && /promokod/i.test(e?.message || '')) setBad('promo');

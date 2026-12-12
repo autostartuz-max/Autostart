@@ -5,9 +5,10 @@ import TolovUsuli from '../tarif/TolovUsuli';
 import AppSidebar from '../components/AppSidebar';
 import { mobilIlova, ilovaEkrani } from '../native';
 import { useOrqaga, orqagaYozuvi } from '../orqaga';
+import { useTelefon } from '../telefon';
 import OrqagaTugma from '../components/OrqagaTugma';
 import {
-  IMKONIYAT_DARAJA, TARIFLAR_ZAXIRA, TOLOV_KONTAKT_ZAXIRA, narxMatn, sanaMatn, tarifToldir, useTarif, variantNarx, variantNomi,
+  IMKONIYAT_DARAJA, TARIF_BANDLARI, TARIFLAR_ZAXIRA, TOLOV_KONTAKT_ZAXIRA, narxMatn, sanaMatn, tarifToldir, useTarif, variantNarx, variantNomi,
   type Tarif, type TarifKod,
 } from '../tarif/holat';
 import { TarifLogo } from '../tarif/Logolar';
@@ -19,22 +20,6 @@ import '../tarif/tarif.css';
 import '../tarif/tarif-jadval.css';
 
 type Kontakt = { telefon: string; tel: string };
-
-/** Kompyuterda "tel:" begona dasturni ochadi — u yerda raqam nusxalanadi (Aloqa sahifasidagidek) */
-function useTelefon() {
-  const [nusxa, setNusxa] = useState(false);
-  const bos = (e: React.MouseEvent, raqam: string) => {
-    let teginish = false;
-    try { teginish = window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
-    if (teginish || mobilIlova() || !navigator.clipboard) return; // havola o'zi qo'ng'iroqqa o'tadi
-    e.preventDefault();
-    navigator.clipboard.writeText(raqam).then(() => {
-      setNusxa(true);
-      setTimeout(() => setNusxa(false), 1800);
-    }).catch(() => { /* bufer ishlamadi */ });
-  };
-  return { nusxa, bos };
-}
 
 /** Telefon raqami → +998XXXXXXXXX (server bilan bir xil); bo'sh — '', noto'g'ri — null */
 function raqamNorm(s: string): string | null {
@@ -161,14 +146,7 @@ export default function Tariflar() {
 
   // Qatorlar — server sozlamasidan (qaysi imkoniyat qaysi darajadan ochiladi)
   const imk = { ...IMKONIYAT_DARAJA, ...(javob?.imkoniyatDaraja || {}) } as Record<string, number>;
-  const QATORLAR: { nom: string; izoh?: string; daraja: number }[] = [
-    { nom: 'Barcha testlar va biletlar', daraja: 0 },
-    { nom: 'Har bir testga audio sharh', daraja: imk.audio },
-    { nom: 'Yo‘l belgilari va qulay qidiruv', daraja: imk.belgilar },
-    { nom: 'Har bir testga video dars', izoh: 'shablon video darslari', daraja: imk.video },
-    { nom: 'Smart darslar', izoh: 'muhim mavzular: video + test', daraja: imk.mavzu },
-    { nom: 'Avtodrom amaliy mashg‘ulotlari', izoh: 'A, B, BC, D, CE', daraja: imk.avtodrom },
-  ];
+  const QATORLAR = TARIF_BANDLARI.map((b) => ({ ...b, daraja: b.imkoniyat ? imk[b.imkoniyat] : 0 }));
 
   /** Tanlangan variant: Do'stlar tarifida do'stlar raqamlari tekshiriladi (noto'g'ri bo'lsa — null) */
   const variant = (x: Tarif) => {

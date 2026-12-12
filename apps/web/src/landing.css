@@ -146,3 +146,17 @@
   .lp-dostlar .lp-btn { width: 100%; }
   .lp-f-brend { width: 100%; }
 }
+@media (max-width: 480px) {
+  .lp-stats { gap: 10px; }
+  .lp-stat { min-width: min-content; padding: 14px; }
+}
+/* Tor telefonlar (masalan 360px): menyudagi "Boshlash" tugmasi va matn ekran chetidan chiqib ketmasin */
+@media (max-width: 400px) {
+  .lp-nav { padding: 12px 14px; }
+  .lp-nav .lp-logo { gap: 6px; }
+  .lp-nav .lp-logo-mark { height: 27px; }
+  .lp-nav .lp-logo-word { font-size: 17px; }
+  .lp-nav-actions { gap: 8px; }
+  .lp-nav .lp-btn { padding: 9px 12px; font-size: 14px; }
+  .lp-hero { padding-left: 18px; padding-right: 18px; }
+}

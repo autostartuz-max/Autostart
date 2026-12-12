@@ -49,7 +49,6 @@ export default function Landing({ onStart, onTarif }: { onStart: () => void; onT
         <div className="lp-links">
           <a href="#imkoniyatlar">Imkoniyatlar</a>
           <a href="#tariflar">Tariflar</a>
-          <a href="#faq">FAQ</a>
         </div>
         <div className="lp-nav-actions">
           <button className="lp-btn ghost" onClick={onStart}>Kirish</button>
@@ -72,7 +71,7 @@ export default function Landing({ onStart, onTarif }: { onStart: () => void; onT
           </div>
           <div className="lp-stats">
             <div className="lp-stat"><b>1000+</b><span>savollar</span></div>
-            <div className="lp-stat"><b>3</b><span>til</span></div>
+            <div className="lp-stat"><b>2</b><span>yozuv: lotin va kirill</span></div>
             <div className="lp-stat"><b>24/7</b><span>onlayn</span></div>
           </div>
         </div>
@@ -154,7 +153,7 @@ export default function Landing({ onStart, onTarif }: { onStart: () => void; onT
       {/* CTA */}
       <section className="lp-band">
         <h2>Bugun tayyorgarlikni boshlang</h2>
-        <p>Ro‘yxatdan o‘tish shart emas — bir bosishda kirasiz.</p>
+        <p>Ro‘yxatdan o‘tish bepul.</p>
         <button className="lp-btn primary lg" onClick={onStart}>Bepul boshlash <ChevronRight size={18} /></button>
       </section>
 

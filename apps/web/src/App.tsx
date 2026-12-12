@@ -52,7 +52,6 @@ import TestPlayer from './screens/TestPlayer';
 import Signs from './screens/Signs';
 import BelgilarIlova from './screens/ilova/Belgilar';
 import Profile from './screens/Profile';
-import Placeholder from './screens/Placeholder';
 const AdminQuestions = lazy(() => import('./screens/AdminQuestions'));
 const AdminUsers = lazy(() => import('./screens/AdminUsers'));
 const AdminUserDetail = lazy(() => import('./screens/AdminUserDetail'));
@@ -274,14 +273,11 @@ export default function App() {
         {!mobilIlova() && <Route path="/savollar/import" element={<AdminImport />} />}
         {!mobilIlova() && <Route path="/savollar/yangi" element={<AdminQuestionForm />} />}
         {!mobilIlova() && <Route path="/savollar/:id" element={<AdminQuestionForm />} />}
-        {/* Oktagon (jang rejimi) — faqat ilovada; saytda avvalgidek "tez orada" */}
-        <Route
-          path="/oktagon"
-          element={mobilIlova() ? <Oktagon /> : <Placeholder title="Oktagon" emoji="⚔️" text="Bellashuv rejimi tez orada qo‘shiladi." />}
-        />
-        {mobilIlova() && <Route path="/oktagon/jang/:id" element={<OktagonJangSahifa />} />}
-        {mobilIlova() && <Route path="/oktagon/reyting" element={<OktagonRoyxat tur="reyting" />} />}
-        {mobilIlova() && <Route path="/oktagon/janglarim" element={<OktagonRoyxat tur="janglarim" />} />}
+        {/* Oktagon (Bellashuv, jang rejimi) — ilovada va 2026-12-12 dan saytda: sayt va ilova o'yinchilari bir navbatda */}
+        <Route path="/oktagon" element={<Oktagon />} />
+        <Route path="/oktagon/jang/:id" element={<OktagonJangSahifa />} />
+        <Route path="/oktagon/reyting" element={<OktagonRoyxat tur="reyting" />} />
+        <Route path="/oktagon/janglarim" element={<OktagonRoyxat tur="janglarim" />} />
         {/* Ilovada Avtodrom = amaliy mashg'ulot videolari (/amaliy) */}
         {mobilIlova() && <Route path="/avtodrom" element={<Navigate to="/amaliy" replace />} />}
         {/* Darslik — nazariy darslar (2026-12-04): yozish (boshqaruv) — faqat admin, faqat saytda. O'qish avval faqat

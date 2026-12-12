@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useOrqaga } from '../../orqaga';
-import { BookOpen, HandFist, Radio, Trophy, Users, ClipboardList, Zap, Target, X, UserRound, Share2, KeyRound } from 'lucide-react';
+import { BookOpen, HandFist, Radio, Trophy, Users, ClipboardList, Zap, Target, X, UserRound, Share2, KeyRound, Play } from 'lucide-react';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import kurashRasm from '../../ilova/rasmlar/oktagon.webp';
 import kurashKadr from '../../ilova/rasmlar/oktagon-kadr.webp';
@@ -9,12 +9,14 @@ import kurashKadr from '../../ilova/rasmlar/oktagon-kadr.webp';
 const KAM_HARAKAT = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 import { oktagon, type OktagonDaraja } from '../../api';
 import PastkiOyna from '../../components/PastkiOyna';
+import { mobilIlova } from '../../native';
 import { MEDAL } from './umumiy';
+import SaytQobiq, { eslanganJang, jangniEsla, useEscOrqaga } from './SaytQobiq';
 import '../../ilova-ekran.css';
 import '../../oktagon.css';
 
 /**
- * Oktagon — asosiy ekran (faqat ilovada). Ketma-ketlik namunadagidek:
+ * Oktagon — asosiy ekran (ilovada; 2026-12-12 dan saytda ham — SaytQobiq ichida). Ketma-ketlik namunadagidek:
  * "Qidirishni boshlash" → qoidalar (4 soniya) → raqib qidirish (radar) →
  * jang sahifasi (/oktagon/jang/:id: "vs", savollar, natija).
  */
@@ -179,7 +181,9 @@ function DostOyna({ onJang, onClose }: { onJang: (jangId: number) => void; onClo
   };
 
   const ulash = async () => {
-    const matn = `Autostart ilovasida men bilan bellash! ⚔️\nKod: ${kod}\n(Bellashuv → Do‘stni jangga chaqirish → Kod bilan qo‘shilish)`;
+    const matn = mobilIlova()
+      ? `Autostart ilovasida men bilan bellash! ⚔️\nKod: ${kod}\n(Bellashuv → Do‘stni jangga chaqirish → Kod bilan qo‘shilish)`
+      : `Autostart’da men bilan bellash! ⚔️\nKod: ${kod}\n${window.location.origin}/oktagon → Do‘stni jangga chaqirish → Kod bilan qo‘shilish`;
     try {
       const { Share } = await import('@capacitor/share');
       await Share.share({ title: 'Bellashuv', text: matn, dialogTitle: 'Do‘stingizga yuboring' });
@@ -239,7 +243,7 @@ function DostOyna({ onJang, onClose }: { onJang: (jangId: number) => void; onClo
           onChange={(e) => { setKiritilgan(e.target.value); setXabar(''); }}
           onKeyDown={(e) => e.key === 'Enter' && qoshil()}
         />
-        {xabar && <div className="ok-izoh" style={{ margin: '0 0 14px', color: '#ff8a84' }}>{xabar}</div>}
+        {xabar && <div className="ok-izoh" style={{ margin: '0 0 14px', color: 'var(--ok-xato, #ff8a84)' }}>{xabar}</div>}
         <button className="ok-btn yashil" disabled={band} onClick={qoshil}><HandFist size={20} /> Qo‘shilish</button>
       </PastkiOyna>
     );
@@ -269,12 +273,21 @@ export default function Oktagon() {
     try { belgi = sessionStorage.getItem(QIDIRUV_BELGISI) === '1'; } catch { /* yo'q */ }
     return (loc.state as any)?.qidir || belgi ? 'qidiruv' : null;
   });
+  // Sayt: brauzer tugmasi bilan tugamagan jangdan chiqib qolgan bo'lsa — qaytish tugmasi
+  const [davomi, setDavomi] = useState<number | null>(null);
+  useEscOrqaga();
 
   useEffect(() => {
     oktagon.men().then(setMen).catch(() => {});
     try { sessionStorage.removeItem(QIDIRUV_BELGISI); } catch { /* yo'q */ }
     // Holat bir marta ishlatiladi — keyin orqaga/oldinga qaytilganda qidiruv o'z-o'zidan ochilmasin
     if ((loc.state as any)?.qidir) nav(loc.pathname, { replace: true, state: null });
+    const eski = eslanganJang();
+    if (eski)
+      oktagon.jang(eski).then(
+        (j) => (j.holat === 'jang' ? setDavomi(eski) : jangniEsla(null)),
+        () => jangniEsla(null)
+      );
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ball = men?.ball ?? 0;
@@ -283,14 +296,8 @@ export default function Oktagon() {
   // Jangga o'tish: "oktagondan" — jang sahifasi orqaga/yangi jangda shu ekranga tarix bo'yicha qaytadi
   const jangga = (id: number) => nav(`/oktagon/jang/${id}`, { state: { oktagondan: true } });
 
-  return (
-    <div className="ie ok-ekran ok-asosiy">
-      {/* 2026-11-30: yagona "‹ Orqaga" tugmasi; qoidalar — yozuvli tugma (avval tishli g'ildirak edi) */}
-      <div className="ok-top">
-        <OrqagaTugma onClick={orqaga} />
-        <button type="button" className="ok-qoida" onClick={() => setOyna('qoidalar-info')}><BookOpen aria-hidden="true" /> Qoidalar</button>
-      </div>
-
+  const ichi = (
+    <>
       {/* Bosh sahifadagi Bellashuv kartasidagi kabi — kuch sinashayotgan qo'llar ("harakatni kamaytirish"da — harakatsiz) */}
       <section className="ok-hero">
         <div className="ok-emblem"><img src={KAM_HARAKAT ? kurashKadr : kurashRasm} alt="" /></div>
@@ -299,6 +306,12 @@ export default function Oktagon() {
           <p className="ok-sub">Bilimingizni boshqa o‘quvchilar bilan sinang</p>
         </div>
       </section>
+
+      {davomi && (
+        <button type="button" className="ok-davom" onClick={() => jangga(davomi)}>
+          <Play size={18} aria-hidden="true" /> Jangingiz tugamagan — davom ettirish
+        </button>
+      )}
 
       <div className="ok-stats">
         <div className="ok-stat">
@@ -353,6 +366,27 @@ export default function Oktagon() {
         <Qidiruv onTopildi={jangga} onClose={() => setOyna(null)} />
       )}
       {oyna === 'dost' && <DostOyna onJang={jangga} onClose={() => setOyna(null)} />}
+    </>
+  );
+
+  if (!mobilIlova())
+    return (
+      <SaytQobiq
+        orqaga={orqaga}
+        ong={<button type="button" className="adm-back" onClick={() => setOyna('qoidalar-info')}><BookOpen size={16} aria-hidden="true" /> Qoidalar</button>}
+      >
+        {ichi}
+      </SaytQobiq>
+    );
+
+  return (
+    <div className="ie ok-ekran ok-asosiy">
+      {/* 2026-11-30: yagona "‹ Orqaga" tugmasi; qoidalar — yozuvli tugma (avval tishli g'ildirak edi) */}
+      <div className="ok-top">
+        <OrqagaTugma onClick={orqaga} />
+        <button type="button" className="ok-qoida" onClick={() => setOyna('qoidalar-info')}><BookOpen aria-hidden="true" /> Qoidalar</button>
+      </div>
+      {ichi}
     </div>
   );
 }

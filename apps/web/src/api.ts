@@ -339,7 +339,7 @@ export interface UstozQator {
   user: { id: number; firstName: string; phone: string | null } | null;
 }
 
-/* ---------- Oktagon (jang rejimi, faqat ilovada) ---------- */
+/* ---------- Oktagon (jang rejimi: ilova va sayt) ---------- */
 export type OktagonDaraja = 'Bronza' | 'Kumush' | 'Oltin' | 'Brilliant';
 export type OktagonNatija = 'galaba' | 'durang' | 'maglubiyat' | 'chiqdi';
 export interface OktagonSavol {

@@ -4,7 +4,7 @@ import {
   Home, FileText, BookOpen, CircleAlert, HeartCrack, Heart, TriangleAlert, SignpostBig,
   Video, Info, ChartBar, TrendingUp, Trophy, Settings, LifeBuoy, MessageCircle,
   Search, Moon, Menu, Play, ClipboardCheck, Grid3x3, Flame, Check, Zap, Award, ShieldCheck,
-  LogOut, User, Shuffle, ChevronDown,
+  LogOut, User, Shuffle, ChevronDown, Swords,
 } from 'lucide-react';
 import { api, clearToken, forgetAdmin, isOwner, ROLE_LABEL, type RatingRow, type DailyStat, type OnlineRow } from '../api';
 import AppSidebar from '../components/AppSidebar';
@@ -234,6 +234,7 @@ export default function Dashboard() {
                 { Icon: HeartCrack, c: 'o', t: 'Xato qilgan savollarim', s: 'Xatolar ustida ishlash', b: 'Shaxsiy', to: '/xatolarim' },
                 { Icon: CircleAlert, c: 'o', t: 'Qiyin savollar', s: 'Talabalar ko‘p xato qiladigan', b: 'Statistika', to: '/test?mode=tricky' },
                 { Icon: ClipboardCheck, c: 'b', t: 'Imtihon simulyatori', s: 'Real imtihon sharoiti', b: '20 savol', to: '/shablon' },
+                { Icon: Swords, c: 'g', t: 'Oktagon (bellashuv)', s: 'Boshqa o‘quvchi bilan jang', b: 'Onlayn', to: '/oktagon' },
               ].map((x) => (
                 <div className="db-ti" key={x.t} onClick={() => nav(x.to)}>
                   <div className={'db-tic si ' + x.c}><x.Icon size={20} /></div>

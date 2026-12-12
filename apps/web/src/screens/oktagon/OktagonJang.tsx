@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { HandFist, Play, Frown, Meh, Trophy, House, Smile } from 'lucide-react';
+import { HandFist, Play, Frown, Meh, Trophy, House, Smile, LogOut } from 'lucide-react';
 import { oktagon, mediaUrl, OKTAGON_EMOJILAR, type OktagonJang as Jang, type OktagonSavol } from '../../api';
 import PastkiOyna from '../../components/PastkiOyna';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
+import { mobilIlova } from '../../native';
 import { QIDIRUV_BELGISI } from './Oktagon';
 import { MEDAL, NATIJA_MATN, harf, ballMatn, tilda } from './umumiy';
+import { jangniEsla, useEscOrqaga } from './SaytQobiq';
 import '../../ilova-ekran.css';
 import '../../oktagon.css';
 
@@ -14,6 +16,8 @@ import '../../oktagon.css';
  * Oktagon jangi: "vs" sanog'i → 10 ta savol → natija.
  * Raqibning holati (nechta javob bergani, jang tugadimi) soniyada bir so'raladi.
  * To'g'ri javobni server aytadi — savollar to'g'ri javobsiz keladi.
+ * Saytda (2026-12-12) ham shu ekran, yon menyusiz — diqqat jangda: tepada "Jangdan chiqish" tugmasi, F1–F5
+ * bilan javob berish (test oynasidagi kabi), Esc — chiqish yoki oynani yopish.
  */
 const VS_SONIYA = 4;
 const YANGI_JANG_SONIYA = 4;
@@ -148,6 +152,26 @@ function OktagonJang({ id }: { id: number }) {
     return () => window.removeEventListener('ilova:orqaga', orqaga);
   }, [jangda]);
 
+  useEscOrqaga();
+  // Sayt: jangdan brauzer tugmasi bilan chiqib qolsa, Bellashuv sahifasidan qaytish mumkin (jang tugagach unutiladi)
+  useEffect(() => {
+    if (jangda) jangniEsla(id);
+    else if (bosqich === 'natija') jangniEsla(null);
+  }, [jangda, bosqich, id]);
+
+  // Sayt: F1–F5 (yoki 1–5) — variantni tanlash. Har renderda eng so'nggi holat ref orqali o'qiladi
+  const tugmaRef = useRef<(n: number) => boolean>(() => false);
+  useEffect(() => {
+    if (mobilIlova() || bosqich !== 'jang') return;
+    const bosildi = (e: KeyboardEvent) => {
+      const m = /^(?:F)?([1-9])$/.exec(e.key);
+      if (!m || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (tugmaRef.current(Number(m[1]))) e.preventDefault();
+    };
+    window.addEventListener('keydown', bosildi);
+    return () => window.removeEventListener('keydown', bosildi);
+  }, [bosqich]);
+
   // Odam bilan jang natijasi: raqib qasos so'radimi / yangi jang tayyormi — so'rab turamiz
   const botJangi = jang?.raqib.bot;
   useEffect(() => {
@@ -205,6 +229,7 @@ function OktagonJang({ id }: { id: number }) {
     try {
       await oktagon.chiqish(id);
     } catch { /* aloqa yo'q — jang vaqti tugagach baribir yakunlanadi */ }
+    jangniEsla(null);
     orqaga();
   };
 
@@ -234,11 +259,20 @@ function OktagonJang({ id }: { id: number }) {
     oktagon.emoji(id, e).catch(() => {});
   };
 
+  // Saytda jang paytida telefonning "orqaga" tugmasi yo'q — chiqish tugmasi ekranda turadi
+  const saytda = !mobilIlova();
+  const chiqishTugma = saytda && (
+    <button type="button" className="ok-chiq" onClick={() => setChiqishOyna(true)}><LogOut size={16} aria-hidden="true" /> Jangdan chiqish</button>
+  );
+  // Saytda "Bosh sahifa" emas, qaysi sahifaga qaytishi yoziladi (ilovada — "Orqaga")
+  const orqagaYozuv = saytda ? 'Bellashuv' : undefined;
+  tugmaRef.current = () => false;
+
   if (!jang) {
     return (
       <div className="ie ok-ekran">
         <div className="ok-top">
-          <OrqagaTugma onClick={orqaga} />
+          <OrqagaTugma className={saytda ? 'ok-qoida' : undefined} onClick={orqaga} yozuv={orqagaYozuv} />
         </div>
         <div className="ok-kut">{xato || 'Yuklanmoqda…'}</div>
       </div>
@@ -253,6 +287,7 @@ function OktagonJang({ id }: { id: number }) {
   if (bosqich === 'vs') {
     return (
       <div className="ok-vs ok-ekran">
+        {chiqishTugma}
         <div className="ok-vs-row">
           <div className="ok-vs-pl">
             <div className="ok-vs-av g">{harf(jang.men.ism)}</div>
@@ -295,7 +330,7 @@ function OktagonJang({ id }: { id: number }) {
     return (
       <div className="ie ok-ekran ok-res">
         <div className={'ok-res-top ' + holat}>
-          <div className="ok-res-tepa"><OrqagaTugma onClick={orqaga} /></div>
+          <div className="ok-res-tepa"><OrqagaTugma className={saytda ? 'ok-qoida' : undefined} onClick={orqaga} yozuv={orqagaYozuv} /></div>
           <div className="ok-face"><Yuz size={38} /></div>
           <div className="ok-res-title">{NATIJA_MATN[holat]}</div>
           <div className="ok-res-row">
@@ -326,7 +361,7 @@ function OktagonJang({ id }: { id: number }) {
         {xato && <div className="ok-izoh" style={{ marginTop: 16 }}>{xato}</div>}
 
         <div className="ok-res-foot">
-          {qasosHolat === 'raqib' && <div className="ok-izoh" style={{ margin: 0, color: '#ff8a84' }}>Raqib qasos olmoqchi!</div>}
+          {qasosHolat === 'raqib' && <div className="ok-izoh" style={{ margin: 0, color: 'var(--ok-xato, #ff8a84)' }}>Raqib qasos olmoqchi!</div>}
           <button className={'ok-btn ' + (qasosHolat === 'men' ? 'kut' : 'qizil') + (qasosHolat === 'raqib' ? ' ok-urg' : '')} onClick={qasos}>
             <HandFist size={22} />
             {qasosHolat === 'men' ? 'Raqib javobi kutilmoqda…' : qasosHolat === 'raqib' ? 'Qasosni qabul qilish' : 'Qasos olish'}
@@ -363,9 +398,16 @@ function OktagonJang({ id }: { id: number }) {
 
   // ---------- Jang ----------
   const q = savollar[idx];
+  tugmaRef.current = (t) => {
+    const o = q && idx < n ? q.options[t - 1] : undefined;
+    if (!o || tanlov || chiqishOyna) return !!o; // F1 yordam, F3 qidiruv oynasi jang ustiga chiqmasin
+    javobBer(o.id);
+    return true;
+  };
   return (
     <div className="ie ok-ekran">
       <div className="ok-bhead">
+        {chiqishTugma}
         <div className="ok-bplayers">
           <div className="ok-pl">
             <span className="ok-ava g">{harf(jang.men.ism)}</span>

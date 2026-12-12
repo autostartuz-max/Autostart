@@ -7,7 +7,7 @@ import {
   Home, FileText, BookOpen, CircleAlert, HeartCrack, Heart, TriangleAlert, SignpostBig,
   Video, Info, ChartBar, TrendingUp, Trophy, Settings, MessageCircle, Moon,
   ClipboardList, Shuffle, ShieldCheck, ScrollText, TicketPercent, BadgePercent, Car, BadgeCheck, Crown, Sparkles, Clapperboard,
-  GraduationCap,
+  GraduationCap, Swords,
 } from 'lucide-react';
 import '../dashboard.css';
 
@@ -107,6 +107,10 @@ export default function AppSidebar({ active, open = false, onClose, wrong = 0 }:
         </button>
         <div className="db-sec">Testlar</div>
         {navi(MENU_MINIMAL ? TESTLAR.slice(0, 4) : TESTLAR)}
+        {/* Oktagon (2026-12-12): ilovadagi Bellashuv saytda ham */}
+        <button className={'db-navi' + (active === '/oktagon' ? ' active' : '')} onClick={() => go('/oktagon')}>
+          <Swords size={18} /> <span>Oktagon (bellashuv)</span>
+        </button>
         <div className="db-sec">O‘rganish</div>
         {/* Darslik (2026-12-10): nazariy darslar saytda ham — ilovadagi "O'rganish → Darslik" bilan bir xil */}
         <button className={'db-navi' + (active === '/darslik' ? ' active' : '')} onClick={() => go('/darslik')}>

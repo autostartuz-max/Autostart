@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { oktagon } from '../../api';
 import OrqagaTugma from '../../components/OrqagaTugma';
 import { useOrqaga } from '../../orqaga';
+import { mobilIlova } from '../../native';
 import { MEDAL, NATIJA_MATN, ballMatn } from './umumiy';
+import SaytQobiq from './SaytQobiq';
 import '../../ilova-ekran.css';
 import '../../oktagon.css';
 
@@ -34,16 +36,10 @@ export default function OktagonRoyxat({ tur }: { tur: 'reyting' | 'janglarim' })
 
   const yuklanmoqda = tur === 'reyting' ? !reyting : !janglar;
   const bosh = tur === 'reyting' ? !reyting?.list.length : !janglar?.list.length;
+  const sarlavha = tur === 'reyting' ? 'Eng zo‘rlari' : 'Mening janglarim';
 
-  return (
-    <div className="ie ok-ekran">
-      <div className="ie-head">
-        <div className="ie-top">
-          <OrqagaTugma onClick={orqaga} />
-          <div className="ie-title">{tur === 'reyting' ? 'Eng zo‘rlari' : 'Mening janglarim'}</div>
-        </div>
-      </div>
-
+  const ichi = (
+    <>
       {xato || yuklanmoqda || bosh ? (
         <div className="ie-empty">
           {xato || (yuklanmoqda ? 'Yuklanmoqda…' : tur === 'reyting' ? 'Hali hech kim jang qilmagan' : 'Hali jang qilmagansiz')}
@@ -84,6 +80,26 @@ export default function OktagonRoyxat({ tur }: { tur: 'reyting' | 'janglarim' })
           })}
         </div>
       )}
+    </>
+  );
+
+  if (!mobilIlova())
+    return (
+      <SaytQobiq orqaga={orqaga} yozuv="Bellashuv">
+        <h1 className="ok-sayt-sarlavha">{sarlavha}</h1>
+        {ichi}
+      </SaytQobiq>
+    );
+
+  return (
+    <div className="ie ok-ekran">
+      <div className="ie-head">
+        <div className="ie-top">
+          <OrqagaTugma onClick={orqaga} />
+          <div className="ie-title">{sarlavha}</div>
+        </div>
+      </div>
+      {ichi}
     </div>
   );
 }
